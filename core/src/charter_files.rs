@@ -97,6 +97,25 @@ pub fn is_wildcard(path: &str) -> bool {
     path.contains("...") || path.contains('*')
 }
 
+/// True if the `## Files to modify` section has a markdown table, in which case
+/// the table is the whole declaration (#447).
+///
+/// Text beside a table is commentary, and it often names a file to say the
+/// Charter does *not* touch it. Reading that as a declaration inverts the drift
+/// check: it complains while the promise is kept and hides the change once it is
+/// broken. The negation itself is not parsed: it depends on language and wording.
+fn section_has_table(body: &str) -> bool {
+    body.lines()
+        .map(str::trim_start)
+        .skip_while(|line| {
+            !line.starts_with("## ")
+                || !SECTION_HEADINGS.contains(&line.trim_start_matches('#').trim())
+        })
+        .skip(1)
+        .take_while(|line| !line.starts_with("## "))
+        .any(|line| line.starts_with('|'))
+}
+
 /// True if a backtick token looks like a declared file path.
 ///
 /// Replaces the original fixed source-extension allowlist (finding #354).
@@ -204,9 +223,11 @@ fn strip_exemption_tag(path: &str) -> String {
 
 /// Parse the `## Files to modify` section of a Charter body and return the
 /// declared files. Recognizes the markdown-table form (column 1 = backtick
-/// path, column 2 = change) and the legacy bullet/prose form (any backtick
+/// path, column 2 = change) or, in a section with no table (see
+/// [`section_has_table`]), the legacy bullet/prose form (any backtick
 /// token on a line). Non-path tokens are filtered out (see [`looks_like_path`]).
 pub fn parse_files_to_modify(body: &str) -> Vec<DeclaredFile> {
+    let has_table = section_has_table(body);
     let mut out = Vec::new();
     let mut in_section = false;
 
@@ -261,7 +282,7 @@ pub fn parse_files_to_modify(body: &str) -> Vec<DeclaredFile> {
                 exemption,
                 raw_change: col2.to_string(),
             });
-        } else {
+        } else if !has_table {
             // Bullet / prose: extract every backtick token on the line. Any
             // exemption tag on the line applies to the tokens on it.
             let line_exemption = detect_exemption(line, "");
@@ -419,6 +440,65 @@ mod tests {
 "#;
         let files = parse_files_to_modify(body);
         assert_eq!(paths(&files), vec!["in.rs"]);
+    }
+
+    #[test]
+    fn text_beside_a_table_does_not_declare() {
+        // Before, after and between tables; as prose, bullet or comment (#447).
+        let body = r#"## Files to modify
+
+Everything lives under `src/`, see `docs/plan.md`.
+
+<!-- Read `docs/guide.md` first. -->
+
+| File | Change |
+|---|---|
+| `src/a.rs` | edit |
+
+`AGENTS.md` and `src/infra/*` are not modified.
+
+- `src/bullet.rs` stays as it is
+
+### Added later
+
+| File | Change |
+|---|---|
+| `src/b.rs` | edit |
+"#;
+        assert_eq!(paths(&parse_files_to_modify(body)), vec!["src/a.rs", "src/b.rs"]);
+    }
+
+    #[test]
+    fn a_table_that_declares_nothing_does_not_fall_back_to_prose() {
+        let body = "## Files to modify\n\n| File | Change |\n|---|---|\n| to be decided | - |\n\n`src/keep.rs` is not modified.\n";
+        assert!(parse_files_to_modify(body).is_empty());
+    }
+
+    #[test]
+    fn text_still_declares_when_the_section_has_no_table() {
+        // A table in another section does not count.
+        let body = r#"## Context
+
+| Item | Value |
+|---|---|
+| `x.rs` | 1 |
+
+## Archivos a modificar
+
+Se modifica `src/a.rs`:
+
+- `src/b.rs` y `src/c.rs`
+
+## Riesgos
+
+| Riesgo | Mitigación |
+|---|---|
+| `y.rs` | - |
+"#;
+        assert_eq!(
+            paths(&parse_files_to_modify(body)),
+            vec!["src/a.rs", "src/b.rs", "src/c.rs"]
+        );
     }
 
     #[test]

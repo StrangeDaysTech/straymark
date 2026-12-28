@@ -613,6 +613,14 @@ OK all declared-omitted paths are documented in AILOGs — drift accepted.
 
 > **平台说明。** 漂移检查委托给 `bash`。在 Linux/macOS/WSL/Git Bash 上开箱即用。Windows 原生且无 WSL 时需安装 Git Bash；纯 Rust fallback 在路线图上但不在 fw-4.6.x 中。
 
+#### 哪些内容算作声明 *(cli-3.50.0+)*
+
+当 `## 要修改的文件` 中有表格时，**只有表格声明文件**。表格周围的文字只是说明，无论是正文、项目符号还是 HTML 注释。因此可以放心写"不修改 `AGENTS.md`"之类的说明。
+
+在 cli-3.50.0 之前，这样的说明会把 `AGENTS.md` 当作已声明：文件未被改动时漂移检查会报告问题，而一旦有人改动它，却报告章程已同步（[issue #447](https://github.com/StrangeDaysTech/straymark/issues/447)）。
+
+没有表格的章节仍逐行读取，反引号中的每个路径都视为已声明。如果章程在表格之外还用项目符号声明了更多文件，请将这些文件移入表格，因为项目符号不再被检查。`validate --include-charters` 和 `status --where` 使用同样的读取方式。
+
 #### 已声明路径的通配符支持 *(fw-4.9.0+)*
 
 漂移检查在 `## Files to modify` 中解析两种通配符形式：
