@@ -15,6 +15,10 @@
 //! already documented as a risk in any AILOG referenced by the Charter's
 //! `originating_ailogs` frontmatter.
 //!
+//! Since #441 / #443 the native command knows two things the script does not: a
+//! `dir/` row covers the directory's contents, and a row naming several paths is
+//! reported, because only its first path is compared.
+//!
 //! ## Exit codes
 //!
 //! - `0` — no drift, or only documented out-of-scope extras / AILOG-suppressed
@@ -75,7 +79,22 @@ pub fn run(
     // AILOG-aware suppression is applied below as a separate, additive layer
     // (scope-expansion extras are informational and never suppressed — they
     // are not in the declared list and rarely overlap documented risks).
-    render_drift_report(&charter_path_rel, range_arg, &declared, &modified, &omitted, &extra);
+    //
+    // Rows naming several paths declare only the first (#443), so the report
+    // must not claim the Charter is in sync on their account.
+    let unread_rows = std::fs::read_to_string(&charter.path)
+        .map(|text| charter_files::multi_path_rows(&text))
+        .unwrap_or_default();
+    render_drift_report(
+        &charter_path_rel,
+        range_arg,
+        &declared,
+        &modified,
+        &omitted,
+        &extra,
+        unread_rows.is_empty(),
+    );
+    render_unread_rows(&charter_path_rel, &unread_rows);
 
     // The script exited 1 iff there were declared-but-not-modified paths;
     // scope expansion is informational and does not change the exit code.
@@ -279,9 +298,10 @@ fn modified_files(project_root: &Path, range: &str) -> Vec<String> {
 // `compute_drift` is imported above; this module keeps the git/AILOG/report
 // orchestration around it.
 
-/// Render the report — byte-for-byte equivalent to `check-charter-drift.sh`
-/// stdout/stderr. The header is printed only when both sides are non-empty
-/// (the script's WARN-and-exit-0 paths emit only to stderr).
+/// Render the report — equivalent to `check-charter-drift.sh` stdout/stderr.
+/// The header is printed only when both sides are non-empty (the script's
+/// WARN-and-exit-0 paths emit only to stderr). `complete` is false when some
+/// declared paths were not read, which rules out the "in sync" verdict.
 fn render_drift_report(
     charter_path: &Path,
     range: &str,
@@ -289,6 +309,7 @@ fn render_drift_report(
     modified: &[String],
     omitted: &[String],
     extra: &[String],
+    complete: bool,
 ) {
     if declared.is_empty() {
         eprintln!(
@@ -349,8 +370,37 @@ fn render_drift_report(
     }
 
     if omitted.is_empty() && extra.is_empty() {
-        println!("OK No drift detected. Charter and execution are in sync.");
+        if complete {
+            println!("OK No drift detected. Charter and execution are in sync.");
+        } else {
+            println!("No drift in the declared paths that were checked.");
+        }
     }
+}
+
+/// Warn about table rows that name several paths: only the first was compared.
+/// Does not change the exit code.
+fn render_unread_rows(charter_path: &Path, rows: &[charter_files::MultiPathRow]) {
+    if rows.is_empty() {
+        return;
+    }
+    println!();
+    println!(
+        "{} {} row(s) in '## Files to modify' name several paths; only the first was checked:",
+        "WARNING:".yellow().bold(),
+        rows.len()
+    );
+    for row in rows {
+        println!(
+            "  - {}:{}: checked {}; NOT checked {}",
+            charter_path.display(),
+            row.line,
+            row.read,
+            row.unread.join(", ")
+        );
+    }
+    println!();
+    println!("  Action: declare one path or pattern per row, written in full.");
 }
 
 /// For each declared-omitted path, check whether it appears in the `## Risk`

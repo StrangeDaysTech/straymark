@@ -1419,3 +1419,74 @@ fn test_followups_work_verb_still_warns_on_live_entries() {
         .stdout(predicate::str::contains("refactor"))
         .stdout(predicate::str::contains("design | implement").not());
 }
+
+// --- CHARTER-FILES-ROW (#443) --------------------------------------------
+
+fn validate_charters(dir: &std::path::Path) -> String {
+    let output = cargo_bin_cmd!("straymark")
+        .arg("validate")
+        .arg(dir)
+        .arg("--include-charters")
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "warning-only: must not fail the exit code");
+    String::from_utf8(output.stdout).unwrap()
+}
+
+#[test]
+fn test_charter_files_row_flags_a_missing_second_file() {
+    let dir = TempDir::new().unwrap();
+    setup_straymark(dir.path());
+    std::fs::create_dir_all(dir.path().join("src")).unwrap();
+    std::fs::write(dir.path().join("src/a.rs"), "// a\n").unwrap();
+    create_charter(
+        dir.path(),
+        "Files to modify",
+        "| `src/a.rs` and `src/ghost.rs` | like `docs/example.md` |\n",
+    );
+
+    let out = validate_charters(dir.path());
+    assert!(out.contains("CHARTER-FILES-ROW"), "{out}");
+    assert!(out.contains("line 14"), "{out}");
+    assert!(out.contains("Not checked: src/ghost.rs."), "{out}");
+    assert!(!out.contains("docs/example.md"), "{out}");
+    // Split as the hint asks, the missing file reaches the existence check.
+    create_charter(
+        dir.path(),
+        "Files to modify",
+        "| `src/a.rs` | edit |\n| `src/ghost.rs` | edit |\n",
+    );
+    let out = validate_charters(dir.path());
+    assert!(!out.contains("CHARTER-FILES-ROW"), "{out}");
+    assert!(out.contains("CHARTER-FILES-EXIST"), "{out}");
+}
+
+#[test]
+fn test_charter_files_row_exemption_stays_with_its_own_path() {
+    // `(new)` follows the second path. It used to exempt the first one too,
+    // so a missing `src/ghost.rs` went unreported.
+    let dir = TempDir::new().unwrap();
+    setup_straymark(dir.path());
+    create_charter(
+        dir.path(),
+        "Files to modify",
+        "| `src/ghost.rs` and `src/b.rs` (new) | edit |\n",
+    );
+    let out = validate_charters(dir.path());
+    assert!(out.contains("CHARTER-FILES-ROW"), "{out}");
+    assert!(out.contains("CHARTER-FILES-EXIST"), "{out}");
+}
+
+#[test]
+fn test_charter_files_row_silent_on_single_path_rows() {
+    let dir = TempDir::new().unwrap();
+    setup_straymark(dir.path());
+    std::fs::create_dir_all(dir.path().join("docs/evidence")).unwrap();
+    create_charter(
+        dir.path(),
+        "Files to modify",
+        "| `docs/evidence/` | receipts |\n| `src/gen-*.rs` | bulk |\n| `src/old.rs` (relocated: `src/new.rs`) | moved |\n",
+    );
+    let out = validate_charters(dir.path());
+    assert!(!out.contains("CHARTER-FILES"), "{out}");
+}

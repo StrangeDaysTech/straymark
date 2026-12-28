@@ -520,3 +520,127 @@ trigger: "test"
         .success()
         .stdout(predicate::str::contains("OK No drift detected"));
 }
+
+// --- Table grammar: directory rows (#441) and multi-path cells (#443) -------
+
+/// Commit `before`, then append to each file in `touched` and commit again.
+/// The Charter declares `rows` verbatim as `(File cell, Change cell)`.
+fn repo_with_rows(rows: &[(&str, &str)], before: &[&str], touched: &[&str]) -> TempDir {
+    let dir = TempDir::new().unwrap();
+    setup_straymark(dir.path());
+    let charters_dir = dir.path().join(".straymark/charters");
+    std::fs::create_dir_all(&charters_dir).unwrap();
+    let table: String = rows.iter().map(|(f, c)| format!("| {f} | {c} |\n")).collect();
+    std::fs::write(
+        charters_dir.join("01-rows.md"),
+        format!(
+            "---\ncharter_id: CHARTER-01\nstatus: declared\neffort_estimate: S\ntrigger: \"test\"\n---\n\n# Charter: rows\n\n## Files to modify\n\n| File | Change |\n| --- | --- |\n{table}\n## Tasks\n\n1. Run.\n"
+        ),
+    )
+    .unwrap();
+    let write = |files: &[&str], text: &str| {
+        for f in files {
+            let p = dir.path().join(f);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, text).unwrap();
+        }
+    };
+    git(dir.path(), &["init", "-q", "-b", "main"]);
+    write(before, "initial\n");
+    git(dir.path(), &["add", "."]);
+    git(dir.path(), &["commit", "-q", "-m", "initial"]);
+    write(touched, "edited\n");
+    git(dir.path(), &["add", "."]);
+    git(dir.path(), &["commit", "-q", "-m", "edit"]);
+    dir
+}
+
+fn drift(dir: &Path) -> assert_cmd::assert::Assert {
+    cargo_bin_cmd!("straymark")
+        .args(["charter", "drift", "CHARTER-01", "--no-ailog-suppress", "--path"])
+        .arg(dir)
+        .assert()
+}
+
+#[test]
+fn charter_drift_directory_row_covers_its_contents() {
+    let dir = repo_with_rows(
+        &[("`docs/evidence/`", "receipts"), ("`src/a.rs`", "edit")],
+        &["src/a.rs"],
+        &["src/a.rs", "docs/evidence/r1.txt", "docs/evidence/cut/m.json"],
+    );
+    drift(dir.path())
+        .success()
+        .stdout(predicate::str::contains("OK No drift detected"))
+        .stdout(predicate::str::contains("NOT declared").not());
+}
+
+#[test]
+fn charter_drift_directory_row_with_nothing_modified_is_still_an_omission() {
+    let dir = repo_with_rows(
+        &[("`docs/evidence/`", "receipts"), ("`src/a.rs`", "edit")],
+        &["src/a.rs", "docs/evidence-old/x.txt"],
+        &["src/a.rs", "docs/evidence-old/x.txt"],
+    );
+    drift(dir.path())
+        .code(1)
+        .stdout(predicate::str::contains("NOT modified (1 files)"))
+        .stdout(predicate::str::contains("  - docs/evidence/\n"))
+        // A sibling that only shares the prefix is not covered.
+        .stdout(predicate::str::contains("  - docs/evidence-old/x.txt"));
+}
+
+#[test]
+fn charter_drift_warns_about_a_cell_naming_two_changed_files() {
+    let dir = repo_with_rows(
+        &[("`src/a.rs` and `src/b.rs`", "Follow the pattern of `docs/example.md`")],
+        &["src/a.rs", "src/b.rs", "docs/example.md"],
+        &["src/a.rs", "src/b.rs"],
+    );
+    drift(dir.path())
+        .success()
+        .stdout(predicate::str::contains(
+            "01-rows.md:14: checked src/a.rs; NOT checked src/b.rs",
+        ))
+        .stdout(predicate::str::contains("docs/example.md").not());
+}
+
+/// The case that hid real drift: the second file was declared and never
+/// modified, and the report said the Charter was in sync.
+#[test]
+fn charter_drift_does_not_claim_sync_when_a_declared_path_was_not_read() {
+    let dir = repo_with_rows(
+        &[("`src/a.rs` and `src/b.rs`", "edit")],
+        &["src/a.rs", "src/b.rs"],
+        &["src/a.rs"],
+    );
+    drift(dir.path())
+        .success() // the warning does not change the exit code
+        .stdout(predicate::str::contains("in sync").not())
+        .stdout(predicate::str::contains("No drift in the declared paths that were checked."))
+        .stdout(predicate::str::contains("NOT checked src/b.rs"));
+
+    // Split as the warning asks, the same change is reported as drift.
+    let split = repo_with_rows(
+        &[("`src/a.rs`", "edit"), ("`src/b.rs`", "edit")],
+        &["src/a.rs", "src/b.rs"],
+        &["src/a.rs"],
+    );
+    drift(split.path())
+        .code(1)
+        .stdout(predicate::str::contains("  - src/b.rs"))
+        .stdout(predicate::str::contains("NOT checked").not());
+}
+
+#[test]
+fn charter_drift_relocation_target_is_not_a_second_path() {
+    let dir = repo_with_rows(
+        &[("`src/a.rs` (relocated: `src/b.rs`)", "renamed")],
+        &["src/a.rs"],
+        &["src/a.rs"],
+    );
+    drift(dir.path())
+        .success()
+        .stdout(predicate::str::contains("OK No drift detected"))
+        .stdout(predicate::str::contains("NOT checked").not());
+}

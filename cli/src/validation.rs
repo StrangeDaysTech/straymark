@@ -244,6 +244,31 @@ pub fn validate_charters(project_root: &Path, straymark_dir: &Path) -> (Validati
         // REF-003 (#419): id-shaped citations in the Charter body must resolve.
         if let Ok(content) = std::fs::read_to_string(path) {
             scan_body_id_references(path, &content, false, &index, &mut result);
+
+            // CHARTER-FILES-ROW (#443): a table cell naming several paths
+            // declares only the first, so neither CHARTER-FILES-EXIST below nor
+            // `charter drift` ever looks at the others. Warning, like its
+            // sibling: Charters written before the rule have such rows.
+            for row in straymark_core::charter_files::multi_path_rows(&content) {
+                result.add(ValidationIssue {
+                    file: path.clone(),
+                    rule: "CHARTER-FILES-ROW".to_string(),
+                    message: format!(
+                        "`## Files to modify` line {}: the cell names several paths and only \
+                         the first is checked. Checked: {}. Not checked: {}.",
+                        row.line,
+                        row.read,
+                        row.unread.join(", ")
+                    ),
+                    severity: Severity::Warning,
+                    fix_hint: Some(
+                        "Declare one path or pattern per row, each written in full from the \
+                         project root, with its own exemption tag. For a rename, tag the old \
+                         path '(relocated: <new path>)'."
+                            .to_string(),
+                    ),
+                });
+            }
         }
 
         // CHARTER-FILES-EXIST (finding #210): every path declared in the
