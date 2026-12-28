@@ -121,6 +121,57 @@ fn charter_drift_detects_declared_but_not_modified() {
         .stdout(predicate::str::contains("src/bar.rs"));
 }
 
+/// Run `charter drift` over one commit that modifies `modified`, on a Charter
+/// whose table declares `src/a.rs` and which has `note` below the table.
+fn drift_with_note(note: &str, modified: &[&str]) -> assert_cmd::assert::Assert {
+    let dir = TempDir::new().unwrap();
+    setup_straymark(dir.path());
+    write_charter_with_files(dir.path(), &["src/a.rs"], None);
+    let charter = dir.path().join(".straymark/charters/01-drift-test.md");
+    let text = std::fs::read_to_string(&charter).unwrap();
+    std::fs::write(&charter, text.replace("\n## Tasks", &format!("\n{note}\n\n## Tasks"))).unwrap();
+    std::fs::create_dir_all(dir.path().join("src/infra")).unwrap();
+    for file in ["src/a.rs", "src/keep.rs", "src/infra/db.rs"] {
+        std::fs::write(dir.path().join(file), "// initial\n").unwrap();
+    }
+    git(dir.path(), &["init", "-q", "-b", "main"]);
+    git(dir.path(), &["add", "."]);
+    git(dir.path(), &["commit", "-q", "-m", "initial"]);
+    for file in modified {
+        std::fs::write(dir.path().join(file), "// edited\n").unwrap();
+    }
+    git(dir.path(), &["commit", "-q", "-a", "-m", "edit"]);
+
+    cargo_bin_cmd!("straymark")
+        .args(["charter", "drift", "CHARTER-01", "--path"])
+        .arg(dir.path())
+        .assert()
+}
+
+/// #447: "X is not modified" declared X, so a kept promise was reported.
+#[test]
+fn charter_drift_is_clean_when_a_file_named_as_untouched_is_untouched() {
+    drift_with_note("`src/keep.rs` is not modified.", &["src/a.rs"])
+        .success()
+        .stdout(predicate::str::contains("Declared: 1 files"))
+        .stdout(predicate::str::contains("OK No drift detected"));
+}
+
+/// #447, the half that matters: a broken promise was reported as in sync.
+#[test]
+fn charter_drift_reports_a_change_to_a_file_named_as_untouched() {
+    for (note, file) in [
+        ("`src/keep.rs` is not modified.", "src/keep.rs"),
+        ("No se modifica `src/infra/*`.", "src/infra/db.rs"),
+        ("No se modifica `src/infra/`.", "src/infra/db.rs"),
+    ] {
+        drift_with_note(note, &["src/a.rs", file])
+            .stdout(predicate::str::contains("Modified but NOT declared (1 files"))
+            .stdout(predicate::str::contains(format!("- {file}")))
+            .stdout(predicate::str::contains("OK No drift detected").not());
+    }
+}
+
 /// Separation guard for finding #210.3: `charter drift` reports OMISSION
 /// (declared-but-not-modified) and must NOT emit the `CHARTER-FILES-EXIST`
 /// rule — that authoring check lives in `validate`, a different command. The

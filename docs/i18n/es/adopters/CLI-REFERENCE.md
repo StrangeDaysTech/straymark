@@ -596,6 +596,14 @@ OK all declared-omitted paths are documented in AILOGs — drift accepted.
 
 > **Nota de plataforma.** El chequeo de drift delega en `bash`. En Linux/macOS/WSL/Git Bash funciona out-of-the-box. En Windows nativo sin WSL, instalar Git Bash; un fallback puro Rust está en el roadmap pero no en fw-4.6.x.
 
+#### Qué cuenta como declaración *(cli-3.50.0+)*
+
+Cuando `## Archivos a modificar` tiene una tabla, **solo la tabla declara archivos**. El texto que la rodea es comentario, sea prosa, una viñeta o un comentario HTML. Por eso se puede escribir sin riesgo una nota como «no se modifica `AGENTS.md`».
+
+Antes de cli-3.50.0 esa nota declaraba `AGENTS.md`: drift se quejaba mientras nadie tocaba el archivo y daba el Charter por sincronizado en cuanto alguien lo cambiaba ([issue #447](https://github.com/StrangeDaysTech/straymark/issues/447)).
+
+Una sección sin tabla se sigue leyendo línea a línea, y todos los paths entre comillas invertidas quedan declarados. Si un Charter combina una tabla con viñetas que declaran más archivos, pasa esos archivos a la tabla, porque las viñetas ya no se comprueban. `validate --include-charters` y `status --where` usan la misma lectura.
+
 #### Soporte de wildcards en paths declarados *(fw-4.9.0+)*
 
 El chequeo de drift resuelve tres formas de patrón en `## Files to modify`:

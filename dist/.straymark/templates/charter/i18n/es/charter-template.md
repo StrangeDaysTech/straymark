@@ -80,7 +80,10 @@ donde sí van.]
      método IPC — lista TODOS los consumidores de esa API como filas separadas, no
      solo el productor. Una mitigación que actualiza el productor pero deja a un
      consumidor llamando al contrato viejo es el anti-patrón de "regresión de
-     mitigación entregada" (POLISH-CHARTER-PATTERN.md subclase 5). -->
+     mitigación entregada" (POLISH-CHARTER-PATTERN.md subclase 5).
+
+     Solo la tabla declara archivos (#447, cli-3.50.0+). Usa el texto que la
+     rodea para observaciones, como qué archivos no se tocan; no se comprueba. -->
 
 | Archivo | Cambio |
 |---|---|

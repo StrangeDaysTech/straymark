@@ -676,6 +676,14 @@ OK all declared-omitted paths are documented in AILOGs — drift accepted.
 
 > **Platform note.** The drift check delegates to `bash`. On Linux/macOS/WSL/Git Bash this works out of the box. On Windows native without WSL, install Git Bash; a pure-Rust fallback is on the roadmap but not in fw-4.6.x.
 
+#### What counts as a declaration *(cli-3.50.0+)*
+
+When `## Files to modify` has a table, **only the table declares files**. The text around it is commentary, whether prose, a bullet or an HTML comment. A note such as "`AGENTS.md` is not modified" is therefore safe to write.
+
+Before cli-3.50.0 that note declared `AGENTS.md`: drift complained while the file was left alone, and reported the Charter as in sync once someone changed it ([issue #447](https://github.com/StrangeDaysTech/straymark/issues/447)).
+
+A section with no table is still read line by line, and every path in backticks is declared. If a Charter combines a table with bullets that declare more files, move those files into the table, because the bullets are no longer checked. `validate --include-charters` and `status --where` use the same reading.
+
 #### Wildcard support in declared paths *(fw-4.9.0+)*
 
 The drift check resolves three forms of pattern in `## Files to modify`:

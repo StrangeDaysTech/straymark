@@ -77,7 +77,10 @@ do not classify them as gaps. Ideally cite the Charter or initiative where they 
      method — list ALL consumers of that API as separate rows, not just the
      producer. A mitigation that updates the producer but leaves a consumer
      calling the old contract is the "shipped-mitigation regression" anti-pattern
-     (POLISH-CHARTER-PATTERN.md sub-class 5). -->
+     (POLISH-CHARTER-PATTERN.md sub-class 5).
+
+     Only the table declares files (#447, cli-3.50.0+). Use the text around it
+     for remarks such as which files stay untouched; it is not checked. -->
 
 | File | Change |
 |---|---|

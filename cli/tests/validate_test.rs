@@ -738,6 +738,27 @@ fn test_charter_files_exist_flags_missing_path() {
         .stdout(predicate::str::contains("src/does-not-exist.rs"));
 }
 
+/// #447: with a table, a path mentioned in the text around it is not declared.
+#[test]
+fn test_charter_files_exist_ignores_paths_in_text_beside_the_table() {
+    let dir = TempDir::new().unwrap();
+    setup_straymark(dir.path());
+    create_charter(
+        dir.path(),
+        "Files to modify",
+        "| `src/missing.rs` | edit |\n\nThe old `src/gone.rs` was removed earlier.\n",
+    );
+
+    let mut cmd = cargo_bin_cmd!("straymark");
+    cmd.arg("validate")
+        .arg(dir.path().to_str().unwrap())
+        .arg("--include-charters")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("src/missing.rs"))
+        .stdout(predicate::str::contains("src/gone.rs").not());
+}
+
 #[test]
 fn test_charter_files_exist_skips_new_tagged_row() {
     let dir = TempDir::new().unwrap();
