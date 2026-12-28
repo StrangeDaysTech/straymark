@@ -7,6 +7,42 @@ and this project uses [independent versioning](README.md#versioning) for Framewo
 
 ---
 
+## CLI 3.50.0 / core 0.11.0 — 2026-12-28
+
+Adopter reports from Estoa (#441, #443, #444), plus one problem found while fixing them (#447). In all four, a command reported on something it had not checked, or had read backwards.
+
+**On upgrade, expect:**
+
+- a lower review rate in `straymark metrics`, if reviews were done but not recorded;
+- new `CHARTER-FILES-ROW` warnings, if a Charter names several paths in one table cell;
+- different `charter drift` reports for Charters with such cells, with `dir/` rows, or with paths named in the text around the table. Some go from exit 1 to exit 0, because the only omission reported was a false one.
+
+### Changed (CLI)
+
+- **The review rate of `straymark metrics` counts recorded reviews** (#444): the share of `review_required` documents with a `review_outcome`, the closure signal `DOCUMENTATION-POLICY.md` defines.
+  - It used to count documents that were `accepted` or `superseded`. AILOG and AIDEC start as `accepted`, so they counted as reviewed from the day they were written. That figure stays as a secondary line, "By document status".
+  - On the reference adopter, the rate over all time goes from 94% to 23%. `straymark approve` records a review, and `validate --check-pending-reviews` lists the missing ones.
+- **With a table, only the table declares files** (#447). Paths named in the text around the table of `## Files to modify` were also read as declared. "`src/keep.rs` is not modified" therefore declared that file: drift complained while it was left alone, and reported the Charter as in sync once it changed.
+  - A section with no table is read as before.
+  - If a Charter combines a table with bullets that declare more files, move those files into the table. The bullets are no longer checked.
+
+### Added (CLI)
+
+- **`CHARTER-FILES-ROW`** in `validate --include-charters` (#443): warns, with the line number, when one table cell names several paths. Only the first is checked.
+- `charter drift` lists those paths as `NOT checked` and no longer reports the Charter as in sync. The exit code does not change for them.
+- `straymark metrics --output json`: `review_compliance.outcomes`, `review_compliance.outcome_rate` (`null` when nothing requires review) and a last trend, "Reviews with a recorded outcome". Existing fields keep their names and values.
+
+### Fixed (CLI / core)
+
+- **A row ending in `/` covers the directory's contents** (#441), like `dir/*`. It matched nothing before, so the row was reported as not modified and every file under it as not declared.
+- **Nothing to review is no longer shown as 100%** (#444). Text and Markdown show `N/A — no reviews required`. In JSON, `rate` is still `100.0` in that case.
+- An exemption tag applies only to the path it follows: `` `a.rs` and `b.rs` (new) `` no longer exempts `a.rs` from `CHARTER-FILES-EXIST` (#443).
+
+### Changed (core)
+
+- **`straymark-core` 0.11.0** holds the Charter changes above and adds `charter_files::multi_path_rows`. It is 0.11.0 rather than 0.10.2 so that CLI 3.49.2, which accepts any 0.10.x, does not pick up the new reading when built from crates.io.
+- Loom and Baton now build against it, but neither is released here. Their published binaries keep the old reading until their next release.
+
 ## CLI 3.49.2 / core 0.10.1 / Loom 0.7.1 — 2026-09-18
 
 Follow-up to #434, which fixed the Baton half. The shared source scanner in `straymark-core` and two CLI walkers also descended into **another checkout nested in the project**: a linked git worktree such as `.worktrees/<name>/`, a submodule or a nested clone. Each read that copy as the project's own code. On an adopter's repository with one worktree inside, `straymark architecture generate` invented a `.worktrees` component holding a full copy of the repo.

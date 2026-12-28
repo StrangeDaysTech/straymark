@@ -12,6 +12,11 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Built against `straymark-core` 0.11.0. In a Charter whose `## Files to modify` section has a table,
+  only the table declares files, so a component is no longer linked to a Charter that merely names one
+  of its files in the text (#447). No Loom code change.
+
 ## [0.7.1] — 2026-09-18 (nested checkouts)
 
 ### Fixed
