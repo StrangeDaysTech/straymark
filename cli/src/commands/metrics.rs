@@ -56,6 +56,16 @@ pub fn run(path: &str, period: &str, output: &str) -> Result<()> {
     Ok(())
 }
 
+/// How a trend is named in text and Markdown. The status-based one says so,
+/// because the review rate shown above it counts recorded outcomes (#444).
+fn trend_label(metric: &str) -> String {
+    if metric == metrics_engine::STATUS_REVIEW_TREND {
+        format!("{metric} (by status)")
+    } else {
+        metric.to_string()
+    }
+}
+
 fn print_text(report: &MetricsReport, target: &std::path::Path) {
     println!();
     println!("  {}", "StrayMark Metrics".bold().cyan());
@@ -98,7 +108,7 @@ fn print_text(report: &MetricsReport, target: &std::path::Path) {
 
     // Review compliance
     let compliance = &report.review_compliance;
-    match compliance.applicable_rate() {
+    match compliance.outcome_rate {
         None => println!(
             "    {} Review compliance: {}",
             "→".blue().bold(),
@@ -114,16 +124,23 @@ fn print_text(report: &MetricsReport, target: &std::path::Path) {
                 label.red().bold()
             };
             println!(
-                "    {} Review compliance (by status): {} ({}/{} accepted or superseded)",
+                "    {} Review compliance: {} ({}/{} with a recorded review outcome)",
                 "→".blue().bold(),
                 rate_label,
-                compliance.reviewed,
+                compliance.outcomes.recorded(),
                 compliance.total_requiring_review
             );
             println!(
-                "    {} Recorded review outcomes: {}",
+                "    {} Recorded outcomes: {}",
                 "→".blue().bold(),
                 compliance.outcomes.summary()
+            );
+            println!(
+                "    {} By document status: {:.0}% ({}/{} accepted or superseded)",
+                "→".blue().bold(),
+                compliance.rate,
+                compliance.reviewed,
+                compliance.total_requiring_review
             );
         }
     }
@@ -169,7 +186,10 @@ fn print_text(report: &MetricsReport, target: &std::path::Path) {
             };
             println!(
                 "    {} {} {} (was {})",
-                arrow, trend.metric, trend.current, trend.previous
+                arrow,
+                trend_label(&trend.metric),
+                trend.current,
+                trend.previous
             );
         }
         println!();
@@ -208,16 +228,19 @@ fn print_markdown(report: &MetricsReport) {
     println!("## Review Compliance");
     println!();
     let compliance = &report.review_compliance;
-    match compliance.applicable_rate() {
+    match compliance.outcome_rate {
         None => println!("- **Rate:** {}", NO_REVIEWS_REQUIRED),
         Some(rate) => {
             println!(
-                "- **Rate (by status):** {:.0}% ({}/{} accepted or superseded)",
-                rate, compliance.reviewed, compliance.total_requiring_review
+                "- **Rate:** {:.0}% ({}/{} with a recorded review outcome)",
+                rate,
+                compliance.outcomes.recorded(),
+                compliance.total_requiring_review
             );
+            println!("- **Recorded outcomes:** {}", compliance.outcomes.summary());
             println!(
-                "- **Recorded outcomes (`review_outcome`):** {}",
-                compliance.outcomes.summary()
+                "- **By document status:** {:.0}% ({}/{} accepted or superseded)",
+                compliance.rate, compliance.reviewed, compliance.total_requiring_review
             );
         }
     }
@@ -259,7 +282,7 @@ fn print_markdown(report: &MetricsReport) {
         for trend in &report.trends {
             println!(
                 "| {} | {} | {} | {} |",
-                trend.metric,
+                trend_label(&trend.metric),
                 trend.current,
                 trend.previous,
                 trend.direction.symbol()

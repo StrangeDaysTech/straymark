@@ -997,8 +997,9 @@ Muestra métricas de gobernanza y estadísticas de documentación.
 **Métricas incluidas:**
 
 - Conteo de documentos por tipo dentro del período
-- Tasa de cumplimiento de revisiones, **por estado**: % de documentos `review_required` que llegaron a `accepted`/`superseded`
-- Resultados de revisión registrados *(cli-3.50.0+)*: cuántos de esos mismos documentos llevan cada `review_outcome`
+- Tasa de cumplimiento de revisiones: % de documentos `review_required` con un `review_outcome` registrado *(desde cli-3.50.0; antes era la cifra por estado de más abajo)*
+- Resultados registrados *(cli-3.50.0+)*: cuántos de esos documentos llevan cada `review_outcome`
+- Los mismos documentos **por estado**: % que llegó a `accepted`/`superseded`
 - Distribución de niveles de riesgo
 - Actividad por agente
 - Tendencias vs período anterior (↑/↓/→)
@@ -1006,15 +1007,21 @@ Muestra métricas de gobernanza y estadísticas de documentación.
 **Cómo leer las cifras de revisión** *(cli-3.50.0+, #444)*:
 
 ```text
-    → Review compliance (by status): 80% (4/5 accepted or superseded)
-    → Recorded review outcomes: 2 approved, 0 revisions requested, 1 rejected, 2 missing
+    → Review compliance: 60% (3/5 with a recorded review outcome)
+    → Recorded outcomes: 2 approved, 0 revisions requested, 1 rejected, 2 missing
+    → By document status: 80% (4/5 accepted or superseded)
 ```
 
-- **La tasa y los resultados responden a preguntas distintas.** La tasa, y la tendencia «Reviews completed», miran el `status` del ciclo de vida. Los resultados cuentan el último `review_outcome` del frontmatter, que es la señal de cierre que define `DOCUMENTATION-POLICY.md` y la que usa `validate --check-pending-reviews`. Un documento puede estar `accepted` sin ninguna revisión registrada.
+- **La tasa cuenta revisiones registradas.** Mira el último `review_outcome` del frontmatter, que es la señal de cierre que define `DOCUMENTATION-POLICY.md` y la que usa `validate --check-pending-reviews`. Cuenta cualquiera de los tres resultados, no solo `approved`.
+- **La cifra por estado responde a otra pregunta.** Un documento puede estar `accepted` sin ninguna revisión registrada: los AILOG y AIDEC nacen en `accepted`. Esta cifra era la principal hasta cli-3.50.0, así que la tasa bajará al actualizar si hubo revisiones que no se registraron. `straymark approve` las registra.
 - **Los resultados son un resumen de metadatos.** No verifican quién firmó. Cada documento cuenta una vez, por su resultado actual; las rondas anteriores que conserva `## Approval` no se cuentan.
-- **No tener nada que revisar no es un 100 %.** Cuando ningún documento del período requiere revisión, las salidas de texto y Markdown muestran `N/A — no reviews required`. Un `0%` significa que hay revisiones requeridas y ninguna cumple.
+- **No tener nada que revisar no es un 100 %.** Cuando ningún documento del período requiere revisión, las salidas de texto y Markdown muestran `N/A — no reviews required`. Un `0%` significa que hay revisiones requeridas y ninguna está registrada.
 
-En JSON, `review_compliance` conserva `total_requiring_review`, `reviewed` y `rate` con su significado anterior, y añade `outcomes`: `approved`, `revisions_requested`, `rejected`, `missing` y `unrecognized` (un valor fuera de los tres permitidos). Los cinco suman `total_requiring_review`. **`rate` sigue siendo `100.0` cuando `total_requiring_review` es `0`**, así que comprueba el denominador antes de mostrarlo.
+**En JSON no cambia nada de lo existente.** `review_compliance.reviewed`, `review_compliance.rate` y la tendencia «Reviews completed» siguen siendo las cifras **por estado**. Se añaden tres cosas:
+
+- `review_compliance.outcomes`: `approved`, `revisions_requested`, `rejected`, `missing` y `unrecognized` (un valor fuera de los tres permitidos, que no cuenta como revisión). Los cinco suman `total_requiring_review`.
+- `review_compliance.outcome_rate`: la tasa principal, o `null` cuando nada requiere revisión. **`rate` sigue siendo `100.0` en ese caso**, así que comprueba el denominador antes de mostrarlo.
+- Una última entrada en `trends`, «Reviews with a recorded outcome».
 
 ---
 

@@ -1079,8 +1079,9 @@ $ straymark compliance --standard eu-ai-act --output json
 **包含的指标：**
 
 - 指定时间段内按类型统计的文档数量
-- 审查合规率（**按状态**）：`review_required` 文档中已达到 `accepted`/`superseded` 的百分比
-- 已记录的审查结果 *(cli-3.50.0+)*：同一批文档中各 `review_outcome` 的数量
+- 审查合规率：`review_required` 文档中已记录 `review_outcome` 的百分比 *(自 cli-3.50.0 起；此前为下方的按状态数据)*
+- 已记录的审查结果 *(cli-3.50.0+)*：这些文档中各 `review_outcome` 的数量
+- 同一批文档**按状态**：已达到 `accepted`/`superseded` 的百分比
 - 风险分布（low/medium/high/critical）
 - Agent 活动（每个 Agent 的文档数）
 - 与上一时期的趋势对比（↑/↓/→）
@@ -1101,8 +1102,9 @@ $ straymark metrics --period last-30-days
 
   Summary
     → Total documents: 14
-    → Review compliance (by status): 80% (4/5 accepted or superseded)
-    → Recorded review outcomes: 2 approved, 0 revisions requested, 1 rejected, 2 missing
+    → Review compliance: 60% (3/5 with a recorded review outcome)
+    → Recorded outcomes: 2 approved, 0 revisions requested, 1 rejected, 2 missing
+    → By document status: 80% (4/5 accepted or superseded)
 
   Risk Distribution
           low 8
@@ -1115,17 +1117,23 @@ $ straymark metrics --period last-30-days
 
   Trends
     ↑ Total documents 14 (was 9)
-    ↑ Reviews completed 4 (was 2)
+    ↑ Reviews completed (by status) 4 (was 2)
     → High/critical risk 2 (was 2)
+    ↑ Reviews with a recorded outcome 3 (was 1)
 ```
 
 **如何解读审查数据** *(cli-3.50.0+，#444)*：
 
-- **合规率与审查结果回答的是不同的问题。** 合规率以及 "Reviews completed" 趋势依据生命周期 `status`。审查结果统计 frontmatter 中最新的 `review_outcome`，这是 `DOCUMENTATION-POLICY.md` 定义的关闭信号，也是 `validate --check-pending-reviews` 所使用的信号。文档可能处于 `accepted` 状态，却没有任何已记录的审查。
+- **合规率统计的是已记录的审查。** 它依据 frontmatter 中最新的 `review_outcome`，这是 `DOCUMENTATION-POLICY.md` 定义的关闭信号，也是 `validate --check-pending-reviews` 所使用的信号。三种结果都计入，而不仅是 `approved`。
+- **按状态的数据回答的是另一个问题。** 文档可能处于 `accepted` 状态，却没有任何已记录的审查：AILOG 和 AIDEC 创建时即为 `accepted`。在 cli-3.50.0 之前，该数据是主要指标，因此如果审查已完成但未记录，升级后合规率会下降。可用 `straymark approve` 进行记录。
 - **审查结果只是元数据汇总。** 它不验证由谁签署。每个文档按其当前结果计一次；`## Approval` 中保留的早期轮次不计入。
-- **没有需要审查的内容不等于 100%。** 当该时间段内没有文档需要审查时，text 和 Markdown 输出显示 `N/A — no reviews required`。`0%` 表示存在需要审查的文档，但没有一份达标。
+- **没有需要审查的内容不等于 100%。** 当该时间段内没有文档需要审查时，text 和 Markdown 输出显示 `N/A — no reviews required`。`0%` 表示存在需要审查的文档，但没有任何已记录的审查。
 
-在 JSON 中，`review_compliance` 保留 `total_requiring_review`、`reviewed` 和 `rate`，含义不变，并新增 `outcomes`：`approved`、`revisions_requested`、`rejected`、`missing` 和 `unrecognized`（三个允许值之外的值）。五者之和等于 `total_requiring_review`。**当 `total_requiring_review` 为 `0` 时，`rate` 仍为 `100.0`**，因此展示前请先检查分母。
+**JSON 中的现有内容均不变。** `review_compliance.reviewed`、`review_compliance.rate` 以及 "Reviews completed" 趋势仍为**按状态**的数据。新增三项：
+
+- `review_compliance.outcomes`：`approved`、`revisions_requested`、`rejected`、`missing` 和 `unrecognized`（三个允许值之外的值，不计为审查）。五者之和等于 `total_requiring_review`。
+- `review_compliance.outcome_rate`：主要合规率；没有需要审查的文档时为 `null`。**此时 `rate` 仍为 `100.0`**，因此展示前请先检查分母。
+- `trends` 末尾新增一项 "Reviews with a recorded outcome"。
 
 ---
 

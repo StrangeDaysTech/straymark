@@ -60,6 +60,10 @@ impl TrendDirection {
     }
 }
 
+/// Name of the status-based review trend. JSON clients know it by this name;
+/// reports add "(by status)" to it.
+pub const STATUS_REVIEW_TREND: &str = "Reviews completed";
+
 /// A single trend comparison
 #[derive(Debug, Clone, Serialize)]
 pub struct Trend {
@@ -71,25 +75,54 @@ pub struct Trend {
 
 /// Review compliance stats.
 ///
-/// `reviewed` and `rate` are **status-based**: they count `review_required`
-/// documents whose lifecycle `status` is `accepted` or `superseded`, whether or
-/// not anyone recorded a review. `outcomes` counts what was recorded (#444).
+/// Two measures over the same `review_required` documents (#444):
+///
+/// - `outcomes` and `outcome_rate` look at `review_outcome`, the closure signal
+///   DOCUMENTATION-POLICY §4.5 defines. Reports lead with this one.
+/// - `reviewed` and `rate` are **status-based**: they count documents that are
+///   `accepted` or `superseded`, whether or not anyone recorded a review.
+///   AILOG and AIDEC templates start as `accepted`, so those count from the day
+///   they are written. Kept as they were for existing JSON clients.
 #[derive(Debug, Clone, Serialize)]
 pub struct ReviewCompliance {
-    /// The denominator. Check it before rendering `rate`.
+    /// The denominator of both rates. Check it before rendering `rate`.
     pub total_requiring_review: usize,
     pub reviewed: usize,
-    /// `100.0` when nothing requires review. Kept for existing JSON clients;
-    /// human-readable output goes through [`ReviewCompliance::applicable_rate`].
+    /// `100.0` when nothing requires review.
     pub rate: f64,
     pub outcomes: ReviewOutcomes,
+    /// Percentage with a recorded outcome. `None` (`null` in JSON) when nothing
+    /// requires review: 0 of 0 is not full compliance.
+    pub outcome_rate: Option<f64>,
 }
 
 impl ReviewCompliance {
-    /// The rate, or `None` when no document requires review: 0 of 0 is not
-    /// full compliance.
-    pub fn applicable_rate(&self) -> Option<f64> {
-        (self.total_requiring_review > 0).then_some(self.rate)
+    fn measure(docs: &[&StrayMarkDocument]) -> Self {
+        let requiring_review: Vec<&StrayMarkDocument> = docs
+            .iter()
+            .copied()
+            .filter(|d| d.frontmatter.review_required == Some(true))
+            .collect();
+        let total = requiring_review.len();
+        let percent = |count: usize| (total > 0).then(|| count as f64 / total as f64 * 100.0);
+
+        let reviewed = requiring_review
+            .iter()
+            .filter(|d| matches!(d.frontmatter.status.as_deref(), Some("accepted" | "superseded")))
+            .count();
+        let outcomes = ReviewOutcomes::tally(
+            requiring_review
+                .iter()
+                .map(|d| d.frontmatter.review_outcome.as_deref()),
+        );
+
+        Self {
+            total_requiring_review: total,
+            reviewed,
+            rate: percent(reviewed).unwrap_or(100.0),
+            outcome_rate: percent(outcomes.recorded()),
+            outcomes,
+        }
     }
 }
 
@@ -124,6 +157,12 @@ impl ReviewOutcomes {
             *count += 1;
         }
         tally
+    }
+
+    /// Documents with a recorded review, whatever its result. An unrecognized
+    /// value is not evidence of one.
+    pub fn recorded(&self) -> usize {
+        self.approved + self.revisions_requested + self.rejected
     }
 
     /// One-line summary for the text and Markdown reports. `unrecognized` is
@@ -219,36 +258,7 @@ pub fn calculate_metrics(
 
     let total_docs = filtered.len();
 
-    // Review compliance (status-based; see `ReviewCompliance`)
-    let requiring_review: Vec<&&StrayMarkDocument> = filtered
-        .iter()
-        .filter(|d| d.frontmatter.review_required == Some(true))
-        .collect();
-    let reviewed = requiring_review
-        .iter()
-        .filter(|d| {
-            d.frontmatter
-                .status
-                .as_deref()
-                .is_some_and(|s| s == "accepted" || s == "superseded")
-        })
-        .count();
-    let review_rate = if requiring_review.is_empty() {
-        100.0
-    } else {
-        (reviewed as f64 / requiring_review.len() as f64) * 100.0
-    };
-
-    let review_compliance = ReviewCompliance {
-        total_requiring_review: requiring_review.len(),
-        reviewed,
-        rate: review_rate,
-        outcomes: ReviewOutcomes::tally(
-            requiring_review
-                .iter()
-                .map(|d| d.frontmatter.review_outcome.as_deref()),
-        ),
-    };
+    let review_compliance = ReviewCompliance::measure(&filtered);
 
     // Risk distribution
     let risk_levels = ["low", "medium", "high", "critical"];
@@ -288,26 +298,12 @@ pub fn calculate_metrics(
             direction: trend_direction(current_total, prev_total),
         }];
 
-        // Review completion trend
-        let prev_requiring: Vec<&&StrayMarkDocument> = prev_filtered
-            .iter()
-            .filter(|d| d.frontmatter.review_required == Some(true))
-            .collect();
-        let prev_reviewed = prev_requiring
-            .iter()
-            .filter(|d| {
-                d.frontmatter
-                    .status
-                    .as_deref()
-                    .is_some_and(|s| s == "accepted" || s == "superseded")
-            })
-            .count();
-
+        let prev_compliance = ReviewCompliance::measure(&prev_filtered);
         trends.push(Trend {
-            metric: "Reviews completed".into(),
-            current: reviewed,
-            previous: prev_reviewed,
-            direction: trend_direction(reviewed, prev_reviewed),
+            metric: STATUS_REVIEW_TREND.into(),
+            current: review_compliance.reviewed,
+            previous: prev_compliance.reviewed,
+            direction: trend_direction(review_compliance.reviewed, prev_compliance.reviewed),
         });
 
         // High risk docs trend
@@ -335,6 +331,16 @@ pub fn calculate_metrics(
             current: current_high,
             previous: prev_high,
             direction: trend_direction(current_high, prev_high),
+        });
+
+        // Last, so the position of the existing entries does not change in JSON.
+        let recorded = review_compliance.outcomes.recorded();
+        let prev_recorded = prev_compliance.outcomes.recorded();
+        trends.push(Trend {
+            metric: "Reviews with a recorded outcome".into(),
+            current: recorded,
+            previous: prev_recorded,
+            direction: trend_direction(recorded, prev_recorded),
         });
 
         trends
@@ -391,9 +397,9 @@ mod tests {
         let now = NaiveDate::from_ymd_opt(2026, 3, 26).unwrap();
         let report = calculate_metrics(&[], Period::Last30Days, now);
         assert_eq!(report.total_docs, 0);
-        // The legacy field keeps its value; reports must not show it as 100%.
+        // The status-based field keeps its value; reports must not show it as 100%.
         assert_eq!(report.review_compliance.rate, 100.0);
-        assert_eq!(report.review_compliance.applicable_rate(), None);
+        assert_eq!(report.review_compliance.outcome_rate, None);
         assert_eq!(report.review_compliance.outcomes, ReviewOutcomes::default());
     }
 
@@ -469,10 +475,14 @@ mod tests {
         ];
         let rc = calculate_metrics(&docs, Period::Last30Days, now).review_compliance;
 
-        // Legacy measure, unchanged: 4 of 7 are accepted or superseded.
+        // Status-based measure, unchanged: 4 of 7 are accepted or superseded.
         assert_eq!((rc.total_requiring_review, rc.reviewed), (7, 4));
         assert!((rc.rate - 400.0 / 7.0).abs() < 0.01);
-        assert_eq!(rc.applicable_rate(), Some(rc.rate));
+
+        // Recorded outcomes: 2 approved, 1 revisions requested, 1 rejected. The
+        // unrecognized value is not one of them.
+        assert_eq!(rc.outcomes.recorded(), 4);
+        assert!((rc.outcome_rate.unwrap() - 400.0 / 7.0).abs() < 0.01);
 
         assert_eq!(
             rc.outcomes,
@@ -501,7 +511,7 @@ mod tests {
             ..Default::default()
         })];
         let rc = calculate_metrics(&docs, Period::Last30Days, now).review_compliance;
-        assert_eq!(rc.applicable_rate(), Some(0.0));
+        assert_eq!((rc.rate, rc.outcome_rate), (0.0, Some(0.0)));
     }
 
     #[test]
