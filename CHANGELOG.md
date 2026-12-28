@@ -7,6 +7,19 @@ and this project uses [independent versioning](README.md#versioning) for Framewo
 
 ---
 
+## Framework 4.45.1 — 2026-12-28
+
+The Charter template explains the rules that CLI 3.50.0 applies to `## Files to modify`. Existing Charters are not touched, and nothing else in the framework changes.
+
+### Changed (Framework)
+
+- The comment above the table of `charter-template.md` (EN, es, zh-CN) now says:
+  - one path or pattern per row, written in full, because only the first path of the File cell is checked (#443);
+  - a path ending in a slash covers everything beneath that directory (#441, needs CLI 3.50.0);
+  - only the table declares files, so the text around it can say which files stay untouched (#447, needs CLI 3.50.0).
+
+With an older CLI the template still works, but a directory row matches nothing and a path in backticks beside the table still counts as declared. Run `straymark update` to get both.
+
 ## CLI 3.50.0 / core 0.11.0 — 2026-12-28
 
 Adopter reports from Estoa (#441, #443, #444), plus one problem found while fixing them (#447). In all four, a command reported on something it had not checked, or had read backwards.

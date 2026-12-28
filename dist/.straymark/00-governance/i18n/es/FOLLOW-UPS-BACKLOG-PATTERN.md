@@ -359,4 +359,4 @@ Contribuido vía [issue #111](https://github.com/StrangeDaysTech/straymark/issue
 
 ---
 
-*StrayMark fw-4.45.0 | [Strange Days Tech](https://strangedays.tech)*
+*StrayMark fw-4.45.1 | [Strange Days Tech](https://strangedays.tech)*
