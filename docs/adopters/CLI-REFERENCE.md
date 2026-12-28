@@ -365,7 +365,7 @@ Validate StrayMark documents for compliance and correctness.
 | `--staged` | — | Validate only staged (git-added) files. Ideal for pre-commit hooks. |
 | `--commit-msg <FILE>` *(cli-3.46.0+)* | — | Validate id-shaped references in a commit message file instead of documents: every `AILOG-*` / `FU-*` / `CHARTER-*` (etc.) token must resolve to a document, charter, or follow-up in `.straymark/`, otherwise exit 1 (`COMMIT-REF-001`). Designed for `commit-msg` hooks the way `--staged` is designed for pre-commit — `straymark validate --commit-msg "$1"`. Blocking from day one: the id shapes are framework-owned, so an unresolvable token is a phantom reference, not a style difference (#419). |
 | `--agent` *(cli-3.16.0+)* | — | Switch to agent-targeted mode and inspect a user-level skills installation instead of project documents. One of `codex`, `qoder`, `qwen` *(the latter two since cli-3.42.0)* — verifies `~/.codex/skills/straymark-*`, `~/.qoder/skills/straymark-*` or `~/.qwen/skills/straymark-*` for presence, parseable YAML frontmatter and required `name`/`description`. For `codex` it also flags Claude-only keys like `allowed-tools` (whose presence indicates someone copied skills from `.claude/` by mistake); Qoder and Qwen Code parse the full Claude frontmatter, so there `allowed-tools` is expected. |
-| `--include-charters` | — | Also validate Charters in `.straymark/charters/` against the Charter JSON Schema and referential integrity (originating AILOG IDs resolve, originating spec paths exist). Includes **`CHARTER-FILES-EXIST`** *(cli-3.17.0+)*: warns when a `## Files to modify` row names a path that does not exist on disk and is not tagged "New" — catching Charters authored against assumed, un-read code (finding #210). Warn-only; distinct from `charter drift` (which compares declared vs git-modified files). Opt-in so projects that don't yet use the Charter pattern are unaffected. |
+| `--include-charters` | — | Also validate Charters in `.straymark/charters/` against the Charter JSON Schema and referential integrity (originating AILOG IDs resolve, originating spec paths exist). Includes **`CHARTER-FILES-EXIST`** *(cli-3.17.0+)*: warns when a `## Files to modify` row names a path that does not exist on disk and is not tagged "New" — catching Charters authored against assumed, un-read code (finding #210). Also includes **`CHARTER-FILES-ROW`** *(cli-3.50.0+)*: warns, with the line number, when one table cell names several paths, because only the first is checked (#443). Both are warn-only and distinct from `charter drift` (which compares declared vs git-modified files). Opt-in so projects that don't yet use the Charter pattern are unaffected. |
 | `--check-pending-reviews` *(cli-3.7.0+)* | off | List documents with `review_required: true` and no `review_outcome` older than `--max-pending-days`. **Warn-only** — never fails the validate exit code; useful for CI dashboards of the approval backlog. |
 | `--max-pending-days` *(cli-3.7.0+)* | `14` | Threshold in days for `--check-pending-reviews` |
 
@@ -678,14 +678,27 @@ OK all declared-omitted paths are documented in AILOGs — drift accepted.
 
 #### Wildcard support in declared paths *(fw-4.9.0+)*
 
-The drift check resolves two forms of wildcard in `## Files to modify`:
+The drift check resolves three forms of pattern in `## Files to modify`:
 
 | Form | Example | Use case |
 |---|---|---|
 | Ellipsis | `` `.straymark/07-ai-audit/agent-logs/AILOG-...md` `` | Any modified path with that prefix satisfies the wildcard. Used historically when an unknown number of AILOGs would be created during execution. |
 | Glob | `` `AILOG-*.md` `` or `` `src/services/foo-*.rs` `` | Any modified path matching the glob (`*` → `.*`) satisfies the wildcard. Used for bulk Charter declarations where a parameterized set is touched. Added in fw-4.9.0 after the friction surfaced in Sentinel CHARTER-04 ([issue #81](https://github.com/StrangeDaysTech/straymark/issues/81)). |
+| Directory *(cli-3.50.0+)* | `` `docs/evidence/` `` | The trailing slash covers everything beneath the directory, like `docs/evidence/*`. Before cli-3.50.0 the row matched nothing, so it was reported as not modified and every file under it as not declared ([issue #441](https://github.com/StrangeDaysTech/straymark/issues/441)). Without the slash the path is read literally. |
 
-Both forms are handled in both directions: a declared wildcard suppresses both "declared but not modified" warnings (when at least one matching file was modified) and "modified but not declared" warnings (when a modified path matches a declared wildcard).
+All three are handled in both directions: a declared wildcard suppresses both "declared but not modified" warnings (when at least one matching file was modified) and "modified but not declared" warnings (when a modified path matches a declared wildcard).
+
+#### One path or pattern per row *(cli-3.50.0+)*
+
+A table row declares the **first** path of its first column. Paths in the Change column are never read as declarations.
+
+If the first column names several paths, such as `` `src/a.rs` and `src/b.rs` ``, the others are not checked. `charter drift` lists them as `NOT checked` with their line number and does not report the Charter as in sync; `validate --include-charters` reports `CHARTER-FILES-ROW`. The exit code does not change. To fix it, split the row:
+
+- Write each path in full from the project root. Shorthand such as `` `cmd/app/wire.go` + `wire_gen.go` `` cannot be resolved.
+- Give each path its own exemption tag. `(new)`, `(external)` and `(removed)` apply only to the path they follow.
+- For a rename, keep one row and tag the old path: `` `old.rs` (relocated: new.rs) ``. The target is metadata, not another declared path.
+
+Bullet lists are read as before: every path on the line is declared.
 
 #### Designed: governance paths are always in scope
 

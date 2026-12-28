@@ -19,6 +19,15 @@
 //! legitimately declare (`.sln`, `.csproj`, `Cargo.toml`, `Makefile`, …) —
 //! finding #354. It now uses a path-*shape* heuristic instead, so a backtick
 //! token like `` `cargo build` `` is still not mistaken for a declared file.
+//!
+//! ## Grammar of a table row
+//!
+//! One path or pattern per row, in the first column. A path ending in `/`
+//! declares everything beneath that directory (#441; matching lives in
+//! [`crate::drift`]). Only the first path of a cell is declared; a cell naming
+//! several is reported by [`multi_path_rows`] instead of being read further,
+//! because the extra names are often shorthand (`` `a/wire.go` + `wire_gen.go` ``)
+//! or a rename, and guessing would declare files that do not exist (#443).
 
 /// A declared path's exemption from the on-disk existence check (#215 Gap 3).
 ///
@@ -146,13 +155,52 @@ pub(crate) fn first_backtick_token(s: &str) -> Option<&str> {
     Some(&rest[..end])
 }
 
+/// Byte range of a `(relocated: <path>)` tag in a cell, parentheses included.
+fn relocated_tag(cell: &str) -> Option<std::ops::Range<usize>> {
+    // ASCII lowercasing keeps byte offsets valid for the original cell.
+    let start = cell.to_ascii_lowercase().find("(relocated:")?;
+    let end = start + cell[start..].find(')')? + 1;
+    Some(start..end)
+}
+
 /// Parse a `(relocated: <path>)` tag from a path cell, returning the target path.
 fn parse_relocated(cell: &str) -> Option<String> {
-    let lc = cell.to_lowercase();
-    let idx = lc.find("(relocated:")?;
-    let after = &cell[idx + "(relocated:".len()..];
-    let end = after.find(')')?;
-    Some(after[..end].trim().to_string())
+    let tag = &cell[relocated_tag(cell)?];
+    Some(tag["(relocated:".len()..tag.len() - 1].trim().to_string())
+}
+
+/// True for a symbol such as `` `Sender.SendOne` ``, which [`looks_like_path`]
+/// accepts because the part after the dot is alphabetic. File extensions do not
+/// mix upper and lower case. Only used to keep [`multi_path_rows`] quiet about
+/// prose: what counts as a *declared* path is unchanged.
+fn looks_like_symbol(token: &str) -> bool {
+    !token.contains('/')
+        && token.rsplit_once('.').is_some_and(|(_, ext)| {
+            ext.chars().any(|c| c.is_ascii_uppercase())
+                && ext.chars().any(|c| c.is_ascii_lowercase())
+        })
+}
+
+/// Paths a File cell names besides `read`, the one the parser takes, with their
+/// byte offsets. A relocation target is metadata about `read`, not another path.
+fn unread_paths<'a>(cell: &'a str, read: &str) -> Vec<(usize, &'a str)> {
+    let relocated = relocated_tag(cell).unwrap_or(0..0);
+    let mut out: Vec<(usize, &str)> = Vec::new();
+    let mut pos = 0;
+    while let Some(open) = cell[pos..].find('`').map(|i| pos + i) {
+        let Some(len) = cell[open + 1..].find('`') else { break };
+        let token = &cell[open + 1..open + 1 + len];
+        pos = open + len + 2;
+        if token != read
+            && !relocated.contains(&open)
+            && looks_like_path(token)
+            && !looks_like_symbol(token)
+            && !out.iter().any(|(_, seen)| *seen == token)
+        {
+            out.push((open, token));
+        }
+    }
+    out
 }
 
 /// Determine a declared path's exemption from `cell`/`change`. Explicit
@@ -202,63 +250,68 @@ fn strip_exemption_tag(path: &str) -> String {
     trimmed.to_string()
 }
 
+/// Lines of the `## Files to modify` section with their 1-based number in `text`.
+fn section_lines(text: &str) -> impl Iterator<Item = (usize, &str)> {
+    let is_heading = |line: &str| line.trim_start().starts_with("## ");
+    text.lines()
+        .enumerate()
+        .map(|(i, line)| (i + 1, line))
+        .skip_while(move |(_, line)| {
+            !is_heading(line)
+                || !SECTION_HEADINGS.contains(&line.trim_start().trim_start_matches('#').trim())
+        })
+        .skip(1)
+        // A new `## ` heading ends the section.
+        .take_while(move |(_, line)| !is_heading(line))
+}
+
+/// The File and Change cells of a table row, plus the path the File cell
+/// declares. `None` for header and separator rows, and when the first backtick
+/// token is not a path.
+fn declared_row(line: &str) -> Option<(&str, &str, &str)> {
+    // split('|') yields a leading empty element.
+    let cols: Vec<&str> = line.split('|').collect();
+    let col1 = cols.get(1)?.trim();
+    let col2 = cols.get(2).map(|c| c.trim()).unwrap_or("");
+
+    // Skip separator rows (only dashes/colons/spaces) and header rows.
+    if !col1.is_empty() && col1.chars().all(|c| matches!(c, '-' | ':' | ' ')) {
+        return None;
+    }
+    if matches!(col1.trim_matches('*').trim(), "File" | "Archivo" | "文件") {
+        return None;
+    }
+
+    let token = first_backtick_token(col1)?;
+    looks_like_path(token).then_some((col1, col2, token))
+}
+
 /// Parse the `## Files to modify` section of a Charter body and return the
 /// declared files. Recognizes the markdown-table form (column 1 = backtick
 /// path, column 2 = change) and the legacy bullet/prose form (any backtick
 /// token on a line). Non-path tokens are filtered out (see [`looks_like_path`]).
+///
+/// A table row declares one path. Rows naming several are listed by
+/// [`multi_path_rows`], which callers that report on the declared set must
+/// surface: the paths this function leaves out are not checked by anything.
 pub fn parse_files_to_modify(body: &str) -> Vec<DeclaredFile> {
     let mut out = Vec::new();
-    let mut in_section = false;
 
-    for line in body.lines() {
-        let trimmed = line.trim_start();
-
-        if trimmed.starts_with("## ") {
-            if in_section {
-                // A new `## ` heading ends the section.
-                break;
-            }
-            let title = trimmed.trim_start_matches('#').trim();
-            if SECTION_HEADINGS.contains(&title) {
-                in_section = true;
-            }
-            continue;
-        }
-
-        if !in_section {
-            continue;
-        }
-
-        if trimmed.starts_with('|') {
-            // Markdown table row. split('|') yields a leading empty element.
-            let cols: Vec<&str> = line.split('|').collect();
-            if cols.len() < 2 {
-                continue;
-            }
-            let col1 = cols[1].trim();
-            let col2 = cols.get(2).map(|c| c.trim()).unwrap_or("");
-
-            // Skip separator rows (only dashes/colons/spaces) and header rows.
-            if !col1.is_empty()
-                && col1.chars().all(|c| matches!(c, '-' | ':' | ' '))
-            {
-                continue;
-            }
-            let col1_plain = col1.trim_matches('*').trim();
-            if matches!(col1_plain, "File" | "Archivo" | "文件") {
-                continue;
-            }
-
-            let Some(token) = first_backtick_token(col1) else {
+    for (_, line) in section_lines(body) {
+        if line.trim_start().starts_with('|') {
+            let Some((col1, col2, token)) = declared_row(line) else {
                 continue;
             };
-            if !looks_like_path(token) {
-                continue;
-            }
-            let exemption = detect_exemption(col1, col2);
+            // When the cell names several paths, a tag after the second one is
+            // not about this one: `` `a.rs` and `b.rs` (new) `` must not exempt
+            // `a.rs` from the existence check (#443).
+            let own = match unread_paths(col1, token).first() {
+                Some((next, _)) => &col1[..*next],
+                None => col1,
+            };
             out.push(DeclaredFile {
                 path: strip_exemption_tag(token),
-                exemption,
+                exemption: detect_exemption(own, col2),
                 raw_change: col2.to_string(),
             });
         } else {
@@ -283,6 +336,39 @@ pub fn parse_files_to_modify(body: &str) -> Vec<DeclaredFile> {
     }
 
     out
+}
+
+/// A table row whose File cell names more than one path (#443).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MultiPathRow {
+    /// 1-based line number in the text given to [`multi_path_rows`].
+    pub line: usize,
+    /// The one path the row declares.
+    pub read: String,
+    /// The other paths in the cell, which no check sees.
+    pub unread: Vec<String>,
+}
+
+/// Table rows of `## Files to modify` that name several paths in one cell.
+///
+/// Pass the whole Charter file, not only its body, so that `line` can be shown
+/// to the author.
+pub fn multi_path_rows(text: &str) -> Vec<MultiPathRow> {
+    section_lines(text)
+        .filter(|(_, line)| line.trim_start().starts_with('|'))
+        .filter_map(|(number, line)| {
+            let (col1, _, token) = declared_row(line)?;
+            let unread: Vec<String> = unread_paths(col1, token)
+                .into_iter()
+                .map(|(_, path)| path.to_string())
+                .collect();
+            (!unread.is_empty()).then(|| MultiPathRow {
+                line: number,
+                read: token.to_string(),
+                unread,
+            })
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -483,5 +569,87 @@ mod tests {
 - `src/real.rs` is the only path here
 "#;
         assert_eq!(paths(&parse_files_to_modify(body)), vec!["src/real.rs"]);
+    }
+
+    /// Build a one-row table and return the declared files and the diagnostics.
+    fn row(cell: &str, change: &str) -> (Vec<DeclaredFile>, Vec<MultiPathRow>) {
+        let text = format!(
+            "---\ncharter_id: CHARTER-01\n---\n\n## Files to modify\n\n| File | Change |\n|---|---|\n| {cell} | {change} |\n\n## Tasks\n"
+        );
+        (parse_files_to_modify(&text), multi_path_rows(&text))
+    }
+
+    #[test]
+    fn several_paths_in_one_cell_are_reported_not_declared() {
+        let (files, rows) = row(
+            "`src/a.rs` and `src/b.rs`",
+            "Follow the pattern of `docs/example.md`",
+        );
+        assert_eq!(paths(&files), vec!["src/a.rs"]);
+        // Line 9 of the file, and nothing from the Change column.
+        assert_eq!(
+            rows,
+            vec![MultiPathRow {
+                line: 9,
+                read: "src/a.rs".into(),
+                unread: vec!["src/b.rs".into()],
+            }]
+        );
+    }
+
+    #[test]
+    fn multi_path_rows_covers_the_forms_adopters_write() {
+        // Shapes taken from real Charters: shorthand, rename, patterns, three.
+        for (cell, unread) in [
+            ("`cmd/app/wire.go` + `wire_gen.go`", vec!["wire_gen.go"]),
+            ("`go.mod` / `go.sum`", vec!["go.sum"]),
+            ("`pkg/old_test.go` → `new_test.go`", vec!["new_test.go"]),
+            ("`db/queries/*.sql` + `db/generated/`", vec!["db/generated/"]),
+            ("`a/x.ts`, `a/y.ts` y `a/z.ts`", vec!["a/y.ts", "a/z.ts"]),
+        ] {
+            let (files, rows) = row(cell, "edit");
+            assert_eq!(files.len(), 1, "{cell}");
+            assert_eq!(rows.len(), 1, "{cell}");
+            assert_eq!(rows[0].unread, unread, "{cell}");
+        }
+    }
+
+    #[test]
+    fn single_path_rows_are_not_reported() {
+        for cell in [
+            "`src/a.rs`",
+            "`src/things/component-*.rs`",
+            "`.straymark/07-ai-audit/agent-logs/AILOG-...md`",
+            "`src/a.rs` (new)",
+            "`src/old.rs` (relocated: src/new.rs)",
+            "`src/old.rs` (relocated: `src/new.rs`)", // target is metadata
+            "`src/a.rs` (or wherever `Sender.SendOne` lives)", // a symbol
+            "`src/a.rs` — sets `risk_level`, see `src/a.rs`",
+        ] {
+            let (files, rows) = row(cell, "edit `docs/x.md`");
+            assert_eq!(files.len(), 1, "{cell}");
+            assert!(rows.is_empty(), "{cell}: {rows:?}");
+        }
+    }
+
+    #[test]
+    fn an_exemption_tag_does_not_reach_a_neighboring_path() {
+        // The tag follows `b.rs`, so `a.rs` stays subject to the check.
+        let (files, rows) = row("`src/a.rs` and `src/b.rs` (new)", "edit");
+        assert_eq!(files[0].exemption, None);
+        assert_eq!(rows.len(), 1);
+        // A tag on the declared path itself still applies.
+        let (files, _) = row("`src/a.rs` (removed), `src/b.rs`", "edit");
+        assert_eq!(files[0].exemption, Some(FileExemption::Removed));
+        // The Change column describes the row, so it applies too.
+        let (files, _) = row("`src/a.rs` and `src/b.rs`", "New");
+        assert!(files[0].is_new());
+    }
+
+    #[test]
+    fn bullets_still_declare_every_path_and_are_not_reported() {
+        let text = "## Files to modify\n\n- `src/a.rs` and `src/b.rs`\n";
+        assert_eq!(paths(&parse_files_to_modify(text)), vec!["src/a.rs", "src/b.rs"]);
+        assert!(multi_path_rows(text).is_empty());
     }
 }

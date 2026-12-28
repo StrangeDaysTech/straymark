@@ -68,6 +68,10 @@ do not classify them as gaps. Ideally cite the Charter or initiative where they 
      (CHARTER-FILES-EXIST). For a file this Charter CREATES, start its Change
      column with "New" (the validator skips existence-checking those).
 
+     One path or pattern per row, written in full (#443): only the first path of
+     the File cell is checked. A path ending in `/` covers everything beneath
+     that directory (#441).
+
      Cross-component APIs (#209): if this Charter modifies a contract that other
      components consume — a D-Bus/gRPC/REST interface, a shared trait, an IPC
      method — list ALL consumers of that API as separate rows, not just the

@@ -41,11 +41,15 @@ pub fn glob_match(pattern: &str, text: &str) -> bool {
 }
 
 /// True when a declared path's wildcard form is satisfied by `target`.
-/// Ellipsis `prefix...suffix` → any path with that prefix; glob `prefix*suffix`
-/// → [`glob_match`]. Returns `None` when `decl` is a literal path.
+/// Ellipsis `prefix...suffix` → any path with that prefix; directory `dir/` →
+/// anything beneath it, exactly like `dir/*` (#441: git never reports a path
+/// ending in `/`, so read literally the row could not match anything); glob
+/// `prefix*suffix` → [`glob_match`]. Returns `None` when `decl` is a literal path.
 pub fn wildcard_satisfied_by(decl: &str, target: &str) -> Option<bool> {
     if let Some(idx) = decl.rfind("...") {
         Some(target.starts_with(&decl[..idx]))
+    } else if decl.ends_with('/') {
+        Some(glob_match(&format!("{decl}*"), target))
     } else if decl.contains('*') {
         Some(glob_match(decl, target))
     } else {
@@ -55,11 +59,12 @@ pub fn wildcard_satisfied_by(decl: &str, target: &str) -> Option<bool> {
 
 /// Set-difference at Charter close: `(declared_omitted, modified_extra)`.
 ///
-/// - **Omitted**: declared but not modified. A wildcard declaration is
-///   satisfied by any modified path it matches; a literal needs an exact match.
+/// - **Omitted**: declared but not modified. A wildcard or directory
+///   declaration is satisfied by any modified path it matches; a literal needs
+///   an exact match.
 /// - **Extra** (scope expansion): modified but not declared. Charter-doc and
 ///   AILOG paths are always in scope; a modified path also matched by any
-///   declared wildcard is not extra.
+///   declared wildcard or directory is not extra.
 pub fn compute_drift(declared: &[String], modified: &[String]) -> (Vec<String>, Vec<String>) {
     let omitted: Vec<String> = declared
         .iter()
@@ -143,5 +148,22 @@ mod tests {
         let (omitted, extra) = compute_drift(&declared, &modified);
         assert!(omitted.is_empty(), "all declared satisfied (2 wildcards + 1 literal)");
         assert!(extra.is_empty(), "charter/AILOG paths in scope; gen/wire matches glob");
+    }
+
+    #[test]
+    fn compute_drift_directory_rows_cover_their_contents() {
+        // #441: a `dir/` row used to be a literal that no modified path equals.
+        let declared = s(&["docs/evidence/", "src/*/gen/", "untouched/"]);
+        let modified = s(&[
+            "docs/evidence/cut-1/manifest.json",
+            "docs/evidence/receipt.txt",
+            "docs/evidence-old/x.txt",
+            "src/api/gen/deep/client.rs",
+        ]);
+        let (omitted, extra) = compute_drift(&declared, &modified);
+        assert_eq!(omitted, s(&["untouched/"])); // nothing beneath it changed
+        assert_eq!(extra, s(&["docs/evidence-old/x.txt"])); // a sibling, not a child
+        // Without the slash it stays a literal.
+        assert_eq!(wildcard_satisfied_by("docs/evidence", "docs/evidence/a"), None);
     }
 }

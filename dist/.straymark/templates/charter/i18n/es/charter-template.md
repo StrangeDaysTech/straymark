@@ -71,6 +71,10 @@ donde sí van.]
      comienza su columna Cambio con "Nuevo" (el validador omite verificar la
      existencia de esos).
 
+     Una ruta o patrón por fila, escrita completa (#443): solo se comprueba la
+     primera ruta de la celda Archivo. Una ruta terminada en `/` cubre todo lo
+     que hay bajo ese directorio (#441).
+
      APIs cross-component (#209): si este Charter modifica un contrato que otros
      componentes consumen — una interfaz D-Bus/gRPC/REST, un trait compartido, un
      método IPC — lista TODOS los consumidores de esa API como filas separadas, no

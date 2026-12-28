@@ -350,7 +350,7 @@ Repairing StrayMark in /home/user/my-project
 | `--staged` | — | 仅验证已暂存（git add）的文件。适合 pre-commit 钩子。 |
 | `--commit-msg <FILE>` *(cli-3.46.0+)* | — | 校验提交信息文件中的 id 形引用（而非文档）：每个 `AILOG-*` / `FU-*` / `CHARTER-*`（等）token 必须能解析到 `.straymark/` 中的文档、章程或 follow-up，否则退出码为 1（`COMMIT-REF-001`）。面向 `commit-msg` 钩子设计，正如 `--staged` 面向 pre-commit —— `straymark validate --commit-msg "$1"`。自首日即阻断：id 形态由框架拥有，无法解析的 token 是幽灵引用，而非风格差异（#419）。 |
 | `--agent` *(cli-3.16.0+)* | — | 切换到代理模式，检查用户级 skills 安装而非项目文档。支持 `codex`、`qoder`、`qwen` *(后两者自 cli-3.42.0 起)* —— 校验 `~/.codex/skills/straymark-*`、`~/.qoder/skills/straymark-*` 或 `~/.qwen/skills/straymark-*` 是否存在、frontmatter YAML 可解析、`name`/`description` 必填。对 `codex` 还会标记 `allowed-tools` 等 Claude 专用键（出现这些键意味着有人误从 `.claude/` 复制了 skill）；Qoder 和 Qwen Code 解析完整的 Claude frontmatter，因此其中出现 `allowed-tools` 属于预期。 |
-| `--include-charters` | — | 同时根据章程 JSON Schema 和引用完整性（`originating_ailogs` 中的 ID 解析；`originating_spec` 路径存在）验证 `.straymark/charters/` 中的章程。包含 **`CHARTER-FILES-EXIST`** *(cli-3.17.0+)*：当 `## 要修改的文件` 中某行所指路径在磁盘上不存在且未标记为"新建"时发出警告 — 捕获基于假设的、未读代码所撰写的章程（发现 #210）。仅警告;不同于 `charter drift`（后者比较声明的文件与 git 修改的文件）。Opt-in，默认 `false`，确保未使用章程模式的项目不受影响。目前仅在非 `--staged` 模式下生效；staged 模式的章程验证将在 cli-3.10.0 中加入。 |
+| `--include-charters` | — | 同时根据章程 JSON Schema 和引用完整性（`originating_ailogs` 中的 ID 解析；`originating_spec` 路径存在）验证 `.straymark/charters/` 中的章程。包含 **`CHARTER-FILES-EXIST`** *(cli-3.17.0+)*：当 `## 要修改的文件` 中某行所指路径在磁盘上不存在且未标记为"新建"时发出警告 — 捕获基于假设的、未读代码所撰写的章程（发现 #210）。还包含 **`CHARTER-FILES-ROW`** *(cli-3.50.0+)*：当一个表格单元格写了多个路径时发出警告并给出行号，因为只有第一个会被检查（#443）。两者都仅为警告，且不同于 `charter drift`（后者比较声明的文件与 git 修改的文件）。Opt-in，默认 `false`，确保未使用章程模式的项目不受影响。目前仅在非 `--staged` 模式下生效；staged 模式的章程验证将在 cli-3.10.0 中加入。 |
 | `--check-pending-reviews` *(cli-3.7.0+)* | off | 列出所有 `review_required: true` 且没有 `review_outcome`、年龄超过 `--max-pending-days` 的文档。**仅警告** — 永不影响 validate 的退出码；适合用于 CI 仪表板上的审批积压视图。 |
 | `--max-pending-days` *(cli-3.7.0+)* | `14` | `--check-pending-reviews` 的天数阈值。 |
 
@@ -615,14 +615,27 @@ OK all declared-omitted paths are documented in AILOGs — drift accepted.
 
 #### 已声明路径的通配符支持 *(fw-4.9.0+)*
 
-漂移检查在 `## Files to modify` 中解析两种通配符形式：
+漂移检查在 `## Files to modify` 中解析三种模式形式：
 
 | 形式 | 示例 | 用例 |
 |---|---|---|
 | 省略号 | `` `.straymark/07-ai-audit/agent-logs/AILOG-...md` `` | 任何带该前缀的修改路径满足通配符。历史上用于执行期间会创建未知数量 AILOG 的情况。 |
 | Glob | `` `AILOG-*.md` `` 或 `` `src/services/foo-*.rs` `` | 任何匹配该 glob（`*` → `.*`）的修改路径满足通配符。用于参数化集合被触动的批量章程声明。在 fw-4.9.0 中加入，源于 Sentinel CHARTER-04 暴露的摩擦（[issue #81](https://github.com/StrangeDaysTech/straymark/issues/81)）。 |
+| 目录 *(cli-3.50.0+)* | `` `docs/evidence/` `` | 末尾斜杠覆盖该目录下的所有内容，等同于 `docs/evidence/*`。在 cli-3.50.0 之前该行不匹配任何内容：它被报告为未修改，其下的每个文件被报告为未声明（[issue #441](https://github.com/StrangeDaysTech/straymark/issues/441)）。没有斜杠时按字面路径读取。 |
 
-两种形式都双向处理：声明的通配符既抑制"已声明但未修改"警告（当至少一个匹配文件被修改时），也抑制"已修改但未声明"警告（当一个修改路径匹配某个已声明通配符时）。
+三种形式都双向处理：声明的通配符既抑制"已声明但未修改"警告（当至少一个匹配文件被修改时），也抑制"已修改但未声明"警告（当一个修改路径匹配某个已声明通配符时）。
+
+#### 每行一个路径或模式 *(cli-3.50.0+)*
+
+表格的一行只声明其第一列中的**第一个**路径。"变更"列中的路径从不被当作声明读取。
+
+如果第一列写了多个路径，例如 `` `src/a.rs` and `src/b.rs` ``，其余路径不会被检查。`charter drift` 会将它们连同行号列为 `NOT checked`，并且不会报告章程已同步；`validate --include-charters` 会报告 `CHARTER-FILES-ROW`。退出码不变。修复方法是拆分该行：
+
+- 每个路径都从项目根目录起完整书写。`` `cmd/app/wire.go` + `wire_gen.go` `` 这样的简写无法解析。
+- 每个路径使用自己的豁免标记。`(new)`、`(external)` 和 `(removed)` 只作用于它们所跟随的路径。
+- 对于重命名，保留一行并标记旧路径：`` `old.rs` (relocated: new.rs) ``。目标路径是元数据，不是另一个已声明路径。
+
+项目符号列表的读取方式不变：该行上的每个路径都视为已声明。
 
 #### 设计：治理路径始终在 scope 内
 

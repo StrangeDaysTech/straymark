@@ -331,7 +331,7 @@ Valida documentos StrayMark verificando cumplimiento y corrección.
 | `--staged` | — | Validar solo archivos staged en Git (ideal para hooks pre-commit) |
 | `--commit-msg <FILE>` *(cli-3.46.0+)* | — | Valida referencias con forma de id en un archivo de mensaje de commit en lugar de documentos: cada token `AILOG-*` / `FU-*` / `CHARTER-*` (etc.) debe resolver a un documento, charter o follow-up en `.straymark/`; si no, exit 1 (`COMMIT-REF-001`). Diseñado para hooks `commit-msg` del mismo modo que `--staged` lo está para pre-commit — `straymark validate --commit-msg "$1"`. Bloqueante desde el primer día: las formas de id pertenecen al framework, así que un token no resoluble es una referencia fantasma, no una diferencia de estilo (#419). |
 | `--agent` *(cli-3.16.0+)* | — | Cambia a modo agente y revisa una instalación a nivel de usuario de skills en lugar de documentos del proyecto. Uno de `codex`, `qoder`, `qwen` *(estos dos últimos desde cli-3.42.0)* — verifica `~/.codex/skills/straymark-*`, `~/.qoder/skills/straymark-*` o `~/.qwen/skills/straymark-*` para presencia, frontmatter YAML parseable y `name`/`description` requeridos. Para `codex` además señala claves Claude-only como `allowed-tools` (cuya presencia indica que alguien copió skills desde `.claude/` por error); Qoder y Qwen Code parsean el frontmatter completo de Claude, así que ahí `allowed-tools` es lo esperado. |
-| `--include-charters` | — | Validar también los Charters en `.straymark/charters/` contra el JSON Schema y la integridad referencial (los IDs en `originating_ailogs` resuelven; el path en `originating_spec` existe). Incluye **`CHARTER-FILES-EXIST`** *(cli-3.17.0+)*: avisa cuando una fila de `## Archivos a modificar` nombra una ruta que no existe en disco y no está marcada como "Nuevo" — atrapa Charters redactados contra código asumido, no leído (hallazgo #210). Solo-aviso; distinto de `charter drift` (que compara lo declarado contra los archivos modificados en git). Opt-in, default `false` para no afectar a proyectos que no usan el patrón. Por ahora solo se honra fuera de `--staged`; la validación de Charters en modo staged llega en cli-3.10.0. |
+| `--include-charters` | — | Validar también los Charters en `.straymark/charters/` contra el JSON Schema y la integridad referencial (los IDs en `originating_ailogs` resuelven; el path en `originating_spec` existe). Incluye **`CHARTER-FILES-EXIST`** *(cli-3.17.0+)*: avisa cuando una fila de `## Archivos a modificar` nombra una ruta que no existe en disco y no está marcada como "Nuevo" — atrapa Charters redactados contra código asumido, no leído (hallazgo #210). También incluye **`CHARTER-FILES-ROW`** *(cli-3.50.0+)*: avisa, con el número de línea, cuando una celda de la tabla nombra varios paths, porque solo se comprueba el primero (#443). Ambas son solo-aviso y distintas de `charter drift` (que compara lo declarado contra los archivos modificados en git). Opt-in, default `false` para no afectar a proyectos que no usan el patrón. Por ahora solo se honra fuera de `--staged`; la validación de Charters en modo staged llega en cli-3.10.0. |
 | `--check-pending-reviews` *(cli-3.7.0+)* | off | Lista documentos con `review_required: true` y sin `review_outcome` cuya antigüedad supere `--max-pending-days`. **Solo warn** — nunca falla el exit code de validate; útil para dashboards de CI sobre el backlog de aprobaciones. |
 | `--max-pending-days` *(cli-3.7.0+)* | `14` | Umbral en días para `--check-pending-reviews`. |
 
@@ -598,14 +598,27 @@ OK all declared-omitted paths are documented in AILOGs — drift accepted.
 
 #### Soporte de wildcards en paths declarados *(fw-4.9.0+)*
 
-El chequeo de drift resuelve dos formas de wildcard en `## Files to modify`:
+El chequeo de drift resuelve tres formas de patrón en `## Files to modify`:
 
 | Forma | Ejemplo | Caso de uso |
 |---|---|---|
 | Elipsis | `` `.straymark/07-ai-audit/agent-logs/AILOG-...md` `` | Cualquier path modificado con ese prefijo satisface el wildcard. Usado históricamente cuando un número desconocido de AILOGs serían creados durante la ejecución. |
 | Glob | `` `AILOG-*.md` `` o `` `src/services/foo-*.rs` `` | Cualquier path modificado que matchee el glob (`*` → `.*`) satisface el wildcard. Usado para declaraciones bulk de Charter donde un set parametrizado es tocado. Añadido en fw-4.9.0 tras la fricción surgida en Sentinel CHARTER-04 ([issue #81](https://github.com/StrangeDaysTech/straymark/issues/81)). |
+| Directorio *(cli-3.50.0+)* | `` `docs/evidence/` `` | La barra final cubre todo lo que hay bajo el directorio, como `docs/evidence/*`. Antes de cli-3.50.0 la fila no casaba con nada: se reportaba como no modificada, y cada archivo bajo ella como no declarado ([issue #441](https://github.com/StrangeDaysTech/straymark/issues/441)). Sin la barra, el path se lee literalmente. |
 
-Ambas formas se manejan en ambas direcciones: un wildcard declarado suprime tanto warnings de "declarado pero no modificado" (cuando al menos un archivo matching fue modificado) como warnings de "modificado pero no declarado" (cuando un path modificado matchea un wildcard declarado).
+Las tres se manejan en ambas direcciones: un wildcard declarado suprime tanto warnings de "declarado pero no modificado" (cuando al menos un archivo matching fue modificado) como warnings de "modificado pero no declarado" (cuando un path modificado matchea un wildcard declarado).
+
+#### Un path o patrón por fila *(cli-3.50.0+)*
+
+Una fila de la tabla declara el **primer** path de su primera columna. Los paths de la columna Cambio nunca se leen como declaraciones.
+
+Si la primera columna nombra varios paths, como `` `src/a.rs` y `src/b.rs` ``, los demás no se comprueban. `charter drift` los lista como `NOT checked` con su número de línea y no da el Charter por sincronizado; `validate --include-charters` reporta `CHARTER-FILES-ROW`. El código de salida no cambia. Para corregirlo, separa la fila:
+
+- Escribe cada path completo desde la raíz del proyecto. Una abreviatura como `` `cmd/app/wire.go` + `wire_gen.go` `` no se puede resolver.
+- Pon a cada path su propia etiqueta de exención. `(new)`, `(external)` y `(removed)` se aplican solo al path al que siguen.
+- Para un renombrado, conserva una sola fila y etiqueta el path antiguo: `` `old.rs` (relocated: new.rs) ``. El destino es metadato, no otro path declarado.
+
+Las listas con viñetas se leen como antes: todos los paths de la línea quedan declarados.
 
 #### Por diseño: rutas de gobernanza siempre están en scope
 
