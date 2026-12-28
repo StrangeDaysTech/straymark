@@ -202,3 +202,152 @@ fn test_metrics_agent_activity() {
                 .and(predicate::str::contains("Agent Activity")),
         );
 }
+
+// --- Review compliance: empty population and recorded outcomes (#444) -------
+
+fn create_review(dir: &std::path::Path, seq: u32, required: bool, status: &str, outcome: Option<&str>) {
+    let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let outcome = outcome
+        .map(|o| format!("\nreviewed_by: ops@example.com\nreviewed_at: {today}\nreview_outcome: {o}"))
+        .unwrap_or_default();
+    create_doc(
+        dir,
+        "07-ai-audit/ethical-reviews",
+        &format!("ETH-{today}-{seq:03}-review.md"),
+        &format!(
+            "id: ETH-{today}-{seq:03}\ntitle: Review\nstatus: {status}\ncreated: {today}\nagent: test-agent\nconfidence: high\nreview_required: {required}\nrisk_level: high\ntags: []\nrelated: []{outcome}"
+        ),
+    );
+}
+
+fn metrics_output(dir: &std::path::Path, format: &str) -> String {
+    let output = cargo_bin_cmd!("straymark")
+        .args(["metrics", "--output", format])
+        .arg(dir)
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    String::from_utf8(output.stdout).unwrap()
+}
+
+#[test]
+fn test_metrics_no_reviews_required_is_not_full_compliance() {
+    let empty = TempDir::new().unwrap();
+    setup_straymark(empty.path());
+    let none_required = TempDir::new().unwrap();
+    setup_straymark(none_required.path());
+    create_review(none_required.path(), 1, false, "accepted", None);
+
+    for dir in [empty.path(), none_required.path()] {
+        for format in ["text", "markdown"] {
+            let out = metrics_output(dir, format);
+            assert!(out.contains("N/A — no reviews required"), "{format}: {out}");
+            assert!(!out.contains("100%"), "{format}: {out}");
+        }
+        // JSON clients keep the numeric value and its denominator. The new
+        // field says "not applicable" by itself.
+        let json: serde_json::Value = serde_json::from_str(&metrics_output(dir, "json")).unwrap();
+        assert_eq!(json["review_compliance"]["rate"], 100.0);
+        assert_eq!(json["review_compliance"]["total_requiring_review"], 0);
+        assert_eq!(json["review_compliance"]["reviewed"], 0);
+        assert!(json["review_compliance"]["outcome_rate"].is_null());
+        assert!(json["review_compliance"].as_object().unwrap().contains_key("outcome_rate"));
+    }
+}
+
+#[test]
+fn test_metrics_required_but_none_qualify_shows_zero() {
+    let dir = TempDir::new().unwrap();
+    setup_straymark(dir.path());
+    create_review(dir.path(), 1, true, "draft", None);
+
+    for format in ["text", "markdown"] {
+        let out = metrics_output(dir.path(), format);
+        assert!(out.contains(" 0% (0/1 with a recorded review outcome)"), "{format}: {out}");
+        assert!(out.contains(" 0% (0/1 accepted or superseded)"), "{format}: {out}");
+        assert!(!out.contains("N/A"), "{format}: {out}");
+    }
+}
+
+#[test]
+fn test_metrics_leads_with_recorded_outcomes_and_keeps_the_status_rate() {
+    let dir = TempDir::new().unwrap();
+    setup_straymark(dir.path());
+    create_review(dir.path(), 1, true, "accepted", None);
+    create_review(dir.path(), 2, true, "draft", Some("rejected"));
+    create_review(dir.path(), 3, true, "superseded", None);
+    create_review(dir.path(), 4, true, "accepted", Some("approved"));
+    create_review(dir.path(), 5, true, "accepted", Some("approved"));
+
+    for format in ["text", "markdown"] {
+        let out = metrics_output(dir.path(), format);
+        // Three of the five have an outcome, four are accepted or superseded.
+        let headline = out.find("60% (3/5 with a recorded review outcome)");
+        let by_status = out.find("80% (4/5 accepted or superseded)");
+        assert!(headline.is_some() && headline < by_status, "{format}: {out}");
+        assert!(
+            out.contains("2 approved, 0 revisions requested, 1 rejected, 2 missing"),
+            "{format}: {out}"
+        );
+        assert!(!out.contains("unrecognized"), "{format}: {out}");
+        // The trends name the measure they use.
+        assert!(out.contains("Reviews completed (by status)"), "{format}: {out}");
+        assert!(out.contains("Reviews with a recorded outcome"), "{format}: {out}");
+    }
+
+    let json: serde_json::Value =
+        serde_json::from_str(&metrics_output(dir.path(), "json")).unwrap();
+    let rc = &json["review_compliance"];
+    assert_eq!(rc["total_requiring_review"], 5);
+    assert_eq!(rc["reviewed"], 4);
+    assert_eq!(rc["rate"], 80.0);
+    assert_eq!(rc["outcome_rate"], 60.0);
+    assert_eq!(
+        rc["outcomes"],
+        serde_json::json!({
+            "approved": 2, "revisions_requested": 0, "rejected": 1,
+            "missing": 2, "unrecognized": 0
+        })
+    );
+
+    // Existing trends keep their name, position and value; the new one is last.
+    let trends: Vec<_> = json["trends"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| (t["metric"].as_str().unwrap(), t["current"].as_u64().unwrap()))
+        .collect();
+    assert_eq!(
+        trends,
+        [
+            ("Total documents", 5),
+            ("Reviews completed", 4),
+            ("High/critical risk", 5),
+            ("Reviews with a recorded outcome", 3),
+        ]
+    );
+}
+
+/// A re-reviewed document counts once, by its latest outcome: the frontmatter
+/// holds the current state and `## Approval` keeps the earlier rounds.
+#[test]
+fn test_metrics_counts_a_re_reviewed_document_once() {
+    let dir = TempDir::new().unwrap();
+    setup_straymark(dir.path());
+    create_review(dir.path(), 1, true, "draft", None);
+    let id = format!("ETH-{}-001", chrono::Local::now().format("%Y-%m-%d"));
+
+    for outcome in ["revisions_requested", "approved"] {
+        cargo_bin_cmd!("straymark")
+            .args(["approve", &id, "--outcome", outcome, "--reviewer", "ops@example.com", "--force", "--path"])
+            .arg(dir.path())
+            .assert()
+            .success();
+    }
+
+    let out = metrics_output(dir.path(), "markdown");
+    assert!(
+        out.contains("1 approved, 0 revisions requested, 0 rejected, 0 missing"),
+        "{out}"
+    );
+}

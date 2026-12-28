@@ -1273,7 +1273,9 @@ Show governance metrics and documentation statistics.
 **Metrics included:**
 
 - Document count by type within the period
-- Review compliance rate (% of review_required docs that reached accepted/superseded status)
+- Review compliance rate: % of `review_required` docs with a recorded `review_outcome` *(since cli-3.50.0; before, it was the status figure below)*
+- Recorded outcomes *(cli-3.50.0+)*: how many of those docs carry each `review_outcome`
+- The same docs **by status**: % that reached `accepted`/`superseded`
 - Risk distribution (low/medium/high/critical)
 - Agent activity (documents per agent)
 - Trends vs previous period (↑/↓/→)
@@ -1294,7 +1296,9 @@ $ straymark metrics --period last-30-days
 
   Summary
     → Total documents: 14
-    → Review compliance: 80% (4/5 reviewed)
+    → Review compliance: 60% (3/5 with a recorded review outcome)
+    → Recorded outcomes: 2 approved, 0 revisions requested, 1 rejected, 2 missing
+    → By document status: 80% (4/5 accepted or superseded)
 
   Risk Distribution
           low 8
@@ -1307,9 +1311,23 @@ $ straymark metrics --period last-30-days
 
   Trends
     ↑ Total documents 14 (was 9)
-    ↑ Reviews completed 4 (was 2)
+    ↑ Reviews completed (by status) 4 (was 2)
     → High/critical risk 2 (was 2)
+    ↑ Reviews with a recorded outcome 3 (was 1)
 ```
+
+**Reading the review figures** *(cli-3.50.0+, #444)*:
+
+- **The rate counts recorded reviews.** It looks at the latest `review_outcome` in the frontmatter, the closure signal `DOCUMENTATION-POLICY.md` defines and the one `validate --check-pending-reviews` uses. Any of the three outcomes counts, not only `approved`.
+- **The status figure answers another question.** A document can be `accepted` with no recorded review: AILOG and AIDEC start as `accepted`. This figure was the headline until cli-3.50.0, so expect the rate to drop on upgrade if reviews were done but not recorded. `straymark approve` records them.
+- **The outcomes are a summary of metadata.** They do not verify who signed off. Each document counts once, by its current outcome; earlier rounds kept under `## Approval` are not counted.
+- **Nothing to review is not 100%.** When no document in the period requires review, text and Markdown show `N/A — no reviews required`. A `0%` means reviews are required and none is recorded.
+
+**In JSON nothing existing changes.** `review_compliance.reviewed`, `review_compliance.rate` and the "Reviews completed" trend are still the **status** figures. Three things are added:
+
+- `review_compliance.outcomes`: `approved`, `revisions_requested`, `rejected`, `missing` and `unrecognized` (a value outside the three allowed, which does not count as a review). The five add up to `total_requiring_review`.
+- `review_compliance.outcome_rate`: the headline rate, or `null` when nothing requires review. **`rate` is still `100.0` in that case**, so check the denominator before showing it.
+- A last entry in `trends`, "Reviews with a recorded outcome".
 
 ---
 

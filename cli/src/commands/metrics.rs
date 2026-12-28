@@ -7,6 +7,9 @@ use straymark_core::document;
 use crate::metrics_engine::{self, MetricsReport, Period, TrendDirection};
 use crate::utils;
 
+/// Shown instead of a percentage when the period has nothing to review (#444).
+const NO_REVIEWS_REQUIRED: &str = "N/A — no reviews required";
+
 pub fn run(path: &str, period: &str, output: &str) -> Result<()> {
     let resolved = match utils::resolve_project_root(path) {
         Some(r) => r,
@@ -53,6 +56,16 @@ pub fn run(path: &str, period: &str, output: &str) -> Result<()> {
     Ok(())
 }
 
+/// How a trend is named in text and Markdown. The status-based one says so,
+/// because the review rate shown above it counts recorded outcomes (#444).
+fn trend_label(metric: &str) -> String {
+    if metric == metrics_engine::STATUS_REVIEW_TREND {
+        format!("{metric} (by status)")
+    } else {
+        metric.to_string()
+    }
+}
+
 fn print_text(report: &MetricsReport, target: &std::path::Path) {
     println!();
     println!("  {}", "StrayMark Metrics".bold().cyan());
@@ -94,26 +107,43 @@ fn print_text(report: &MetricsReport, target: &std::path::Path) {
     );
 
     // Review compliance
-    let review_color = if report.review_compliance.rate >= 80.0 {
-        format!("{:.0}%", report.review_compliance.rate)
-            .green()
-            .bold()
-    } else if report.review_compliance.rate >= 50.0 {
-        format!("{:.0}%", report.review_compliance.rate)
-            .yellow()
-            .bold()
-    } else {
-        format!("{:.0}%", report.review_compliance.rate)
-            .red()
-            .bold()
-    };
-    println!(
-        "    {} Review compliance: {} ({}/{} reviewed)",
-        "→".blue().bold(),
-        review_color,
-        report.review_compliance.reviewed,
-        report.review_compliance.total_requiring_review
-    );
+    let compliance = &report.review_compliance;
+    match compliance.outcome_rate {
+        None => println!(
+            "    {} Review compliance: {}",
+            "→".blue().bold(),
+            NO_REVIEWS_REQUIRED.dimmed()
+        ),
+        Some(rate) => {
+            let label = format!("{:.0}%", rate);
+            let rate_label = if rate >= 80.0 {
+                label.green().bold()
+            } else if rate >= 50.0 {
+                label.yellow().bold()
+            } else {
+                label.red().bold()
+            };
+            println!(
+                "    {} Review compliance: {} ({}/{} with a recorded review outcome)",
+                "→".blue().bold(),
+                rate_label,
+                compliance.outcomes.recorded(),
+                compliance.total_requiring_review
+            );
+            println!(
+                "    {} Recorded outcomes: {}",
+                "→".blue().bold(),
+                compliance.outcomes.summary()
+            );
+            println!(
+                "    {} By document status: {:.0}% ({}/{} accepted or superseded)",
+                "→".blue().bold(),
+                compliance.rate,
+                compliance.reviewed,
+                compliance.total_requiring_review
+            );
+        }
+    }
     println!();
 
     // Risk distribution
@@ -156,7 +186,10 @@ fn print_text(report: &MetricsReport, target: &std::path::Path) {
             };
             println!(
                 "    {} {} {} (was {})",
-                arrow, trend.metric, trend.current, trend.previous
+                arrow,
+                trend_label(&trend.metric),
+                trend.current,
+                trend.previous
             );
         }
         println!();
@@ -194,12 +227,23 @@ fn print_markdown(report: &MetricsReport) {
     // Review compliance
     println!("## Review Compliance");
     println!();
-    println!(
-        "- **Rate:** {:.0}% ({}/{} reviewed)",
-        report.review_compliance.rate,
-        report.review_compliance.reviewed,
-        report.review_compliance.total_requiring_review
-    );
+    let compliance = &report.review_compliance;
+    match compliance.outcome_rate {
+        None => println!("- **Rate:** {}", NO_REVIEWS_REQUIRED),
+        Some(rate) => {
+            println!(
+                "- **Rate:** {:.0}% ({}/{} with a recorded review outcome)",
+                rate,
+                compliance.outcomes.recorded(),
+                compliance.total_requiring_review
+            );
+            println!("- **Recorded outcomes:** {}", compliance.outcomes.summary());
+            println!(
+                "- **By document status:** {:.0}% ({}/{} accepted or superseded)",
+                compliance.rate, compliance.reviewed, compliance.total_requiring_review
+            );
+        }
+    }
     println!();
 
     // Risk distribution
@@ -238,7 +282,7 @@ fn print_markdown(report: &MetricsReport) {
         for trend in &report.trends {
             println!(
                 "| {} | {} | {} | {} |",
-                trend.metric,
+                trend_label(&trend.metric),
                 trend.current,
                 trend.previous,
                 trend.direction.symbol()
