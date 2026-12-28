@@ -7,6 +7,9 @@ use straymark_core::document;
 use crate::metrics_engine::{self, MetricsReport, Period, TrendDirection};
 use crate::utils;
 
+/// Shown instead of a percentage when the period has nothing to review (#444).
+const NO_REVIEWS_REQUIRED: &str = "N/A — no reviews required";
+
 pub fn run(path: &str, period: &str, output: &str) -> Result<()> {
     let resolved = match utils::resolve_project_root(path) {
         Some(r) => r,
@@ -94,26 +97,36 @@ fn print_text(report: &MetricsReport, target: &std::path::Path) {
     );
 
     // Review compliance
-    let review_color = if report.review_compliance.rate >= 80.0 {
-        format!("{:.0}%", report.review_compliance.rate)
-            .green()
-            .bold()
-    } else if report.review_compliance.rate >= 50.0 {
-        format!("{:.0}%", report.review_compliance.rate)
-            .yellow()
-            .bold()
-    } else {
-        format!("{:.0}%", report.review_compliance.rate)
-            .red()
-            .bold()
-    };
-    println!(
-        "    {} Review compliance: {} ({}/{} reviewed)",
-        "→".blue().bold(),
-        review_color,
-        report.review_compliance.reviewed,
-        report.review_compliance.total_requiring_review
-    );
+    let compliance = &report.review_compliance;
+    match compliance.applicable_rate() {
+        None => println!(
+            "    {} Review compliance: {}",
+            "→".blue().bold(),
+            NO_REVIEWS_REQUIRED.dimmed()
+        ),
+        Some(rate) => {
+            let label = format!("{:.0}%", rate);
+            let rate_label = if rate >= 80.0 {
+                label.green().bold()
+            } else if rate >= 50.0 {
+                label.yellow().bold()
+            } else {
+                label.red().bold()
+            };
+            println!(
+                "    {} Review compliance (by status): {} ({}/{} accepted or superseded)",
+                "→".blue().bold(),
+                rate_label,
+                compliance.reviewed,
+                compliance.total_requiring_review
+            );
+            println!(
+                "    {} Recorded review outcomes: {}",
+                "→".blue().bold(),
+                compliance.outcomes.summary()
+            );
+        }
+    }
     println!();
 
     // Risk distribution
@@ -194,12 +207,20 @@ fn print_markdown(report: &MetricsReport) {
     // Review compliance
     println!("## Review Compliance");
     println!();
-    println!(
-        "- **Rate:** {:.0}% ({}/{} reviewed)",
-        report.review_compliance.rate,
-        report.review_compliance.reviewed,
-        report.review_compliance.total_requiring_review
-    );
+    let compliance = &report.review_compliance;
+    match compliance.applicable_rate() {
+        None => println!("- **Rate:** {}", NO_REVIEWS_REQUIRED),
+        Some(rate) => {
+            println!(
+                "- **Rate (by status):** {:.0}% ({}/{} accepted or superseded)",
+                rate, compliance.reviewed, compliance.total_requiring_review
+            );
+            println!(
+                "- **Recorded outcomes (`review_outcome`):** {}",
+                compliance.outcomes.summary()
+            );
+        }
+    }
     println!();
 
     // Risk distribution

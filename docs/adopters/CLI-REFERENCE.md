@@ -1273,7 +1273,8 @@ Show governance metrics and documentation statistics.
 **Metrics included:**
 
 - Document count by type within the period
-- Review compliance rate (% of review_required docs that reached accepted/superseded status)
+- Review compliance rate, **by status**: % of `review_required` docs that reached `accepted`/`superseded`
+- Recorded review outcomes *(cli-3.50.0+)*: how many of those same docs carry each `review_outcome`
 - Risk distribution (low/medium/high/critical)
 - Agent activity (documents per agent)
 - Trends vs previous period (↑/↓/→)
@@ -1294,7 +1295,8 @@ $ straymark metrics --period last-30-days
 
   Summary
     → Total documents: 14
-    → Review compliance: 80% (4/5 reviewed)
+    → Review compliance (by status): 80% (4/5 accepted or superseded)
+    → Recorded review outcomes: 2 approved, 0 revisions requested, 1 rejected, 2 missing
 
   Risk Distribution
           low 8
@@ -1310,6 +1312,14 @@ $ straymark metrics --period last-30-days
     ↑ Reviews completed 4 (was 2)
     → High/critical risk 2 (was 2)
 ```
+
+**Reading the review figures** *(cli-3.50.0+, #444)*:
+
+- **The rate and the outcomes answer different questions.** The rate, and the "Reviews completed" trend, look at the lifecycle `status`. The outcomes count the latest `review_outcome` in the frontmatter, which is the closure signal `DOCUMENTATION-POLICY.md` defines and the one `validate --check-pending-reviews` uses. A document can be `accepted` with no recorded review.
+- **The outcomes are a summary of metadata.** They do not verify who signed off. Each document counts once, by its current outcome; earlier rounds kept under `## Approval` are not counted.
+- **Nothing to review is not 100%.** When no document in the period requires review, text and Markdown show `N/A — no reviews required`. A `0%` means reviews are required and none qualifies.
+
+In JSON, `review_compliance` keeps `total_requiring_review`, `reviewed` and `rate` with their previous meaning, and adds `outcomes`: `approved`, `revisions_requested`, `rejected`, `missing` and `unrecognized` (a value outside the three allowed). The five add up to `total_requiring_review`. **`rate` is still `100.0` when `total_requiring_review` is `0`**, so check the denominator before showing it.
 
 ---
 

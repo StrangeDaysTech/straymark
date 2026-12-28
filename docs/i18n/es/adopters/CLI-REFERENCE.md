@@ -997,10 +997,24 @@ Muestra métricas de gobernanza y estadísticas de documentación.
 **Métricas incluidas:**
 
 - Conteo de documentos por tipo dentro del período
-- Tasa de cumplimiento de revisiones
+- Tasa de cumplimiento de revisiones, **por estado**: % de documentos `review_required` que llegaron a `accepted`/`superseded`
+- Resultados de revisión registrados *(cli-3.50.0+)*: cuántos de esos mismos documentos llevan cada `review_outcome`
 - Distribución de niveles de riesgo
 - Actividad por agente
 - Tendencias vs período anterior (↑/↓/→)
+
+**Cómo leer las cifras de revisión** *(cli-3.50.0+, #444)*:
+
+```text
+    → Review compliance (by status): 80% (4/5 accepted or superseded)
+    → Recorded review outcomes: 2 approved, 0 revisions requested, 1 rejected, 2 missing
+```
+
+- **La tasa y los resultados responden a preguntas distintas.** La tasa, y la tendencia «Reviews completed», miran el `status` del ciclo de vida. Los resultados cuentan el último `review_outcome` del frontmatter, que es la señal de cierre que define `DOCUMENTATION-POLICY.md` y la que usa `validate --check-pending-reviews`. Un documento puede estar `accepted` sin ninguna revisión registrada.
+- **Los resultados son un resumen de metadatos.** No verifican quién firmó. Cada documento cuenta una vez, por su resultado actual; las rondas anteriores que conserva `## Approval` no se cuentan.
+- **No tener nada que revisar no es un 100 %.** Cuando ningún documento del período requiere revisión, las salidas de texto y Markdown muestran `N/A — no reviews required`. Un `0%` significa que hay revisiones requeridas y ninguna cumple.
+
+En JSON, `review_compliance` conserva `total_requiring_review`, `reviewed` y `rate` con su significado anterior, y añade `outcomes`: `approved`, `revisions_requested`, `rejected`, `missing` y `unrecognized` (un valor fuera de los tres permitidos). Los cinco suman `total_requiring_review`. **`rate` sigue siendo `100.0` cuando `total_requiring_review` es `0`**, así que comprueba el denominador antes de mostrarlo.
 
 ---
 

@@ -1079,7 +1079,8 @@ $ straymark compliance --standard eu-ai-act --output json
 **包含的指标：**
 
 - 指定时间段内按类型统计的文档数量
-- 审查合规率（需要审查的文档中已达到 accepted/superseded 状态的百分比）
+- 审查合规率（**按状态**）：`review_required` 文档中已达到 `accepted`/`superseded` 的百分比
+- 已记录的审查结果 *(cli-3.50.0+)*：同一批文档中各 `review_outcome` 的数量
 - 风险分布（low/medium/high/critical）
 - Agent 活动（每个 Agent 的文档数）
 - 与上一时期的趋势对比（↑/↓/→）
@@ -1100,7 +1101,8 @@ $ straymark metrics --period last-30-days
 
   Summary
     → Total documents: 14
-    → Review compliance: 80% (4/5 reviewed)
+    → Review compliance (by status): 80% (4/5 accepted or superseded)
+    → Recorded review outcomes: 2 approved, 0 revisions requested, 1 rejected, 2 missing
 
   Risk Distribution
           low 8
@@ -1116,6 +1118,14 @@ $ straymark metrics --period last-30-days
     ↑ Reviews completed 4 (was 2)
     → High/critical risk 2 (was 2)
 ```
+
+**如何解读审查数据** *(cli-3.50.0+，#444)*：
+
+- **合规率与审查结果回答的是不同的问题。** 合规率以及 "Reviews completed" 趋势依据生命周期 `status`。审查结果统计 frontmatter 中最新的 `review_outcome`，这是 `DOCUMENTATION-POLICY.md` 定义的关闭信号，也是 `validate --check-pending-reviews` 所使用的信号。文档可能处于 `accepted` 状态，却没有任何已记录的审查。
+- **审查结果只是元数据汇总。** 它不验证由谁签署。每个文档按其当前结果计一次；`## Approval` 中保留的早期轮次不计入。
+- **没有需要审查的内容不等于 100%。** 当该时间段内没有文档需要审查时，text 和 Markdown 输出显示 `N/A — no reviews required`。`0%` 表示存在需要审查的文档，但没有一份达标。
+
+在 JSON 中，`review_compliance` 保留 `total_requiring_review`、`reviewed` 和 `rate`，含义不变，并新增 `outcomes`：`approved`、`revisions_requested`、`rejected`、`missing` 和 `unrecognized`（三个允许值之外的值）。五者之和等于 `total_requiring_review`。**当 `total_requiring_review` 为 `0` 时，`rate` 仍为 `100.0`**，因此展示前请先检查分母。
 
 ---
 

@@ -69,12 +69,75 @@ pub struct Trend {
     pub direction: TrendDirection,
 }
 
-/// Review compliance stats
+/// Review compliance stats.
+///
+/// `reviewed` and `rate` are **status-based**: they count `review_required`
+/// documents whose lifecycle `status` is `accepted` or `superseded`, whether or
+/// not anyone recorded a review. `outcomes` counts what was recorded (#444).
 #[derive(Debug, Clone, Serialize)]
 pub struct ReviewCompliance {
+    /// The denominator. Check it before rendering `rate`.
     pub total_requiring_review: usize,
     pub reviewed: usize,
+    /// `100.0` when nothing requires review. Kept for existing JSON clients;
+    /// human-readable output goes through [`ReviewCompliance::applicable_rate`].
     pub rate: f64,
+    pub outcomes: ReviewOutcomes,
+}
+
+impl ReviewCompliance {
+    /// The rate, or `None` when no document requires review: 0 of 0 is not
+    /// full compliance.
+    pub fn applicable_rate(&self) -> Option<f64> {
+        (self.total_requiring_review > 0).then_some(self.rate)
+    }
+}
+
+/// Latest `review_outcome` recorded in the frontmatter of each document that
+/// requires review. The five counts add up to `total_requiring_review`.
+///
+/// This summarises metadata. It does not verify who signed off, and earlier
+/// rounds kept in a document's `## Approval` history are not counted.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct ReviewOutcomes {
+    pub approved: usize,
+    pub revisions_requested: usize,
+    pub rejected: usize,
+    /// No `review_outcome`: pending review, as `validate
+    /// --check-pending-reviews` defines it.
+    pub missing: usize,
+    /// A value outside the three DOCUMENTATION-POLICY defines.
+    pub unrecognized: usize,
+}
+
+impl ReviewOutcomes {
+    fn tally<'a>(outcomes: impl Iterator<Item = Option<&'a str>>) -> Self {
+        let mut tally = Self::default();
+        for outcome in outcomes {
+            let count = match outcome.map(str::trim) {
+                Some("approved") => &mut tally.approved,
+                Some("revisions_requested") => &mut tally.revisions_requested,
+                Some("rejected") => &mut tally.rejected,
+                Some(_) => &mut tally.unrecognized,
+                None => &mut tally.missing,
+            };
+            *count += 1;
+        }
+        tally
+    }
+
+    /// One-line summary for the text and Markdown reports. `unrecognized` is
+    /// shown only when there is something to fix.
+    pub fn summary(&self) -> String {
+        let mut line = format!(
+            "{} approved, {} revisions requested, {} rejected, {} missing",
+            self.approved, self.revisions_requested, self.rejected, self.missing
+        );
+        if self.unrecognized > 0 {
+            line.push_str(&format!(", {} unrecognized", self.unrecognized));
+        }
+        line
+    }
 }
 
 /// Complete metrics report
@@ -156,7 +219,7 @@ pub fn calculate_metrics(
 
     let total_docs = filtered.len();
 
-    // Review compliance
+    // Review compliance (status-based; see `ReviewCompliance`)
     let requiring_review: Vec<&&StrayMarkDocument> = filtered
         .iter()
         .filter(|d| d.frontmatter.review_required == Some(true))
@@ -180,6 +243,11 @@ pub fn calculate_metrics(
         total_requiring_review: requiring_review.len(),
         reviewed,
         rate: review_rate,
+        outcomes: ReviewOutcomes::tally(
+            requiring_review
+                .iter()
+                .map(|d| d.frontmatter.review_outcome.as_deref()),
+        ),
     };
 
     // Risk distribution
@@ -323,7 +391,10 @@ mod tests {
         let now = NaiveDate::from_ymd_opt(2026, 3, 26).unwrap();
         let report = calculate_metrics(&[], Period::Last30Days, now);
         assert_eq!(report.total_docs, 0);
+        // The legacy field keeps its value; reports must not show it as 100%.
         assert_eq!(report.review_compliance.rate, 100.0);
+        assert_eq!(report.review_compliance.applicable_rate(), None);
+        assert_eq!(report.review_compliance.outcomes, ReviewOutcomes::default());
     }
 
     #[test]
@@ -370,6 +441,67 @@ mod tests {
         assert_eq!(report.review_compliance.total_requiring_review, 2);
         assert_eq!(report.review_compliance.reviewed, 1);
         assert!((report.review_compliance.rate - 50.0).abs() < 0.01);
+    }
+
+    /// #444: the status-based rate and the recorded outcomes answer different
+    /// questions, and the outcomes add up to the denominator.
+    #[test]
+    fn test_review_outcomes_are_counted_apart_from_status() {
+        let now = NaiveDate::from_ymd_opt(2026, 3, 26).unwrap();
+        let review = |n: u32, required: bool, status: &str, outcome: Option<&str>| {
+            make_doc(&format!("ETH-2026-03-20-{n:03}-r.md"), DocType::Eth, Frontmatter {
+                created: Some("2026-03-20".into()),
+                review_required: Some(required),
+                status: Some(status.into()),
+                review_outcome: outcome.map(String::from),
+                ..Default::default()
+            })
+        };
+        let docs = vec![
+            review(1, true, "accepted", Some("approved")),
+            review(2, true, "accepted", Some("approved")),
+            review(3, true, "accepted", None), // accepted, nobody recorded a review
+            review(4, true, "draft", Some("rejected")), // reviewed, not accepted
+            review(5, true, "superseded", None),
+            review(6, true, "draft", Some("revisions_requested")),
+            review(7, true, "draft", Some("lgtm")),
+            review(8, false, "accepted", Some("approved")), // review not required
+        ];
+        let rc = calculate_metrics(&docs, Period::Last30Days, now).review_compliance;
+
+        // Legacy measure, unchanged: 4 of 7 are accepted or superseded.
+        assert_eq!((rc.total_requiring_review, rc.reviewed), (7, 4));
+        assert!((rc.rate - 400.0 / 7.0).abs() < 0.01);
+        assert_eq!(rc.applicable_rate(), Some(rc.rate));
+
+        assert_eq!(
+            rc.outcomes,
+            ReviewOutcomes {
+                approved: 2,
+                revisions_requested: 1,
+                rejected: 1,
+                missing: 2,
+                unrecognized: 1,
+            }
+        );
+        let o = &rc.outcomes;
+        assert_eq!(
+            o.approved + o.revisions_requested + o.rejected + o.missing + o.unrecognized,
+            rc.total_requiring_review
+        );
+    }
+
+    #[test]
+    fn test_zero_rate_is_still_a_rate() {
+        let now = NaiveDate::from_ymd_opt(2026, 3, 26).unwrap();
+        let docs = vec![make_doc("ETH-2026-03-20-001-r.md", DocType::Eth, Frontmatter {
+            created: Some("2026-03-20".into()),
+            review_required: Some(true),
+            status: Some("draft".into()),
+            ..Default::default()
+        })];
+        let rc = calculate_metrics(&docs, Period::Last30Days, now).review_compliance;
+        assert_eq!(rc.applicable_rate(), Some(0.0));
     }
 
     #[test]
