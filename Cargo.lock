@@ -2574,7 +2574,7 @@ dependencies = [
 
 [[package]]
 name = "straymark-cli"
-version = "3.49.2"
+version = "3.50.0"
 dependencies = [
  "anyhow",
  "arborist-metrics",
@@ -2607,7 +2607,7 @@ dependencies = [
 
 [[package]]
 name = "straymark-core"
-version = "0.10.1"
+version = "0.11.0"
 dependencies = [
  "anyhow",
  "serde",
