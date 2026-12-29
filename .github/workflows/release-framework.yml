@@ -61,9 +61,13 @@ jobs:
             gh release upload "$TAG" "$ASSET" --clobber
           else
             echo "Creating release $TAG..."
+            # NOT --latest: without the flag GitHub decides by date and version,
+            # so this release would take the mark. The CLI release stays the
+            # repo's "latest": cli/README.md links there for the binaries.
             gh release create "$TAG" \
               --title "StrayMark Framework $VERSION" \
               --generate-notes \
+              --latest=false \
               "$ASSET"
           fi
 
