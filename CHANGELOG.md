@@ -9,7 +9,7 @@ and this project uses [independent versioning](README.md#versioning) for Framewo
 
 ## Framework 4.45.1 — 2026-12-28
 
-The Charter template explains the rules that CLI 3.50.0 applies to `## Files to modify`. Existing Charters are not touched, and nothing else in the framework changes.
+The Charter template and the `straymark-charter-new` skill explain the rules that CLI 3.50.0 applies to `## Files to modify`. Existing Charters are not touched, and nothing else in the framework changes.
 
 ### Changed (Framework)
 
@@ -17,6 +17,7 @@ The Charter template explains the rules that CLI 3.50.0 applies to `## Files to 
   - one path or pattern per row, written in full, because only the first path of the File cell is checked (#443);
   - a path ending in a slash covers everything beneath that directory (#441, needs CLI 3.50.0);
   - only the table declares files, so the text around it can say which files stay untouched (#447, needs CLI 3.50.0).
+- The `straymark-charter-new` skill tells the agent the same when it fills that section: one full path or pattern per row, and files declared only in the table. Same text for every supported agent.
 
 With an older CLI the template still works, but a directory row matches nothing and a path in backticks beside the table still counts as declared. Run `straymark update` to get both.
 
