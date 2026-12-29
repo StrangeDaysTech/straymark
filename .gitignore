@@ -159,6 +159,10 @@ experiment-loom/web/dist/
 /.straymark/03-implementation/NIST-*.md
 /.straymark/03-implementation/i18n/
 
+# Borradores de mensajes de commit y descripciones de PR (su texto vive en GitHub)
+/COMMIT_MSG*
+/PR_BODY*
+
 # Local scratch — docs de trabajo del Centro de Control (no versionados, decisión local)
 experimento-avances.md
 analisis-autoadopcion.md
