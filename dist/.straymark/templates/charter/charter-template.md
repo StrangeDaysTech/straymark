@@ -69,8 +69,8 @@ do not classify them as gaps. Ideally cite the Charter or initiative where they 
      column with "New" (the validator skips existence-checking those).
 
      One path or pattern per row, written in full (#443): only the first path of
-     the File cell is checked. A path ending in `/` covers everything beneath
-     that directory (#441).
+     the File cell is checked. A path ending in a slash covers everything beneath
+     that directory (#441, cli-3.50.0+).
 
      Cross-component APIs (#209): if this Charter modifies a contract that other
      components consume — a D-Bus/gRPC/REST interface, a shared trait, an IPC

@@ -359,4 +359,4 @@ straymark followups declare FU-NNN --work-verb <verb> [--design-provenance new|u
 
 ---
 
-*StrayMark fw-4.45.0 | [Strange Days Tech](https://strangedays.tech)*
+*StrayMark fw-4.45.1 | [Strange Days Tech](https://strangedays.tech)*

@@ -72,8 +72,8 @@ donde sí van.]
      existencia de esos).
 
      Una ruta o patrón por fila, escrita completa (#443): solo se comprueba la
-     primera ruta de la celda Archivo. Una ruta terminada en `/` cubre todo lo
-     que hay bajo ese directorio (#441).
+     primera ruta de la celda Archivo. Una ruta terminada en barra cubre todo lo
+     que hay bajo ese directorio (#441, cli-3.50.0+).
 
      APIs cross-component (#209): si este Charter modifica un contrato que otros
      componentes consumen — una interfaz D-Bus/gRPC/REST, un trait compartido, un
