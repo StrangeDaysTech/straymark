@@ -7,6 +7,15 @@ and this project uses [independent versioning](README.md#versioning) for Framewo
 
 ---
 
+## Loom 0.7.2 — 2026-12-29
+
+Loom reads a Charter's `## Files to modify` as CLI 3.50.0 does. Rebuilt against `straymark-core` 0.11.0; no Loom code change. `straymark loom serve` downloads it by itself.
+
+### Fixed (Loom)
+
+- **Text beside the table no longer marks components** (#447). A Charter that said "`src/keep.rs` is not modified" marked that file's component `active` and appeared among its Charters. The Charter template of Framework 4.45.1 recommends that kind of remark.
+- **A directory row covers its contents** (#441). With `src/auth/` in the table of an in-progress Charter, editing a file beneath it now shows the component as `in-progress`; before, it stayed `active`.
+
 ## Framework 4.45.1 — 2026-12-28
 
 The Charter template and the `straymark-charter-new` skill explain the rules that CLI 3.50.0 applies to `## Files to modify`. Existing Charters are not touched, and nothing else in the framework changes.

@@ -280,7 +280,7 @@ StrayMark uses independent version tags for each component:
 | --- | --- | --- | --- |
 | Framework | `fw-` | `fw-4.45.1` | Templates (12 types), governance, directives, Charter template + schema |
 | CLI | `cli-` | `cli-3.50.0` | The `straymark` binary |
-| Loom (EXPERIMENTAL) | `loom-` | `loom-0.4.2` | The `straymark-loom` visualization server, downloaded on demand by `straymark loom serve` |
+| Loom (EXPERIMENTAL) | `loom-` | `loom-0.7.2` | The `straymark-loom` visualization server, downloaded on demand by `straymark loom serve` |
 
 Check installed versions with `straymark status` or `straymark about`.
 

@@ -12,10 +12,16 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### Changed
-- Built against `straymark-core` 0.11.0. In a Charter whose `## Files to modify` section has a table,
-  only the table declares files, so a component is no longer linked to a Charter that merely names one
-  of its files in the text (#447). No Loom code change.
+## [0.7.2] — 2026-12-29 (Charter "Files to modify" rules)
+
+### Fixed
+- Rebuilt against `straymark-core` 0.11.0, so the architecture view reads a Charter's
+  `## Files to modify` as CLI 3.50.0 does. No Loom code change.
+  - **Only the table declares files, when there is one** (#447). A Charter that said "`src/keep.rs`
+    is not modified" beside the table marked that file's component `active` and listed itself among
+    the component's Charters.
+  - **A directory row (`src/auth/`) covers its contents** (#441). Editing a file beneath it now shows
+    the component as `in-progress`; before, it stayed `active`.
 
 ## [0.7.1] — 2026-09-18 (nested checkouts)
 
