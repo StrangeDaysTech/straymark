@@ -126,9 +126,14 @@ That's why they don't compete: they live in different moments of the cycle. Spec
 
 The implicit taxonomy of the vision is three-level: **Stage > Charter > Task**. The current CLI roadmap (`straymark-cli-roadmap.md` in `docs/decisions/proposals/`, Phases 1–3) operates entirely at the Charter level (what Sentinel called "Plan"), which is the level where empirical evidence from Sentinel exists. Stage would enter the CLI later as an additional layer, not as a rename of Charter.
 
-## 7. Implication for the StrayMark CLI roadmap
+## 7. How the CLI implements it
 
-It is worth reflecting in how the `straymark charter new` command is documented when Phase 1 lands (`straymark-cli-roadmap.md` §3.2 in `docs/decisions/proposals/`). Today the planned flag `--from-ailog ID` covers Mode B. Probably a `--from-spec specs/###-feature/` flag should also exist for Mode A — pre-populating `Origen:` pointing at SpecKit's `spec.md`, and optionally inheriting relevant US into the Context section. That is an exercise for Phase 1, not to resolve today, but worth noting in this document as an open decision for when the subcommand is designed.
+`straymark charter new` covers both modes of origin, and the two flags cannot be combined:
+
+- **`--from-spec specs/###-feature/spec.md`** is Mode A. It fills in `originating_spec` with the path to the SpecKit `spec.md`. It does not copy user stories into the Context section; you write that part.
+- **`--from-ailog AILOG-YYYY-MM-DD-NNN`** is Mode B. It fills in `originating_ailogs`.
+
+Without either flag, the Charter is standalone. AILOGs written while the Charter is executed go in a third field, `execution_ailogs`. The full command is in the [CLI Reference](../adopters/CLI-REFERENCE.md#straymark-charter-subcommand).
 
 ---
 

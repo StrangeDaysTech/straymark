@@ -96,7 +96,7 @@ El documento completo, con anotaciones empíricas de los ciclos de validación, 
 
 ### 📋 Documentación Estructurada
 
-Doce tipos de documentos que cubren el ciclo de vida completo del desarrollo:
+Dieciséis tipos de documentos que cubren el ciclo de vida completo del desarrollo (doce core + cuatro específicos de China, opt-in):
 
 | Tipo | Propósito | Ejemplo |
 |------|-----------|---------|
@@ -112,6 +112,12 @@ Doce tipos de documentos que cubren el ciclo de vida completo del desarrollo:
 | **MCARD** | Tarjetas de Modelo/Sistema | Documentación de modelos de IA |
 | **SBOM** | Lista de Materiales de Software | Inventario de componentes de IA |
 | **DPIA** | Evaluación de Impacto en Protección de Datos | Análisis de impacto en privacidad |
+| **PIPIA** ⚪ | Evaluación de Impacto en la Protección de Información Personal (China — PIPL Art. 55-56) | Datos sensibles, transferencia transfronteriza |
+| **CACFILE** ⚪ | Registro de Algoritmo ante la CAC (China) | Registro de algoritmo, doble registro |
+| **TC260RA** ⚪ | Evaluación de Riesgo TC260 (China) | Clasificación de riesgo en cinco niveles según el AI Safety Framework v2.0 |
+| **AILABEL** ⚪ | Plan de Etiquetado de Contenido GB 45438 (China) | Etiquetado explícito + implícito para IA generativa |
+
+⚪ Disponible solo cuando `regional_scope: china` está activo en `.straymark/config.yml` — ver [Compliance](#compliance) más abajo.
 
 ### 🤖 Soporte para Agentes IA
 
@@ -143,15 +149,16 @@ Salvaguardas incorporadas que aseguran que los humanos mantengan el control:
 
 Comandos integrados que convierten la disciplina en feedback accionable:
 
-- **`straymark charter <new|list|status|close|drift|batch-complete|audit|refresh-suggest|amend>`** — Unidades acotadas declaradas ex-ante, auditadas ex-post. `close` registra telemetría; `drift` detecta drift archivos-vs-commits con supresión AILOG-aware y (cli-3.13.0+) hace gate sobre entradas `### Batch N (pending)` en `## Batch Ledger` del AILOG; `batch-complete` (cli-3.13.0+) marca un batch como completado en la ledger para Charters multi-batch (3+ lotes o >1 día); `audit` orquesta revisión externa multi-modelo (flujo de 3 pasos prepare/calibrate/finalize, orchestration-only — sin invocación de APIs de LLM); `refresh-suggest` (cli-3.14.0+) imprime una recomendación heurística para un refresh SpecKit pre-declare cuando la media móvil de `r_n_plus_one_emergent_count` de un módulo multi-Charter supera un umbral; `amend` (cli-3.14.0+) hace scaffolding de una enmienda post-close Batch N.4 (remediación dirigida por auditoría) sobre la misma rama de execute sin abrir un Charter nuevo. Para flujos IDE-driven, las skills inline `/straymark-audit-prompt` y `/straymark-audit-review` envuelven al CLI para mostrar prompts en la conversación y mergear findings en la telemetría.
-- **`straymark followups <list|status|drift|recount|promote>`** *(cli-3.19.0+; `recount` cli-3.20.0+)* — Registro de backlog de follow-ups de primera clase (`.straymark/follow-ups-backlog.md`, schema v1 experimental): `drift --apply` extrae las entradas `§Follow-ups` / `R<N> (new)` de los AILOGs por-AILOG (los bullets con marcador de cierre aterrizan como `suspected-closed`), los contadores son propiedad del CLI y se recalculan en cada escritura, `recount` los reconcilia tras una sesión de triage manual, y `promote` eleva las entradas a documentos TDE con trazabilidad completa. Ver `STRAYMARK.md §16` y `FOLLOW-UPS-BACKLOG-PATTERN.md`.
+- **`straymark charter <new|list|status|close|drift|batch-complete|audit|refresh-suggest|amend>`** — Unidades de trabajo acotadas, declaradas ex-ante y auditadas ex-post. `close` registra la telemetría post-ejecución; `drift` detecta drift archivos-vs-commits con supresión AILOG-aware y (cli-3.13.0+) hace gate sobre las entradas `### Batch N (pending)` en la `## Batch Ledger` del AILOG; `batch-complete` (cli-3.13.0+) marca un batch como completado en la ledger para Charters multi-batch (3+ batches o más de 1 día); `audit` orquesta una revisión externa multi-modelo en dos pasos, preparar y fusionar reports (orchestration-only — sin llamadas a APIs de LLM); `refresh-suggest` (cli-3.14.0+) imprime una recomendación heurística de un refresh de SpecKit previo a la declaración cuando la media móvil de `r_n_plus_one_emergent_count` de un módulo con varios Charters supera un umbral; `amend` (cli-3.14.0+) prepara una enmienda post-close Batch N.4 (remediación dirigida por auditoría) sobre la misma rama de ejecución sin abrir un Charter nuevo. Para flujos desde el IDE, los skills `/straymark-audit-prompt`, `/straymark-audit-execute` y `/straymark-audit-review` cubren el ciclo completo.
+- **`straymark followups <list|status|drift|new|declare|note|set-status|verify|promote|recount|merge-driver|install-merge-driver>`** *(cli-3.19.0+)* — Registro de backlog de follow-ups de primera clase (`.straymark/follow-ups-backlog.md`, schema v1 experimental): `drift --apply` extrae las entradas `§Follow-ups` / `R<N> (new)` de los AILOGs (los bullets con marcador de cierre aterrizan como `suspected-closed`), los contadores son propiedad del CLI y se recalculan en cada escritura, `new` registra un follow-up cuando declaras un Charter, `set-status` y `note` actualizan una entrada de forma segura, y `promote` eleva las entradas a documentos TDE con trazabilidad completa. Ver `STRAYMARK.md §16` y `FOLLOW-UPS-BACKLOG-PATTERN.md`.
 - **`straymark approve <doc-id>`** — Registra una aprobación humana formal (escribe `reviewed_by` / `reviewed_at` / `review_outcome` y la sección body `## Approval` en una sola edición; cierra el gap canonizado en DOCUMENTATION-POLICY §3.5)
-- **`straymark validate`** — 25+ reglas de validación para corrección documental (12 específicas de China son scope-aware); `--include-charters` extiende a `.straymark/charters/`; `--check-pending-reviews` lista el backlog de aprobaciones (warn-only)
+- **`straymark validate`** — Más de 40 reglas de validación para corrección documental (12 específicas de China son scope-aware); `--include-charters` extiende a `.straymark/charters/`; `--check-pending-reviews` lista el backlog de aprobaciones (warn-only)
 - **`straymark metrics`** — KPIs de gobernanza, tasas de revisión, distribución de riesgo, tendencias
 - **`straymark analyze`** — Análisis de complejidad de código (cognitiva + ciclomática) impulsado por [arborist-metrics](https://github.com/StrangeDaysTech/arborist-metrics/), nuestra librería open-source en Rust para métricas de código multi-lenguaje, desarrollada también por StrangeDaysTech S.A.S. de C.V.
 - **`straymark audit`** — Reportes de auditoría con línea temporal, mapas de trazabilidad y exportación HTML
-- **`straymark compliance`** — Puntuación de cumplimiento regulatorio como side effect del trabajo documentado (EU AI Act, ISO 42001, NIST AI RMF; seis frameworks chinos opt-in vía `--region china`)
+- **`straymark compliance`** — Puntuación de cumplimiento regulatorio como side effect del trabajo documentado (EU AI Act, ISO 42001, NIST AI RMF; seis frameworks chinos vía `--region china` o el `regional_scope` del proyecto)
 - **`straymark explore`** — TUI interactivo para navegar el grafo de documentación del proyecto, incluyendo una vista de Charters (estado del ciclo de vida, AILOG/spec de origen, ubicación del archivo)
+- **`straymark architecture`** y **`straymark loom serve`** *(EXPERIMENTAL)* — Un modelo de tu arquitectura y una vista web local de tus documentos y componentes
 - **Hooks pre-commit** + **GitHub Actions** para validación CI/CD
 
 ---
@@ -198,7 +205,7 @@ La disciplina que StrayMark externaliza — alcance explícito, decisiones decla
 | **GB/T 45652-2025** | Seguridad de datos de pre-entrenamiento y fine-tuning (SBOM/MCARD) |
 | **CSL 2026** | Reporte de incidentes de ciberseguridad (ventanas 1h / 4h+72h+30d) en INC |
 
-StrayMark cubre seis regulaciones chinas de IA / datos como **scope regional opt-in**. Activa añadiendo `regional_scope: china` en `.straymark/config.yml`; los proyectos sin esa configuración no se ven afectados. Cuando se activa, cuatro tipos de documento específicos de China (PIPIA, CACFILE, TC260RA, AILABEL) quedan disponibles, doce reglas de validación comienzan a aplicar las nuevas referencias cruzadas, y `straymark compliance --region china` produce un score por marco. Las guías detalladas viven bajo `.straymark/00-governance/` (`CHINA-REGULATORY-FRAMEWORK.md`, `TC260-IMPLEMENTATION-GUIDE.md`, `PIPL-PIPIA-GUIDE.md`, `CAC-FILING-GUIDE.md`, `GB-45438-LABELING-GUIDE.md`). El [README en chino](../zh-CN/README.md#中国法规支持) tiene la versión completa para adoptantes que operan en China continental.
+StrayMark cubre seis regulaciones chinas de IA / datos como **scope regional opt-in**. Se activa añadiendo `regional_scope: china` a `.straymark/config.yml`; los proyectos sin esa configuración no se ven afectados. Cuando se activa, cuatro tipos de documento específicos de China (PIPIA, CACFILE, TC260RA, AILABEL) quedan disponibles, doce reglas de validación comienzan a aplicar las nuevas referencias cruzadas, y `straymark compliance --region china` produce un score por marco. Las guías detalladas viven bajo `.straymark/00-governance/` (`CHINA-REGULATORY-FRAMEWORK.md`, `TC260-IMPLEMENTATION-GUIDE.md`, `PIPL-PIPIA-GUIDE.md`, `CAC-FILING-GUIDE.md`, `GB-45438-LABELING-GUIDE.md`). El [README en chino](../zh-CN/README.md#中国法规支持) tiene la versión completa para adoptantes que operan en China continental.
 
 ---
 
@@ -224,7 +231,7 @@ O instalar desde el código fuente con Cargo:
 cargo install straymark-cli
 ```
 
-> **Nota:** `straymark update-cli` detecta automáticamente cómo instalaste el CLI. Las instalaciones con binario precompilado se actualizan desde GitHub Releases; las instalaciones con cargo se actualizan via `cargo install`. Puedes forzar el método con `--method=github` o `--method=cargo`.
+> **Nota:** `straymark update-cli` detecta automáticamente cómo instalaste el CLI. Las instalaciones con binario precompilado se actualizan desde GitHub Releases; las instalaciones con cargo se actualizan vía `cargo install`. Puedes forzar el método con `--method=github` o `--method=cargo`.
 
 Luego inicializa en tu proyecto:
 
@@ -241,7 +248,7 @@ StrayMark usa tags de versión independientes para cada componente:
 
 | Componente | Prefijo de tag | Ejemplo | Incluye |
 |------------|---------------|---------|---------|
-| Framework | `fw-` | `fw-4.45.1` | Plantillas (12 tipos), gobernanza, directivas, plantilla + schema de Charter |
+| Framework | `fw-` | `fw-4.45.1` | Plantillas (12 tipos + 4 para China), gobernanza, directivas, plantilla + schema de Charter |
 | CLI | `cli-` | `cli-3.50.0` | El binario `straymark` |
 | Loom (EXPERIMENTAL) | `loom-` | `loom-0.7.2` | El servidor de visualización `straymark-loom`, descargado bajo demanda por `straymark loom serve` |
 
@@ -256,17 +263,22 @@ Verifica las versiones instaladas con `straymark status` o `straymark about`.
 | `straymark update-framework` | Actualizar solo el framework |
 | `straymark update-cli` | Actualizar el binario del CLI |
 | `straymark remove [--full]` | Eliminar StrayMark del proyecto |
-| `straymark status [path]` | Mostrar estado de la instalación y estadísticas |
+| `straymark status [path]` | Mostrar el estado de la instalación y estadísticas de documentos (`--where`: vista de arquitectura, experimental) |
 | `straymark repair [path]` | Restaurar directorios y archivos del framework faltantes |
-| `straymark validate [path]` | Validar documentos por cumplimiento y corrección (use `--include-charters` para Charters, `--check-pending-reviews` para el backlog de aprobaciones) |
-| `straymark charter <subcomando>` | Gestionar Charters: `new`, `list`, `status`, `close` (registra telemetría), `drift` (drift archivos-vs-commit con AILOG-awareness) |
-| `straymark followups <subcomando>` *(cli-3.19.0+)* | Gestiona el registro del backlog de follow-ups: `list` (entradas filtrables), `status` (pulso con contadores propiedad del CLI recalculados al vuelo), `drift` (detecta/extrae AILOGs no procesados — reemplazo nativo del script bash v0, con extracción anti-ruido `suspected-closed`), `promote` (FU → TDE con trazabilidad `promoted_from_followup`) |
-| `straymark approve <doc-id>` | Registra una aprobación humana formal en un documento `review_required: true` (frontmatter + sección body canónica) |
-| `straymark compliance [path]` | Verificar cumplimiento regulatorio (EU AI Act, ISO 42001, NIST) |
-| `straymark metrics [path]` | Mostrar métricas de gobernanza y estadísticas |
-| `straymark analyze [path]` | Analizar complejidad de código (métricas cognitiva + ciclomática) |
+| `straymark install-skills --agent <name>` | Copiar los skills a tu carpeta de usuario. Obligatorio solo para Codex CLI |
+| `straymark new [path]` | Crear un documento desde una plantilla |
+| `straymark validate [path]` | Validar documentos por cumplimiento y corrección (usa `--include-charters` para Charters, `--check-pending-reviews` para el backlog de aprobaciones) |
+| `straymark charter <subcomando>` | Gestionar Charters: `new`, `list`, `status`, `close` (registra telemetría), `drift` (drift archivos-vs-commit con AILOG-awareness + gate de Batch Ledger), `batch-complete` (marca un batch como completado en la `## Batch Ledger` del AILOG para Charters multi-batch), `audit` (revisión externa multi-modelo, orchestration-only), `refresh-suggest` (heurística de refresh de SpecKit previo a la declaración para módulos con varios Charters, fw-4.16.0+), `amend` (prepara una enmienda post-close Batch N.4, fw-4.16.0+) |
+| `straymark followups <subcomando>` *(cli-3.19.0+)* | Gestionar el registro del backlog de follow-ups: `list` (entradas filtrables), `status` (pulso con contadores propiedad del CLI recalculados al vuelo), `drift` (detecta/extrae AILOGs no procesados — reemplazo nativo del script bash v0, con extracción anti-ruido `suspected-closed`), `new` y `declare`, `note`, `set-status` y `verify` (actualizan una entrada), `promote` (FU → TDE con trazabilidad `promoted_from_followup`), `recount`, `install-merge-driver` |
+| `straymark approve <doc-id>` | Registrar una aprobación humana formal en un documento `review_required: true` (frontmatter + sección canónica en el cuerpo) |
+| `straymark compliance [path]` | Verificar cumplimiento regulatorio (EU AI Act, ISO 42001, NIST; seis frameworks chinos opt-in) |
+| `straymark metrics [path]` | Mostrar métricas de gobernanza y estadísticas de documentación |
+| `straymark analyze [path]...` | Analizar complejidad de código (métricas cognitiva + ciclomática) |
+| `straymark analyze declared-vs-wired [path]` | Encontrar símbolos declarados sin implementación |
 | `straymark audit [path]` | Generar reportes de auditoría con línea temporal y trazabilidad |
 | `straymark explore [path]` | Explorar documentación interactivamente en terminal (TUI) |
+| `straymark architecture <generate\|sync\|validate>` | Crear y mantener el modelo de arquitectura (experimental) |
+| `straymark loom serve [path]` | Abrir Loom, la vista web local (experimental) |
 | `straymark about` | Mostrar información de versión y licencia |
 
 Ver [Referencia CLI](adopters/CLI-REFERENCE.md) para uso detallado.
@@ -276,7 +288,7 @@ Ver [Referencia CLI](adopters/CLI-REFERENCE.md) para uso detallado.
 ```bash
 # Descargar el último release ZIP del framework desde GitHub
 # Ve a https://github.com/StrangeDaysTech/straymark/releases
-# y descarga el último release fw-* (ej. fw-4.28.0)
+# y descarga el último release fw-* (ej. fw-4.45.1)
 
 # Extraer y copiar a tu proyecto
 unzip straymark-fw-*.zip -d tu-proyecto/
@@ -287,7 +299,9 @@ git add .straymark/ STRAYMARK.md
 git commit -m "chore: adoptar StrayMark"
 ```
 
-**Ver [ADOPTION-GUIDE.md](adopters/ADOPTION-GUIDE.md) para instrucciones detalladas, estrategias de migración y planes de implementación en equipos.**
+El ZIP no configura tus agentes de IA. Para eso, instala el CLI y ejecuta `straymark init .`.
+
+📖 **Ver [ADOPTION-GUIDE.md](adopters/ADOPTION-GUIDE.md) para instrucciones detalladas, estrategias de migración y planes de implementación en equipos.**
 
 ---
 
@@ -298,7 +312,7 @@ La documentación de StrayMark está organizada por audiencia:
 | Track | Para | Empieza aquí |
 |-------|------|--------------|
 | [**Adoptantes**](adopters/) | Equipos que adoptan StrayMark en sus proyectos | [ADOPTION-GUIDE.md](adopters/ADOPTION-GUIDE.md) |
-| [**Contribuidores**](../../../docs/contributors/) | Desarrolladores que contribuyen a StrayMark | [TRANSLATION-GUIDE.md](../../../docs/contributors/TRANSLATION-GUIDE.md) |
+| [**Contribuidores**](contributors/) | Desarrolladores que contribuyen a StrayMark | [TRANSLATION-GUIDE.md](../../../docs/contributors/TRANSLATION-GUIDE.md) |
 
 **Adoptantes**: Sigue la [Guía de Adopción](adopters/ADOPTION-GUIDE.md) para instrucciones paso a paso, la [Referencia CLI](adopters/CLI-REFERENCE.md) para detalles de comandos, y la [Guía de Flujos de Trabajo](adopters/WORKFLOWS.md) para patrones de uso diario.
 
@@ -320,7 +334,7 @@ Una vez adoptado, StrayMark crea un directorio `.straymark/` en tu proyecto para
 
 ```
 .straymark/
-├── 00-governance/           # Políticas y reglas
+├── 00-governance/           # Políticas y reglas (guías de China ⚪)
 ├── 01-requirements/         # Documentos REQ
 ├── 02-design/decisions/     # Documentos ADR
 ├── 03-implementation/       # Guías de implementación (incl. estrategia Git)
@@ -330,14 +344,28 @@ Una vez adoptado, StrayMark crea un directorio `.straymark/` en tu proyecto para
 ├── 07-ai-audit/
 │   ├── agent-logs/          # Documentos AILOG
 │   ├── decisions/           # Documentos AIDEC
-│   └── ethical-reviews/     # Documentos ETH
-└── templates/               # Plantillas de documentos
+│   ├── ethical-reviews/     # ETH, DPIA, PIPIA ⚪
+│   ├── regulatory-filings/  # CACFILE ⚪
+│   └── risk-assessments/    # TC260RA ⚪
+├── 08-security/             # Documentos SEC
+├── 09-ai-models/            # Documentos MCARD
+│   └── labeling/            # AILABEL ⚪
+├── audit-prompts/           # Prompt para auditorías externas
+├── audits/                  # Prompts y reports de auditoría, cuando ejecutas una
+├── charters/                # Charters y su telemetría
+├── schemas/                 # JSON Schemas
+├── templates/               # Plantillas de documentos
+├── config.yml               # Idioma, alcance regional, umbrales
+├── follow-ups-backlog.md    # Registro de follow-ups, cuando lo usas
+└── QUICK-REFERENCE.md
+
+⚪ Para regional_scope: china. Las carpetas aparecen con el primer documento de cada tipo
 ```
 
 ### Convención de Nomenclatura
 
 ```
-[TIPO]-[YYYY-MM-DD]-[NNN]-[descripcion].md
+[TIPO]-[YYYY-MM-DD]-[NNN]-[descripción].md
 ```
 
 Ejemplo: `ADR-2025-01-27-001-usar-postgresql-para-persistencia.md`
@@ -367,10 +395,10 @@ review_required: true
 Cambios de alto riesgo o baja confianza son marcados:
 
 ```
-AILOG-2025-01-27-001-implementar-auth.md
+📋 AILOG-2025-01-27-001-implementar-auth.md
    Agent: claude-code-v1.0
    Confidence: high
-   Risk Level: high
+   Risk Level: high ⚠️
    Review Required: YES
 ```
 
@@ -414,19 +442,16 @@ concerns:
 
 ### Hook Pre-commit
 
-Configura un hook de Git que ejecute la validación automáticamente antes de cada commit:
-
 ```bash
-# Crear el hook pre-commit
-echo '#!/bin/sh
-straymark validate --staged' > .git/hooks/pre-commit
+# Instalar el hook pre-commit
+printf '#!/bin/sh\nstraymark validate --staged\n' > .git/hooks/pre-commit
 chmod +x .git/hooks/pre-commit
 ```
 
 ### Validación Manual
 
 ```bash
-# Multiplataforma (Linux, macOS, Windows)
+# Multiplataforma (cualquier SO con straymark instalado)
 straymark validate
 ```
 
@@ -445,7 +470,7 @@ El flujo de trabajo incluido (`.github/workflows/docs-validation.yml`) valida au
 
 StrayMark incluye skills para agentes IA que habilitan la **creación activa de documentación**.
 
-> **Sistema Binario**: StrayMark usa un sistema pasivo (agentes auto-documentan via instrucciones de contexto) y un sistema activo (usuarios invocan skills para crear documentación manualmente o cuando el agente omitió algo).
+> **Sistema Binario**: StrayMark usa un sistema pasivo (agentes auto-documentan vía instrucciones de contexto) y un sistema activo (usuarios invocan skills para crear documentación manualmente o cuando el agente omitió algo).
 
 ### Skills Disponibles
 
@@ -456,11 +481,20 @@ StrayMark incluye skills para agentes IA que habilitan la **creación activa de 
 | `/straymark-ailog` | Creación rápida de AILOG | ✅ | ✅ | ✅ |
 | `/straymark-aidec` | Creación rápida de AIDEC | ✅ | ✅ | ✅ |
 | `/straymark-adr` | Creación rápida de ADR | ✅ | ✅ | ✅ |
+| `/straymark-sec` | Creación de Evaluaciones de Seguridad | ✅ | ✅ | ✅ |
+| `/straymark-mcard` | Creación de Tarjetas de Modelo/Sistema | ✅ | ✅ | ✅ |
+| `/straymark-charter-new` *(fw-4.12.0+)* | Declarar un Charter | ✅ | ✅ | ✅ |
+| `/straymark-followups` *(fw-4.22.0+)* | Mantener el registro de follow-ups | ✅ | ✅ | ✅ |
+| `/straymark-audit-prompt` *(fw-4.9.0+)* | Preparar la auditoría externa de un Charter | ✅ | ✅ | ✅ |
+| `/straymark-audit-execute` *(fw-4.9.0+)* | Auditar un Charter desde otro agente | ✅ | ✅ | ✅ |
+| `/straymark-audit-review` *(fw-4.9.0+)* | Revisar los reports y fusionar los hallazgos | ✅ | ✅ | ✅ |
 | `/straymark-architecture` *(fw-4.29.0+, EXPERIMENTAL)* | Generar + refinar con agente el modelo de arquitectura (reasignar capas, cablear links, sincronizar DrawIO, validar) | ✅ | ✅ | ✅ |
 | `/straymark-architecture-sync` *(fw-4.29.0+, EXPERIMENTAL)* | Mantener el modelo de arquitectura al día conforme crece el código (append-only) | ✅ | ✅ | ✅ |
 | `/straymark-loom` *(fw-4.29.0+, EXPERIMENTAL)* | Manejar el ciclo de vida del servidor Loom (up / down / status), sin terminal | ✅ | ✅ | ✅ |
 
-> **Usuarios de Codex CLI** *(fw-4.19.0+)*: Codex lee los skills desde `~/.codex/skills/` (a nivel de usuario), no desde el árbol del proyecto. Después de `straymark init` (o de cualquier `straymark update` posterior), ejecuta `straymark install-skills --agent codex` una vez para poblarlo desde `.codex/skills/` del proyecto.
+Qoder CLI y Qwen Code reciben los mismos skills.
+
+> **Usuarios de Codex CLI** *(fw-4.19.0+)*: Codex lee los skills desde `~/.codex/skills/` (a nivel de usuario), no desde el árbol del proyecto. Después de `straymark init` (o de cualquier `straymark update` posterior), ejecuta `straymark install-skills --agent codex` para poblarlo desde el `.codex/skills/` del proyecto.
 
 ### Ejemplos de Uso
 
@@ -502,7 +536,7 @@ Los agentes IA reportan su estado de documentación al final de cada tarea:
 | Estado | Significado |
 |--------|-------------|
 | `StrayMark: Created AILOG-...` | Documentación fue creada |
-| `StrayMark: No documentation required` | Cambio menor (<10 líneas) |
+| `StrayMark: No documentation required` | El cambio fue menor |
 | `StrayMark: Documentation pending` | Puede necesitar revisión manual |
 
 ### Arquitectura Multi-Agente
@@ -530,13 +564,15 @@ tu-proyecto/
 
 | Directorio | Agente | Producto | Formato |
 |------------|--------|----------|---------|
-| `.agent/skills/` *(fw-4.42.0+)* | Antigravity CLI (`agy`) | Agente de codificación de terminal de Google | `skill-name/SKILL.md` (frontmatter mínimo) — se lee del árbol del proyecto; `.agent/` es una de las raíces de customización de Antigravity |
+| `.agent/skills/` *(fw-4.42.0+)* | Antigravity CLI (`agy`) | Agente de codificación de terminal de Google | `skill-name/SKILL.md` (frontmatter mínimo) — se lee del árbol del proyecto; `.agent/` es una de las raíces de customización de workspace de Antigravity |
 | `.claude/skills/` | Claude Code | Agente de codificación de Anthropic | `skill-name/SKILL.md` |
 | `.codex/skills/` *(fw-4.19.0+)* | Codex CLI | Agente de codificación de OpenAI | `skill-name/SKILL.md` (frontmatter mínimo) — **debe** instalarse en `~/.codex/skills/` vía `straymark install-skills --agent codex` |
 | `.qoder/skills/` | Qoder CLI | Agente de codificación de terminal de Qoder | `skill-name/SKILL.md` (frontmatter completo, igual que Claude) — se lee del árbol del proyecto; `straymark install-skills --agent qoder` opcionalmente también puebla `~/.qoder/skills/` |
 | `.qwen/skills/` *(fw-4.41.0+)* | Qwen Code | Agente de codificación de terminal de Alibaba | `skill-name/SKILL.md` (frontmatter completo, igual que Claude) — se lee del árbol del proyecto; `straymark install-skills --agent qwen` opcionalmente también puebla `~/.qwen/skills/` |
 
-> **Nota**: `.agent/` es una **raíz de customización** que Antigravity descubre por convención; los demás directorios siguen la disposición propia de cada proveedor.
+> **Nota**: `.agent/` es una **raíz de customización** de workspace que Antigravity descubre por convención; los demás directorios siguen la disposición propia de cada proveedor.
+>
+> **Nivel de usuario vs nivel de proyecto.** Solo Codex *requiere* `install-skills`: resuelve los skills exclusivamente desde `$CODEX_HOME/skills/`. Claude, Antigravity, Qoder y Qwen Code descubren un directorio de skills del proyecto, así que para Qoder y Qwen la instalación a nivel de usuario es una conveniencia — deja los skills de StrayMark disponibles en todos los proyectos, no solo en los que tienen el framework instalado.
 
 Todas las implementaciones de skills son **funcionalmente idénticas**—solo difiere el formato para coincidir con los requisitos de cada agente.
 
@@ -548,14 +584,14 @@ Todas las implementaciones de skills son **funcionalmente idénticas**—solo di
 
 | Plataforma | Archivo de Config | Estado |
 |------------|-------------------|--------|
-| Universal (estándar AGENTS.md) | `AGENTS.md` | Soporte completo |
-| Claude Code | `CLAUDE.md` | Soporte completo |
-| Cursor | `.cursorrules` | Soporte completo |
-| GitHub Copilot CLI | `.github/copilot-instructions.md` | Soporte completo |
-| Antigravity CLI (`agy`) *(fw-4.42.0+)* | `GEMINI.md` + `.agent/skills/` | Soporte completo |
-| Codex CLI (OpenAI) *(fw-4.19.0+)* | `AGENTS.md` + `~/.codex/skills/` | Soporte completo (ejecuta `straymark install-skills --agent codex`) |
-| Qoder CLI | `AGENTS.md` + `.qoder/skills/` | Soporte completo |
-| Qwen Code (Alibaba) *(fw-4.41.0+)* | `QWEN.md` + `.qwen/skills/` | Soporte completo |
+| Universal (estándar AGENTS.md) | `AGENTS.md` | ✅ Soporte completo |
+| Claude Code | `CLAUDE.md` | ✅ Soporte completo |
+| Cursor | `.cursorrules` | ✅ Soporte completo |
+| GitHub Copilot CLI | `.github/copilot-instructions.md` | ✅ Soporte completo |
+| Antigravity CLI (`agy`) *(fw-4.42.0+)* | `GEMINI.md` + `.agent/skills/` | ✅ Soporte completo |
+| Codex CLI (OpenAI) *(fw-4.19.0+)* | `AGENTS.md` + `~/.codex/skills/` | ✅ Soporte completo (ejecuta `straymark install-skills --agent codex`) |
+| Qoder CLI | `AGENTS.md` + `.qoder/skills/` | ✅ Soporte completo |
+| Qwen Code (Alibaba) *(fw-4.41.0+)* | `QWEN.md` + `.qwen/skills/` | ✅ Soporte completo |
 
 ### Sistemas Operativos
 
@@ -569,9 +605,9 @@ Todas las implementaciones de skills son **funcionalmente idénticas**—solo di
 
 | Plataforma | Soporte |
 |------------|---------|
-| GitHub Actions | Flujo de trabajo incluido |
-| GitLab CI | Adaptable desde GitHub Actions |
-| Azure DevOps | Adaptable desde GitHub Actions |
+| GitHub Actions | ✅ Flujo de trabajo incluido |
+| GitLab CI | 🔧 Adaptable desde GitHub Actions |
+| Azure DevOps | 🔧 Adaptable desde GitHub Actions |
 
 ---
 
@@ -581,11 +617,11 @@ Todas las implementaciones de skills son **funcionalmente idénticas**—solo di
 
 ### Formas de Contribuir
 
-- Reportar bugs
-- Sugerir características
-- Mejorar documentación
-- Enviar pull requests
-- Agregar traducciones
+- 🐛 Reportar bugs
+- 💡 Sugerir características
+- 📖 Mejorar documentación
+- 🔧 Enviar pull requests
+- 🌍 Agregar traducciones
 
 ---
 
@@ -618,6 +654,6 @@ Nuestro ecosistema open-source:
 
 **StrayMark** — Disciplina de ingeniería, externalizada. Compliance, como side effect.
 
-[Volver arriba](#straymark)
+[⬆ Volver arriba](#straymark)
 
 </div>

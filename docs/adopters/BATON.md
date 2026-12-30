@@ -20,7 +20,7 @@ Since decision **#332**, classification is **declaration-based**: the author dec
 
 Forward-validation (gate #3 for graduating Baton) needs real governance traffic. Your part is small:
 
-1. **Declare the work class** on new units, exactly as documented in the [CLI Reference](./CLI-REFERENCE.md#straymark-validate):
+1. **Declare the work class** on new units, exactly as documented in the [CLI Reference](./CLI-REFERENCE.md#straymark-followups-declare-fu-nnn---work-verb-v---design-provenance-p---path-dir-cli-3490):
    - Charter frontmatter: `work_verb: design | implement | audit | operate` and, only when significant for `implement`, `design_provenance: new | upstream`.
    - Follow-up backlog entries: the same optional fields, written with `straymark followups declare FU-NNN --work-verb …` or `followups new --work-verb …` *(cli-3.49.0+)* — never by hand-editing the registry.
 2. **Work as usual.** Nothing else in your cadence changes; the fields are advisory and absence is silent.
@@ -32,7 +32,7 @@ The full kit — vocabulary, determination rules, calibration protocol, friction
 
 Baton ships as **GitHub-release-only** assets (no crates.io), like Loom:
 
-1. Open the [`baton-*` release](https://github.com/StrangeDaysTech/straymark/releases) — only the latest is kept.
+1. Open the [`baton-*` release](https://github.com/StrangeDaysTech/straymark/releases) with the highest version. The five newest stay available.
 2. Download the asset for your platform:
 
    | Platform | Asset |
@@ -64,7 +64,7 @@ straymark-baton route . --dry-run   # tier routing advice; never executes anythi
 
 - **Baton is N=1+ (Sentinel dogfood).** Expect rough edges; report them via the Adopter feedback channel.
 - Routing advice is **advice**: it never blocks, mutates, or decides for you.
-- While in Track C, releases replace each other (only the latest `baton-*` survives) — re-download when a new release appears.
+- Baton does not update itself. Download it again when a new release appears.
 
 ---
 

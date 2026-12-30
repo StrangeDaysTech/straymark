@@ -40,7 +40,7 @@ Charter 同时具有三个面向：
 
 ## 2. 为什么叫 "Charter" 而不是 "Plan"
 
-StrayMark 在 Sentinel 实验期间（2026 年 4 月）最初将该工件称为 **Plan**。在 CLI 实施之前，该术语被重命名为 **Charter**，原因务实：GitHub SpecKit 已经将"plan"一词（`/speckit.plan`、`plan.md`）用于一个不同的工件，名义上的冲突会在同时组合两套流程的采用方文档中产生摩擦。
+StrayMark 在 Sentinel 实验期间（2026 年 4 月）最初将该工件称为 **Plan**。在 CLI 实施之前，该术语被重命名为 **Charter**，原因务实：GitHub SpecKit 已经将"plan"一词（`/speckit.plan`、`plan.md`）用于一个不同的工件，名义上的冲突会在同时组合两套流程的采用者文档中产生摩擦。
 
 Sentinel 的历史记录（Plans 01–06、`sentinel/docs/plans/`、`sentinel/scripts/check-plan-drift.sh`、AILOG 与 YAML 遥测 `PLAN-NN.telemetry.yaml`）保留了原名——它们是某一特定时刻的实证证据，重写历史会伪造记录。本文档对那些文件的引用刻意保留 "Plan"。
 
@@ -92,6 +92,8 @@ spec.md  →  plan.md  →  tasks.md  →  ┐
 
 每个 StrayMark Charter 取一组 task 的子集（通常是一个 user story 或一个阶段），并补上 SpecKit 不提供的三层：可执行核验、用以衡量 drift 的文件声明、以及 AILOG/审计的接驳。
 
+> **如果单个 spec 在数周内驱动许多个 Charter，会发生什么？** 相对于中间各 Charter 已交付的代码，SpecKit 工件（`plan.md`、`data-model.md`、`contracts/`、`tasks.md`）会逐渐偏离。不加思考地重新运行 `/speckit-plan` *更糟*——它会重新生成关于已交付 user story 的断言，而实际代码并未实现这些断言。规范做法见 `dist/.straymark/00-governance/SPECKIT-CHARTER-BRIDGE.md` → **“Spec maintenance during multi-Charter execution”**：何时刷新、限定范围的 prompt、三道机械 gate（对照代码现实进行验证、逐 hunk 审查、拆分为两个 PR），以及明确警告不要在执行中途重新运行 `/speckit-tasks`。
+
 ### 模式 B — 维护 / MVP 之后（Sentinel 的真实情形）
 
 没有运行 SpecKit。Sentinel 的 Plans 01–06 来自 AILOG 与 MVP 之后的 backlog，并非来自规范。Charter 的 `Origen:` 字段指向某个 AILOG，而不是某个 `specs/###-feature/`。此时 StrayMark Charter 是独立存在的。
@@ -107,9 +109,9 @@ spec.md  →  plan.md  →  tasks.md  →  ┐
 
 ## 5. 根本的概念差异
 
-**SpecKit 回答的问题：***"如何把一个产品想法分解为可执行的工作？"* — 优化目标是预先的清晰与 user story 的并行化。
+**SpecKit 回答的问题：** *“如何把一个产品想法分解为可执行的工作？”*——优化目标是预先的清晰与 user story 的并行化。
 
-**StrayMark Charter 回答的问题：***"如何让一个工作单元变得可核验、可审计，并在偏离声明时可被检测？"* — 优化目标是事后的证据。
+**StrayMark Charter 回答的问题：** *“如何让一个工作单元变得可核验、可审计，并在偏离声明时可被检测？”*——优化目标是事后的证据。
 
 因此它们并不竞争：它们处于周期中的不同时刻。SpecKit 在 `tasks.md` 处结束；StrayMark Charter 从那里开始（适用时）或独立成立（无前置规范时）。Sentinel 的论点不是"这取代 SpecKit"——而是"这覆盖 SpecKit 不覆盖的 post-tasks 阶段，并以三层模式（声明 + drift + 异质审计）来覆盖；这一模式有实证证据能够捕获实施者未文档化的缺口"。
 
@@ -124,10 +126,15 @@ spec.md  →  plan.md  →  tasks.md  →  ┐
 
 愿景所暗含的分类是三层结构：**Stage > Charter > Task**。当前 CLI 路线图（`straymark-cli-roadmap.md`，保存在 `docs/decisions/proposals/` 中，阶段 1–3）完全在 Charter 层级运作（即 Sentinel 所称的 "Plan"）——这是 Sentinel 的实证证据所在的层级。Stage 将来会作为附加层进入 CLI，而不是对 Charter 的重命名。
 
-## 7. 对 StrayMark CLI 路线图的启示
+## 7. CLI 如何实现它
 
-值得在阶段 1 落地（`straymark-cli-roadmap.md` §3.2，保存在 `docs/decisions/proposals/` 中）时，反映在 `straymark charter new` 命令的文档之中。今天计划中的标志 `--from-ailog ID` 覆盖了模式 B。也许还应该有一个 `--from-spec specs/###-feature/` 标志覆盖模式 A——预填 `Origen:` 指向 SpecKit 的 `spec.md`，并可选地把相关 user story 继承到 Context 章节。这是阶段 1 的练习，而不是今天要解决的问题，但值得在本文档中作为一项开放决策记录在案，供子命令设计时参考。
+`straymark charter new` 覆盖两种来源模式，且这两个标志不能同时使用：
+
+- **`--from-spec specs/###-feature/spec.md`** 对应模式 A。它用 SpecKit `spec.md` 的路径填充 `originating_spec`。它不会把 user story 复制到 Context 章节；那部分由你来写。
+- **`--from-ailog AILOG-YYYY-MM-DD-NNN`** 对应模式 B。它填充 `originating_ailogs`。
+
+不带任何标志时，Charter 是独立的。在执行 Charter 期间撰写的 AILOG 记入第三个字段 `execution_ailogs`。完整命令见 [CLI 参考手册](../adopters/CLI-REFERENCE.md#straymark-charter-subcommand)。
 
 ---
 
-*本文档捕获了 Charter 工件（在 Sentinel 实验中最初称为 "Plan"）在 2026 年 4 月底所被理解的概念范围。该定义将随 Sentinel 之外的采用方在其他领域演练此模式而继续演化——版本 0.3 将在观察到至少一个采用方项目以 `straymark charter` 完成一个 Charter（阶段 1 的退出标准）之后撰写。*
+*本文档捕获了 Charter 工件（在 Sentinel 实验中最初称为 "Plan"）在 2026 年 4 月底所被理解的概念范围。该定义将随 Sentinel 之外的采用者在其他领域演练此模式而继续演化——版本 0.3 将在观察到至少一个采用者项目以 `straymark charter` 完成一个 Charter（阶段 1 的退出标准）之后撰写。*

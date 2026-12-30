@@ -34,7 +34,7 @@ You ran `straymark init .` and committed the result. Now what?
 
 1. Work normally with your AI assistant — write features, fix bugs, refactor
 2. The AI creates documents in `.straymark/` according to the governance rules:
-   - **AILOG** for significant implementations (>10 lines changed)
+   - **AILOG** for complex or sensitive changes (`straymark analyze` measures the complexity)
    - **AIDEC** when choosing between alternatives
    - **ADR** for architectural decisions
    - **ETH** when ethical concerns arise
@@ -72,8 +72,9 @@ Framework and CLI have **independent versions** — you can update one without t
 ### After Updating
 
 1. Review changes to directive files and governance docs
-2. Commit the updated files: `git add .straymark/ && git commit -m "chore: update StrayMark framework"`
-3. If you customized any framework files, check for conflicts
+2. Codex CLI only: run `straymark install-skills --agent codex` again
+3. Commit all the updated files, including `STRAYMARK.md`, the agent files and the skill folders. `git status` lists them
+4. If you edited framework files, the update asked about each one. Compare the ones you kept with the new version
 
 ---
 
@@ -85,7 +86,7 @@ Framework and CLI have **independent versions** — you can update one without t
 straymark status
 ```
 
-Shows: framework version, CLI version, directory structure integrity, and document statistics by type. Use it to verify that the installation is healthy.
+Shows: framework version, CLI version, directory structure integrity, document statistics by type, and a summary of Charters and follow-ups. Use it to verify that the installation is healthy.
 
 ### Documentation Compliance (Skill)
 
@@ -93,7 +94,7 @@ Shows: framework version, CLI version, directory structure integrity, and docume
 /straymark-status
 ```
 
-The `/straymark-status` skill (available in Claude Code and Antigravity CLI) analyzes:
+The `/straymark-status` skill (available in Claude Code, Codex CLI, Antigravity CLI, Qoder and Qwen Code) analyzes:
 
 - Which recent code changes lack corresponding documentation
 - Document compliance against governance rules
@@ -141,9 +142,13 @@ StrayMark has two documentation systems:
 | `/straymark-ailog` | Quick AILOG creation |
 | `/straymark-aidec` | Quick AIDEC creation |
 | `/straymark-adr` | Quick ADR creation |
-| `/straymark-audit-prompt CHARTER-XX` *(fw-4.8.0+, refactored in fw-4.9.0)* | Generate the unified audit prompt at the canonical path `.straymark/audits/<id>/audit-prompt.md`. Wraps `straymark charter audit --prepare`. Operator then opens N auditor CLIs and runs `/straymark-audit-execute` in each — no copy/paste. |
+| `/straymark-sec` | Guided security assessment |
+| `/straymark-mcard` | Guided model card |
+| `/straymark-charter-new` *(fw-4.12.0+)* | Declare a Charter |
+| `/straymark-followups` *(fw-4.22.0+)* | Maintain the follow-ups registry |
+| `/straymark-audit-prompt CHARTER-XX` *(fw-4.9.0+)* | Generate the unified audit prompt at the canonical path `.straymark/audits/<id>/audit-prompt.md`. Wraps `straymark charter audit --prepare`. Operator then opens N auditor CLIs and runs `/straymark-audit-execute` in each — no copy/paste. |
 | `/straymark-audit-execute [CHARTER-XX]` *(fw-4.9.0+)* | **Run inside an auditor-side CLI** (agy, claude-cli, copilot-cli, codex-cli). Reads the prompt from disk, audits with tool use citing `path:line`, writes a report keyed on the auditor's model id. Argument optional — auto-discovers prompts pending from this model. |
-| `/straymark-audit-review CHARTER-XX` *(fw-4.8.0+, expanded in fw-4.9.0)* | Counterpart to `audit-prompt`. Reads N reports, verifies findings against actual code, produces `review.md` consolidated 6-section analysis (Executive summary / Scope / Per-auditor evaluation / Remediation plan P0-P4 / Discarded / Auditor ratings), and merges `external_audit:` YAML into telemetry. |
+| `/straymark-audit-review CHARTER-XX` *(fw-4.9.0+)* | Counterpart to `audit-prompt`. Reads N reports, verifies findings against actual code, produces `review.md` in seven sections (Executive summary / Scope / Per-auditor evaluation / Remediation plan P0-P4 / Discarded / Auditor ratings / Credit), and merges `external_audit:` YAML into telemetry. |
 | `/straymark-architecture` *(fw-4.29.0+, EXPERIMENTAL)* | Drives the `generate → refine → validate` arc of the architecture model in one guided pass: seeds it, reassigns components into real layers, wires dependency `links`, syncs the DrawIO so 2D shows arrows, and iterates `validate` to green. The agent-native counterpart to manual DrawIO refinement. |
 | `/straymark-architecture-sync` *(fw-4.29.0+, EXPERIMENTAL)* | Wraps `straymark architecture sync` (append-only) to keep a curated model current as the code grows — dry-run, surface new dirs/components, confirm, apply, re-validate. Never re-refines from scratch. |
 | `/straymark-loom` *(fw-4.29.0+, EXPERIMENTAL)* | Owns the Loom server lifecycle (up / down / status) from the agent window. Launches `straymark loom serve --no-open` in the background and hands the operator a link — the terminal-free path to the 2D/3D architecture views. |
@@ -201,7 +206,7 @@ If your project operates in mainland China or processes personal information of 
      - eu      # if also EU-subject
      - china
    ```
-2. Run `straymark compliance --region china` to see the baseline (all checks will fail until you create the supporting documents).
+2. Run `straymark compliance --region china` to see the baseline. Checks that do not apply yet count as passed, so the first score can look high without any document.
 3. Read the guides installed under `.straymark/00-governance/`:
    - `CHINA-REGULATORY-FRAMEWORK.md` — overview and coverage matrix
    - `TC260-IMPLEMENTATION-GUIDE.md` — five-level risk grading
@@ -251,12 +256,14 @@ straymark compliance --region china   # per-framework score
 
 ## Understanding Versions
 
-StrayMark uses **independent versioning** for its two components:
+StrayMark uses **independent versioning** for each component:
 
 | Component | Tag prefix | Contains | Updated via |
 |-----------|-----------|----------|-------------|
 | **Framework** | `fw-` | Templates, governance docs, directives, scripts | `straymark update-framework` |
 | **CLI** | `cli-` | The `straymark` binary | `straymark update-cli` |
+| **Loom** *(experimental)* | `loom-` | The local web view | Automatic, with `straymark loom serve` |
+| **Baton** *(experimental)* | `baton-` | The routing adviser | Download from GitHub Releases |
 
 ### Why Independent Versions?
 

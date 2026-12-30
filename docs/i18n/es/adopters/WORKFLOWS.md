@@ -34,7 +34,7 @@ Ejecutaste `straymark init .` e hiciste commit del resultado. ¿Ahora qué?
 
 1. Trabaja normalmente con tu asistente IA — escribe features, corrige bugs, refactoriza
 2. La IA crea documentos en `.straymark/` según las reglas de gobernanza:
-   - **AILOG** para implementaciones significativas (>10 líneas cambiadas)
+   - **AILOG** para cambios complejos o sensibles (`straymark analyze` mide la complejidad)
    - **AIDEC** al elegir entre alternativas
    - **ADR** para decisiones arquitectónicas
    - **ETH** cuando surgen preocupaciones éticas
@@ -64,7 +64,7 @@ Usa el sistema activo (skills) cuando:
 | Objetivo | Comando |
 |----------|---------|
 | Actualizar framework y CLI | `straymark update` |
-| Actualizar solo plantillas y docs de gobernanza | `straymark update-framework` |
+| Actualizar solo plantillas y archivos de gobernanza | `straymark update-framework` |
 | Actualizar solo el binario CLI | `straymark update-cli` |
 
 Framework y CLI tienen **versiones independientes** — puedes actualizar uno sin el otro. Ver [Entender las Versiones](#entender-las-versiones).
@@ -72,20 +72,21 @@ Framework y CLI tienen **versiones independientes** — puedes actualizar uno si
 ### Después de Actualizar
 
 1. Revisa los cambios en archivos de directivas y docs de gobernanza
-2. Haz commit de los archivos actualizados: `git add .straymark/ && git commit -m "chore: update StrayMark framework"`
-3. Si personalizaste archivos del framework, verifica si hay conflictos
+2. Solo Codex CLI: ejecuta otra vez `straymark install-skills --agent codex`
+3. Haz commit de todos los archivos actualizados, incluidos `STRAYMARK.md`, los archivos de los agentes y las carpetas de skills. `git status` los lista
+4. Si editaste archivos del framework, la actualización preguntó por cada uno. Compara los que conservaste con la versión nueva
 
 ---
 
 ## Verificar el Estado del Proyecto
 
-### Estado via CLI
+### Estado vía CLI
 
 ```bash
 straymark status
 ```
 
-Muestra: versión del framework, versión del CLI, integridad de la estructura de directorios y estadísticas de documentos por tipo. Úsalo para verificar que la instalación está saludable.
+Muestra: versión del framework, versión del CLI, integridad de la estructura de directorios, estadísticas de documentos por tipo y un resumen de Charters y follow-ups. Úsalo para verificar que la instalación está saludable.
 
 ### Cumplimiento de Documentación (Skill)
 
@@ -93,7 +94,7 @@ Muestra: versión del framework, versión del CLI, integridad de la estructura d
 /straymark-status
 ```
 
-El skill `/straymark-status` (disponible en Claude Code y Antigravity CLI) analiza:
+El skill `/straymark-status` (disponible en Claude Code, Codex CLI, Antigravity CLI, Qoder y Qwen Code) analiza:
 
 - Qué cambios de código recientes carecen de documentación correspondiente
 - Cumplimiento de documentos contra las reglas de gobernanza
@@ -129,7 +130,7 @@ StrayMark tiene dos sistemas de documentación:
 
 | Sistema | Cómo funciona | Cuándo usar |
 |---------|---------------|-------------|
-| **Pasivo** | La IA auto-documenta via archivos de directivas | Por defecto — sucede automáticamente |
+| **Pasivo** | La IA auto-documenta vía archivos de directivas | Por defecto — sucede automáticamente |
 | **Activo** | El usuario invoca skills para crear docs | Cuando el pasivo omitió algo, o para decisiones humanas |
 
 ### Skills Disponibles
@@ -141,20 +142,24 @@ StrayMark tiene dos sistemas de documentación:
 | `/straymark-ailog` | Creación rápida de AILOG |
 | `/straymark-aidec` | Creación rápida de AIDEC |
 | `/straymark-adr` | Creación rápida de ADR |
-| `/straymark-audit-prompt CHARTER-XX` *(fw-4.8.0+, refactorizada en fw-4.9.0)* | Genera el audit prompt unificado en el path canónico `.straymark/audits/<id>/audit-prompt.md`. Envuelve `straymark charter audit --prepare`. El operador entonces abre N CLIs auditoras y corre `/straymark-audit-execute` en cada una — sin copy/paste. |
-| `/straymark-audit-execute [CHARTER-XX]` *(fw-4.9.0+)* | **Corre dentro de una CLI auditora** (agy, claude-cli, copilot-cli, codex-cli). Lee el prompt del disco, audita con tool use citando `path:línea`, escribe un report con el id del modelo. Argumento opcional — auto-descubre prompts pendientes de este modelo. |
-| `/straymark-audit-review CHARTER-XX` *(fw-4.8.0+, expandida en fw-4.9.0)* | Contraparte de `audit-prompt`. Lee N reports, verifica findings contra el código real, produce `review.md` consolidado de 6 secciones (Resumen ejecutivo / Alcance / Evaluación por auditor / Plan de remediación P0-P4 / Descartados / Calificación de auditores), y mergea YAML `external_audit:` en la telemetría. |
+| `/straymark-sec` | Evaluación de seguridad guiada |
+| `/straymark-mcard` | Model card guiada |
+| `/straymark-charter-new` *(fw-4.12.0+)* | Declarar un Charter |
+| `/straymark-followups` *(fw-4.22.0+)* | Mantener el registro de follow-ups |
+| `/straymark-audit-prompt CHARTER-XX` *(fw-4.9.0+)* | Genera el prompt unificado de auditoría en el path canónico `.straymark/audits/<id>/audit-prompt.md`. Envuelve `straymark charter audit --prepare`. El operador abre entonces N CLIs auditoras y ejecuta `/straymark-audit-execute` en cada una — sin copiar y pegar. |
+| `/straymark-audit-execute [CHARTER-XX]` *(fw-4.9.0+)* | **Corre dentro de una CLI auditora** (agy, claude-cli, copilot-cli, codex-cli). Lee el prompt del disco, audita con tool use citando `path:line` y escribe un report identificado por el id de modelo del auditor. Argumento opcional — auto-descubre los prompts pendientes de este modelo. |
+| `/straymark-audit-review CHARTER-XX` *(fw-4.9.0+)* | Contraparte de `audit-prompt`. Lee N reports, verifica los hallazgos contra el código real, produce `review.md` en siete secciones (Resumen ejecutivo / Alcance / Evaluación por auditor / Plan de remediación P0-P4 / Descartados / Calificación de auditores / Crédito) y fusiona el YAML `external_audit:` en la telemetría. |
 | `/straymark-architecture` *(fw-4.29.0+, EXPERIMENTAL)* | Conduce el arco `generate → refine → validate` del modelo de arquitectura en una pasada guiada: lo siembra, reasigna componentes a capas reales, cablea `links` de dependencia, sincroniza el DrawIO para que el 2D muestre flechas, e itera `validate` hasta verde. La contraparte agéntica del refinamiento manual en DrawIO. |
 | `/straymark-architecture-sync` *(fw-4.29.0+, EXPERIMENTAL)* | Envuelve `straymark architecture sync` (append-only) para mantener al día un modelo curado conforme crece el código — dry-run, mostrar nuevos dirs/componentes, confirmar, aplicar, re-validar. Nunca re-refina desde cero. |
 | `/straymark-loom` *(fw-4.29.0+, EXPERIMENTAL)* | Maneja el ciclo de vida del servidor Loom (up / down / status) desde la ventana del agente. Lanza `straymark loom serve --no-open` en background y entrega un enlace al operador — el camino sin terminal a las vistas 2D/3D de arquitectura. |
 
 Para detalles completos de skills, consulta el [README](https://github.com/StrangeDaysTech/straymark/blob/main/docs/i18n/es/README.md#skills).
 
-### Charter audit checkpoint *(fw-4.8.0+)*
+### Checkpoint de auditoría del Charter *(fw-4.8.0+)*
 
-Cuando estés co-implementando un Charter, el agente proactivamente ofrecerá una auditoría externa en un momento específico: cuando la implementación esté lista, el drift esté limpio, y `charter close` aún no se haya invocado. La recomendación es SÍ/NO basada en la superficie de riesgo y complejidad del Charter (heurísticas completas en `.straymark/00-governance/AGENT-RULES.md` §12).
+Cuando estés co-implementando un Charter, el agente ofrecerá de forma proactiva una auditoría externa en un momento específico: cuando la implementación esté lista, el drift esté limpio y `charter close` aún no se haya invocado. La recomendación es SÍ/NO según la superficie de riesgo y la complejidad del Charter (heurísticas completas en `.straymark/00-governance/AGENT-RULES.md` §12).
 
-La auditoría externa es **completamente opcional** y **nunca enforced**. El scope declarativo del Charter + drift check + disciplina AILOG ya proporcionan cierre riguroso sin ella. La auditoría agrega señal cross-modelo cuando el Charter tocó superficie de seguridad, introdujo componentes nuevos, o tiene funciones de alta complejidad en el diff. Declina libremente si el costo (2-3 auditores LLM) no se ajusta al valor de tu caso.
+La auditoría externa es **completamente opcional** y **nunca se impone**. El scope declarativo del Charter + el chequeo de drift + la disciplina AILOG ya proporcionan un cierre riguroso sin ella. La auditoría agrega señal entre modelos cuando el Charter tocó superficie de seguridad, introdujo componentes nuevos o tiene funciones de alta complejidad en el diff. Declínala con libertad si el costo (2-3 auditores LLM) no se ajusta al valor en tu caso.
 
 ---
 
@@ -190,7 +195,7 @@ Cuando múltiples miembros del equipo usan asistentes IA en el mismo proyecto:
 
 ## Flujo de Cumplimiento China *(opt-in)*
 
-Si tu proyecto opera en China continental o procesa información personal de usuarios de China continental, habilita el alcance china y sigue este flujo.
+Si tu proyecto opera en China continental o procesa información personal de usuarios de China continental, habilita el alcance de China y sigue este flujo.
 
 ### Configuración Inicial
 
@@ -198,10 +203,10 @@ Si tu proyecto opera en China continental o procesa información personal de usu
    ```yaml
    regional_scope:
      - global
-     - eu      # si también está sujeto a EU
+     - eu      # si también está sujeto a la UE
      - china
    ```
-2. Ejecuta `straymark compliance --region china` para ver el baseline (todos los checks fallarán hasta crear los documentos correspondientes).
+2. Ejecuta `straymark compliance --region china` para ver la línea base. Los checks que aún no aplican cuentan como aprobados, así que la primera puntuación puede parecer alta sin ningún documento.
 3. Lee las guías instaladas en `.straymark/00-governance/`:
    - `CHINA-REGULATORY-FRAMEWORK.md` — visión general y matriz de cobertura
    - `TC260-IMPLEMENTATION-GUIDE.md` — clasificación de riesgo en 5 niveles
@@ -217,7 +222,7 @@ Conjunto de documentos a crear juntos (cross-linked vía `related:`):
 |-----------|-----------|------------------|
 | `MCARD` | Model card con `cac_filing_required`, `gb45438_applicable`, `tc260_risk_level` | Siempre para modelos en alcance |
 | `TC260RA` | Clasificación de riesgo (escenario × inteligencia × escala → 5 niveles) | Siempre |
-| `AILABEL` | Etiquetado explícito + implícito per GB 45438 | Cuando el modelo genera contenido |
+| `AILABEL` | Etiquetado explícito + implícito según GB 45438 | Cuando el modelo genera contenido |
 | `CACFILE` | Registro de algoritmo CAC | Cuando `cac_filing_required: true` |
 | `PIPIA` | Evaluación de impacto de info personal (Art. 55-56) | Cuando se procesa info personal |
 | `SBOM` | Inventario de datos de entrenamiento + cumplimiento GB/T 45652 | Siempre |
@@ -251,12 +256,14 @@ straymark compliance --region china   # score por framework
 
 ## Entender las Versiones
 
-StrayMark usa **versionado independiente** para sus dos componentes:
+StrayMark usa **versionado independiente** para cada componente:
 
 | Componente | Prefijo de tag | Contiene | Se actualiza con |
 |------------|---------------|----------|-----------------|
 | **Framework** | `fw-` | Plantillas, docs de gobernanza, directivas, scripts | `straymark update-framework` |
 | **CLI** | `cli-` | El binario `straymark` | `straymark update-cli` |
+| **Loom** *(experimental)* | `loom-` | La vista web local | Automático, con `straymark loom serve` |
+| **Baton** *(experimental)* | `baton-` | El asesor de routing | Descarga desde GitHub Releases |
 
 ### ¿Por Qué Versiones Independientes?
 

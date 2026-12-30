@@ -106,7 +106,7 @@ Code contributions should:
 
 3. **Install the pre-commit hook**
    ```bash
-   echo 'straymark validate --staged' > .git/hooks/pre-commit
+   printf '#!/bin/sh\nstraymark validate --staged\n' > .git/hooks/pre-commit
    chmod +x .git/hooks/pre-commit
    ```
 
@@ -121,9 +121,8 @@ Code contributions should:
    "obvious" resolution silently reverts closures ([#391](https://github.com/StrangeDaysTech/straymark/issues/391)).
 
    The other half of the wiring lives in `.git/config`, which is never
-   committed — so **you must run this once per clone**. Skipping it does not
-   give you a normal conflict: git aborts any merge touching the registry with
-   `fatal: custom merge driver straymark-followups lacks command line`.
+   committed — so **you must run this once per clone**. If you skip it, git
+   merges the registry as plain text and the conflicts come back.
 
 5. **Install development tools (optional)**
    ```bash
@@ -133,12 +132,12 @@ Code contributions should:
 
 6. **Create a branch**
    ```bash
-   git checkout -b feature/your-feature-name
+   git checkout -b feat/your-feature-name
    # or
    git checkout -b fix/your-bug-fix
    ```
 
-6. **Make your changes and validate**
+7. **Make your changes and validate**
    ```bash
    straymark validate
    ```
@@ -150,6 +149,7 @@ Code contributions should:
 ### Before Submitting
 
 - [ ] Run `straymark validate` successfully
+- [ ] If you changed Rust code, run `cargo test` at the repository root. CI builds the code but does not run the tests
 - [ ] Update documentation if needed
 - [ ] Add yourself to CONTRIBUTORS.md (if applicable)
 - [ ] Write a clear PR description
@@ -266,7 +266,8 @@ If you're proposing a new document type:
    - `dist/dist-templates/directives/` (distribution templates)
 
 4. **Update validation**
-   - Add the new type to the CLI validation logic (`cli/src/commands/validate.rs`)
+   - Add the type to `core/src/document.rs`
+   - Add its rules to `cli/src/validation.rs`
    - `dist/.github/workflows/docs-validation.yml`
 
 5. **Document the change**
@@ -293,26 +294,31 @@ Templates should include:
 
 ## CLI Development
 
-The StrayMark CLI is written in Rust and located in the `cli/` directory.
+The Rust code is a Cargo workspace with four crates. Run the commands from the repository root.
+
+| Folder | Crate | What it is |
+|---|---|---|
+| `core/` | `straymark-core` | Document model and knowledge graph, shared by the others |
+| `cli/` | `straymark-cli` | The `straymark` command |
+| `experiment-loom/` | `straymark-loom` | Loom, the web view (experimental) |
+| `experiment-baton/` | `straymark-baton` | Baton, the routing adviser (experimental) |
 
 ### Building
 
 ```bash
-cd cli
 cargo build
 ```
 
 ### Running Tests
 
 ```bash
-cd cli
-cargo test
+cargo test --workspace        # everything
+cargo test -p straymark-cli   # only the CLI
 ```
 
 ### Release Build
 
 ```bash
-cd cli
 cargo build --release
 ```
 
@@ -322,26 +328,30 @@ The release binary is optimized with LTO and stripped for minimal size.
 
 ```
 cli/src/
-├── main.rs              # Entry point + clap CLI definition
-├── commands/
-│   ├── mod.rs           # Subcommand routing
-│   ├── init.rs          # straymark init [path]
-│   ├── update.rs        # straymark update (combined)
-│   ├── update_framework.rs # straymark update-framework
-│   ├── update_cli.rs    # straymark update-cli
-│   ├── remove.rs        # straymark remove [--full]
-│   ├── status.rs        # straymark status [path]
-│   └── about.rs         # straymark about
-├── config.rs            # Config and checksums management
-├── download.rs          # GitHub Releases API (prefix-filtered)
-├── inject.rs            # Directive file injection (markers)
-├── manifest.rs          # dist-manifest.yml parsing
-├── platform.rs          # OS/arch detection for binary downloads
-├── self_update.rs       # CLI binary self-update logic
-└── utils.rs             # Helpers (hashing, colors, paths)
+├── main.rs              # Entry point and command definitions
+├── commands/            # One file or folder per command
+├── validation.rs        # Rules of `straymark validate`
+├── compliance.rs        # Checks of `straymark compliance`
+├── followups.rs         # Follow-ups registry
+├── analysis_engine.rs   # Code complexity
+├── metrics_engine.rs    # Governance metrics
+├── audit_engine.rs      # Audit reports
+├── config.rs            # Checksums of installed files
+├── download.rs          # GitHub Releases API
+├── inject.rs            # Rules inside CLAUDE.md, AGENTS.md and others
+├── manifest.rs          # dist-manifest.yml
+├── self_update.rs       # CLI update
+└── tui/                 # `straymark explore`
 ```
 
-> **Note**: Framework and CLI use independent versioning (`fw-*` and `cli-*` tags). See [CLI Reference](docs/adopters/CLI-REFERENCE.md#versioning) for details.
+### Skills
+
+The skills in `dist/.claude/skills/` are the source. After editing one:
+
+1. Regenerate the Codex and Antigravity versions: `cd cli && cargo run --bin gen_minimal_skills --features dev-tools`. CI checks that they match.
+2. Copy the file without changes to `dist/.qoder/skills/` and `dist/.qwen/skills/`.
+
+> **Note**: Each component has its own version and tags (`fw-*`, `cli-*`, `loom-*`, `baton-*`). See [CLI Reference](docs/adopters/CLI-REFERENCE.md#versioning) for details.
 
 ---
 

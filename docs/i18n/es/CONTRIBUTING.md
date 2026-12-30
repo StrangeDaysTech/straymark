@@ -89,7 +89,6 @@ Las contribuciones de código deben:
 
 - **Git**
 - **Un editor de texto** (VS Code recomendado)
-- **StrayMark CLI** (para validación de documentos — multiplataforma)
 - **Rust toolchain** (para desarrollo del CLI — instalar vía [rustup.rs](https://rustup.rs/))
 - **Node.js 20+** (opcional, para markdownlint)
 
@@ -107,25 +106,38 @@ Las contribuciones de código deben:
 
 3. **Instalar el hook de pre-commit**
    ```bash
-   echo '#!/bin/sh
-   straymark validate --staged' > .git/hooks/pre-commit
+   printf '#!/bin/sh\nstraymark validate --staged\n' > .git/hooks/pre-commit
    chmod +x .git/hooks/pre-commit
    ```
 
-4. **Instalar herramientas de desarrollo (opcional)**
+4. **Conectar el merge driver de follow-ups**
+   ```bash
+   straymark followups install-merge-driver
+   ```
+
+   Este repo tiene commiteada una línea de `.gitattributes` que asocia
+   `.straymark/follow-ups-backlog.md` a un merge driver estructural, porque sin él
+   el registro es un conflicto garantizado entre PRs paralelos, cuya resolución
+   "obvia" revierte cierres en silencio ([#391](https://github.com/StrangeDaysTech/straymark/issues/391)).
+
+   La otra mitad de la conexión vive en `.git/config`, que nunca se
+   commitea — así que **debes ejecutar esto una vez por clon**. Si lo omites, git
+   fusiona el registro como texto plano y los conflictos vuelven.
+
+5. **Instalar herramientas de desarrollo (opcional)**
    ```bash
    # Linting de Markdown
    npm install -g markdownlint-cli
    ```
 
-5. **Crear una rama**
+6. **Crear una rama**
    ```bash
-   git checkout -b feature/nombre-de-tu-caracteristica
+   git checkout -b feat/nombre-de-tu-caracteristica
    # o
    git checkout -b fix/tu-correccion-de-bug
    ```
 
-6. **Hacer tus cambios y validar**
+7. **Hacer tus cambios y validar**
    ```bash
    straymark validate
    ```
@@ -137,6 +149,7 @@ Las contribuciones de código deben:
 ### Antes de Enviar
 
 - [ ] Ejecutar `straymark validate` exitosamente
+- [ ] Si cambiaste código Rust, ejecutar `cargo test` en la raíz del repositorio. El CI compila el código pero no ejecuta los tests
 - [ ] Actualizar documentación si es necesario
 - [ ] Agregarte a CONTRIBUTORS.md (si aplica)
 - [ ] Escribir una descripción clara del PR
@@ -219,7 +232,7 @@ created: YYYY-MM-DD
 
 Documentos StrayMark:
 ```
-[TIPO]-[YYYY-MM-DD]-[NNN]-[descripcion].md
+[TIPO]-[YYYY-MM-DD]-[NNN]-[descripción].md
 ```
 
 - Usa minúsculas para la descripción
@@ -253,7 +266,8 @@ Si estás proponiendo un nuevo tipo de documento:
    - `dist/dist-templates/directives/` (plantillas de distribución)
 
 4. **Actualizar validación**
-   - Reglas de validación en el CLI (`cli/src/commands/validate.rs`)
+   - Agregar el tipo a `core/src/document.rs`
+   - Agregar sus reglas a `cli/src/validation.rs`
    - `dist/.github/workflows/docs-validation.yml`
 
 5. **Documentar el cambio**
@@ -280,55 +294,64 @@ Las plantillas deben incluir:
 
 ## Desarrollo del CLI
 
-El CLI de StrayMark está escrito en Rust y se encuentra en el directorio `cli/`.
+El código Rust es un workspace de Cargo con cuatro crates. Ejecuta los comandos desde la raíz del repositorio.
+
+| Carpeta | Crate | Qué es |
+|---|---|---|
+| `core/` | `straymark-core` | Modelo de documentos y grafo de conocimiento, compartidos por los demás |
+| `cli/` | `straymark-cli` | El comando `straymark` |
+| `experiment-loom/` | `straymark-loom` | Loom, la vista web (experimental) |
+| `experiment-baton/` | `straymark-baton` | Baton, el asesor de routing (experimental) |
 
 ### Compilar
 
 ```bash
-cd cli
 cargo build
 ```
 
 ### Ejecutar Tests
 
 ```bash
-cd cli
-cargo test
+cargo test --workspace        # todo
+cargo test -p straymark-cli   # solo el CLI
 ```
 
 ### Build de Release
 
 ```bash
-cd cli
 cargo build --release
 ```
 
-El binario de release está optimizado con LTO y stripped para tamaño mínimo.
+El binario de release está optimizado con LTO y sin símbolos (stripped) para un tamaño mínimo.
 
 ### Arquitectura
 
 ```
 cli/src/
-├── main.rs              # Punto de entrada + definición CLI con clap
-├── commands/
-│   ├── mod.rs           # Enrutamiento de subcomandos
-│   ├── init.rs          # straymark init [path]
-│   ├── update.rs        # straymark update (combinado)
-│   ├── update_framework.rs # straymark update-framework
-│   ├── update_cli.rs    # straymark update-cli
-│   ├── remove.rs        # straymark remove [--full]
-│   ├── status.rs        # straymark status [path]
-│   └── about.rs         # straymark about
-├── config.rs            # Gestión de configuración y checksums
-├── download.rs          # API de GitHub Releases (filtrado por prefijo)
-├── inject.rs            # Inyección de archivos de directiva (markers)
-├── manifest.rs          # Parsing de dist-manifest.yml
-├── platform.rs          # Detección de SO/arquitectura para descarga de binarios
-├── self_update.rs       # Lógica de auto-actualización del binario CLI
-└── utils.rs             # Helpers (hashing, colores, paths)
+├── main.rs              # Punto de entrada y definición de los comandos
+├── commands/            # Un archivo o carpeta por comando
+├── validation.rs        # Reglas de `straymark validate`
+├── compliance.rs        # Comprobaciones de `straymark compliance`
+├── followups.rs         # Registro de follow-ups
+├── analysis_engine.rs   # Complejidad del código
+├── metrics_engine.rs    # Métricas de gobernanza
+├── audit_engine.rs      # Reportes de auditoría
+├── config.rs            # Checksums de los archivos instalados
+├── download.rs          # API de GitHub Releases
+├── inject.rs            # Reglas dentro de CLAUDE.md, AGENTS.md y otros
+├── manifest.rs          # dist-manifest.yml
+├── self_update.rs       # Actualización del CLI
+└── tui/                 # `straymark explore`
 ```
 
-> **Nota**: Framework y CLI usan versionado independiente (tags `fw-*` y `cli-*`). Ver [Referencia CLI](docs/adopters/CLI-REFERENCE.md#versioning) para detalles.
+### Skills
+
+Los skills de `dist/.claude/skills/` son la fuente. Después de editar uno:
+
+1. Regenera las versiones de Codex y Antigravity: `cd cli && cargo run --bin gen_minimal_skills --features dev-tools`. El CI comprueba que coincidan.
+2. Copia el archivo sin cambios a `dist/.qoder/skills/` y `dist/.qwen/skills/`.
+
+> **Nota**: Cada componente tiene su propia versión y sus propios tags (`fw-*`, `cli-*`, `loom-*`, `baton-*`). Ver [Referencia CLI](adopters/CLI-REFERENCE.md#versionado) para detalles.
 
 ---
 
@@ -340,6 +363,14 @@ Si tienes preguntas sobre contribuir:
 2. Revisa [Discussions](https://github.com/StrangeDaysTech/straymark/discussions)
 3. Abre una nueva Discussion para preguntas generales
 4. Abre un Issue para bugs o características específicas
+
+### ¿Adoptas StrayMark?
+
+Si usas StrayMark en un proyecto real y quieres enviar telemetría y hallazgos upstream:
+
+1. **Anúncialo** en la [categoría de discusión Adopters](https://github.com/StrangeDaysTech/straymark/discussions/new?category=adopters) — esto registra tu adopción y lo que te comprometes a compartir.
+2. **Reporta los hallazgos** como Issues con la plantilla *Adopter feedback / upstream finding*, enlazados a tu discusión de adopción.
+3. Consulta la [guía de Feedback de Adoptantes](adopters/ADOPTER-FEEDBACK.md) para el flujo completo y el [registro de adoptantes](../../../ADOPTERS.md).
 
 ---
 

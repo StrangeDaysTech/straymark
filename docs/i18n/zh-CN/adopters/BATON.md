@@ -2,7 +2,7 @@
 
 **告诉 StrayMark 一次变更是*哪一类*工作——获得诚实、成本敏感的路由建议。**
 
-> ⚠️ **EXPERIMENTAL — Baton 0.x（Track C：与采纳者进行前瞻性验证）。** Baton 是一个自选参与（opt-in）、不稳定的实验。在其毕业之前，它的 CLI 接口、报告格式乃至存在本身都可能随时变更或移除，且不提供弃用周期。它**不**属于受支持的 Framework 或 CLI 契约——请勿基于它构建自动化。它是**只读**的：Baton 从不写入你的项目。
+> ⚠️ **EXPERIMENTAL — Baton 0.x（Track C：与采用者进行前瞻性验证）。** Baton 是一个自选参与（opt-in）、不稳定的实验。在其毕业之前，它的 CLI 接口、报告格式乃至存在本身都可能随时变更或移除，且不提供弃用周期。它**不**属于受支持的 Framework 或 CLI 契约——请勿基于它构建自动化。它是**只读**的：Baton 从不写入你的项目。
 
 ---
 
@@ -20,11 +20,11 @@ Baton 是 StrayMark 的实验性 **Coherence Bridge**：它对照治理与代码
 
 前瞻性验证（Baton 毕业的第 #3 道关卡）需要真实的治理流量。你的部分很轻：
 
-1. **在新单元上声明工作类别**，与 [CLI 参考](./CLI-REFERENCE.md#straymark-validate) 中的文档完全一致：
+1. **在新单元上声明工作类别**，与 [CLI 参考](./CLI-REFERENCE.md#straymark-followups-declare-fu-nnn---work-verb-v---design-provenance-p---path-dir-cli-3490) 中的文档完全一致：
    - Charter frontmatter：`work_verb: design | implement | audit | operate`，以及仅当对 `implement` 有意义时的 `design_provenance: new | upstream`。
-   - follow-up backlog 条目：相同的可选字段，通过 `straymark followups declare FU-NNN --work-verb …` 或 `followups new --work-verb …` 写入 *(cli-3.49.0+)* —— 切勿手工编辑注册表。
+   - follow-up backlog 条目：相同的可选字段，通过 `straymark followups declare FU-NNN --work-verb …` 或 `followups new --work-verb …` 写入 *(cli-3.49.0+)*——切勿手工编辑注册表。
 2. **照常工作。** 你的节奏没有任何其他变化；这些字段只是建议性的，缺省时完全静默。
-3. **2–4 周后**，按[采纳者工具包](https://github.com/StrangeDaysTech/straymark/blob/main/experiment-baton/07-track-c-adopter-kit.md)中的简化校准协议执行并反馈（见 [Adopter Feedback](./ADOPTER-FEEDBACK.md)）。
+3. **2–4 周后**，按[采用者工具包](https://github.com/StrangeDaysTech/straymark/blob/main/experiment-baton/07-track-c-adopter-kit.md)中的简化校准协议执行并反馈（见[采用者反馈](./ADOPTER-FEEDBACK.md)）。
 
 完整工具包 — 词汇表、判定规则、校准协议、摩擦问题 — 位于 [`experiment-baton/07-track-c-adopter-kit.md`](https://github.com/StrangeDaysTech/straymark/blob/main/experiment-baton/07-track-c-adopter-kit.md)。
 
@@ -32,7 +32,7 @@ Baton 是 StrayMark 的实验性 **Coherence Bridge**：它对照治理与代码
 
 与 Loom 一样，Baton **仅以 GitHub Release 资产**分发（不发布到 crates.io）：
 
-1. 打开 [`baton-*` release](https://github.com/StrangeDaysTech/straymark/releases) — 仅保留最新一个。
+1. 打开版本号最高的 [`baton-*` release](https://github.com/StrangeDaysTech/straymark/releases)。最新的五个版本保持可用。
 2. 下载你所在平台的资产：
 
    | 平台 | 资产 |
@@ -62,16 +62,16 @@ straymark-baton route . --dry-run   # 层级路由建议；绝不执行任何操
 
 ## 诚实的局限
 
-- **Baton 目前是 N=1+（Sentinel 自用验证）。** 请预期粗糙之处，并通过 Adopter Feedback 渠道上报。
+- **Baton 目前是 N=1+（Sentinel 自用验证）。** 请预期粗糙之处，并通过采用者反馈渠道上报。
 - 路由建议只是**建议**：它从不阻塞、修改或替你决策。
-- Track C 期间，release 会相互替换（仅最新的 `baton-*` 保留）— 出现新 release 时请重新下载。
+- Baton 不会自行更新。出现新 release 时请重新下载。
 
 ---
 
 ## 另请参阅
 
-- [采纳者工具包 — Track C](https://github.com/StrangeDaysTech/straymark/blob/main/experiment-baton/07-track-c-adopter-kit.md) — 声明位置、判定规则、简化版 E1 校准。
-- [Adopter Feedback](./ADOPTER-FEEDBACK.md) — 发现与遥测如何上报。
+- [采用者工具包 — Track C](https://github.com/StrangeDaysTech/straymark/blob/main/experiment-baton/07-track-c-adopter-kit.md) — 声明位置、判定规则、简化版 E1 校准。
+- [采用者反馈](./ADOPTER-FEEDBACK.md) — 发现与遥测如何上报。
 - [CLI 参考](./CLI-REFERENCE.md) — `straymark validate` 中建议性的 `work_verb` 词汇检查。
 
 ---

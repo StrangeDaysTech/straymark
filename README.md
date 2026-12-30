@@ -149,15 +149,16 @@ Built-in safeguards ensure humans stay in control:
 
 Built-in commands that turn the discipline into actionable feedback:
 
-- **`straymark charter <new|list|status|close|drift|batch-complete|audit|refresh-suggest|amend>`** — Bounded units of work declared ex-ante, audited ex-post. `close` records post-execution telemetry; `drift` detects file-vs-commit drift with AILOG-aware suppression and (cli-3.13.0+) gates on `### Batch N (pending)` entries in the AILOG `## Batch Ledger`; `batch-complete` (cli-3.13.0+) marks a batch as complete in the ledger for multi-batch Charters (3+ batches or >1 day); `audit` orchestrates a multi-model external review (3-step prepare/calibrate/finalize, orchestration-only — no LLM API calls); `refresh-suggest` (cli-3.14.0+) prints a heuristic recommendation for a pre-declare SpecKit refresh when a multi-Charter module's rolling `r_n_plus_one_emergent_count` mean exceeds a threshold; `amend` (cli-3.14.0+) scaffolds a post-close Batch N.4 amendment (audit-driven remediation) on the same execute branch without opening a new Charter. For IDE-driven workflows, the inline skills `/straymark-audit-prompt` and `/straymark-audit-review` wrap the CLI to surface prompts in the conversation and merge findings into telemetry.
-- **`straymark followups <list|status|drift|recount|promote>`** *(cli-3.19.0+; `recount` cli-3.20.0+)* — First-class follow-ups backlog registry (`.straymark/follow-ups-backlog.md`, schema v1 experimental): `drift --apply` extracts `§Follow-ups` / `R<N> (new)` entries from AILOGs per-AILOG (closure-marked bullets land as `suspected-closed`), counters are CLI-owned and recomputed on every write, `recount` reconciles them after a manual-triage session, and `promote` elevates entries to TDE documents with full traceability. See `STRAYMARK.md §16` and `FOLLOW-UPS-BACKLOG-PATTERN.md`.
+- **`straymark charter <new|list|status|close|drift|batch-complete|audit|refresh-suggest|amend>`** — Bounded units of work declared ex-ante, audited ex-post. `close` records post-execution telemetry; `drift` detects file-vs-commit drift with AILOG-aware suppression and (cli-3.13.0+) gates on `### Batch N (pending)` entries in the AILOG `## Batch Ledger`; `batch-complete` (cli-3.13.0+) marks a batch as complete in the ledger for multi-batch Charters (3+ batches or >1 day); `audit` orchestrates a multi-model external review in two steps, prepare and merge reports (orchestration-only — no LLM API calls); `refresh-suggest` (cli-3.14.0+) prints a heuristic recommendation for a pre-declare SpecKit refresh when a multi-Charter module's rolling `r_n_plus_one_emergent_count` mean exceeds a threshold; `amend` (cli-3.14.0+) scaffolds a post-close Batch N.4 amendment (audit-driven remediation) on the same execute branch without opening a new Charter. For IDE-driven workflows, the skills `/straymark-audit-prompt`, `/straymark-audit-execute` and `/straymark-audit-review` cover the whole cycle.
+- **`straymark followups <list|status|drift|new|declare|note|set-status|verify|promote|recount|merge-driver|install-merge-driver>`** *(cli-3.19.0+)* — First-class follow-ups backlog registry (`.straymark/follow-ups-backlog.md`, schema v1 experimental): `drift --apply` extracts `§Follow-ups` / `R<N> (new)` entries from AILOGs (closure-marked bullets land as `suspected-closed`), counters are CLI-owned and recomputed on every write, `new` records a follow-up when you declare a Charter, `set-status` and `note` update an entry safely, and `promote` elevates entries to TDE documents with full traceability. See `STRAYMARK.md §16` and `FOLLOW-UPS-BACKLOG-PATTERN.md`.
 - **`straymark approve <doc-id>`** — Record a formal human approval (writes `reviewed_by` / `reviewed_at` / `review_outcome` and the `## Approval` body section in one edit; closes the gap canonized in DOCUMENTATION-POLICY §3.5)
-- **`straymark validate`** — 25+ validation rules for document correctness (12 China-specific are scope-aware); `--include-charters` extends to `.straymark/charters/`; `--check-pending-reviews` lists approval backlog (warn-only)
+- **`straymark validate`** — 40+ validation rules for document correctness (12 China-specific are scope-aware); `--include-charters` extends to `.straymark/charters/`; `--check-pending-reviews` lists approval backlog (warn-only)
 - **`straymark metrics`** — Governance KPIs, review rates, risk distribution, trends
 - **`straymark analyze`** — Code complexity analysis (cognitive + cyclomatic) powered by [arborist-metrics](https://github.com/StrangeDaysTech/arborist-metrics/), our open-source Rust library for multi-language code metrics, also developed by StrangeDaysTech S.A.S. de C.V.
 - **`straymark audit`** — Audit trail reports with timeline, traceability maps, and HTML export
-- **`straymark compliance`** — Regulatory compliance scoring as a side effect of the documented work (EU AI Act, ISO 42001, NIST AI RMF; six Chinese frameworks opt-in via `--region china`)
+- **`straymark compliance`** — Regulatory compliance scoring as a side effect of the documented work (EU AI Act, ISO 42001, NIST AI RMF; six Chinese frameworks via `--region china` or the project's `regional_scope`)
 - **`straymark explore`** — Interactive TUI for navigating the project's documentation graph, including a Charter view (lifecycle status, origin AILOG/spec, file location)
+- **`straymark architecture`** and **`straymark loom serve`** *(EXPERIMENTAL)* — A model of your architecture and a local web view of your documents and components
 - **Pre-commit hooks** + **GitHub Actions** for CI/CD validation
 
 ---
@@ -278,7 +279,7 @@ StrayMark uses independent version tags for each component:
 
 | Component | Tag prefix | Example | Includes |
 | --- | --- | --- | --- |
-| Framework | `fw-` | `fw-4.45.1` | Templates (12 types), governance, directives, Charter template + schema |
+| Framework | `fw-` | `fw-4.45.1` | Templates (12 types + 4 for China), governance, directives, Charter template + schema |
 | CLI | `cli-` | `cli-3.50.0` | The `straymark` binary |
 | Loom (EXPERIMENTAL) | `loom-` | `loom-0.7.2` | The `straymark-loom` visualization server, downloaded on demand by `straymark loom serve` |
 
@@ -293,17 +294,22 @@ Check installed versions with `straymark status` or `straymark about`.
 | `straymark update-framework` | Update only the framework |
 | `straymark update-cli` | Update the CLI binary |
 | `straymark remove [--full]` | Remove StrayMark from project |
-| `straymark status [path]` | Show installation health and doc stats |
+| `straymark status [path]` | Show installation health and doc stats (`--where`: architecture view, experimental) |
 | `straymark repair [path]` | Restore missing directories and framework files |
+| `straymark install-skills --agent <name>` | Copy the skills to your user folder. Required only for Codex CLI |
+| `straymark new [path]` | Create a document from a template |
 | `straymark validate [path]` | Validate documents for compliance and correctness (use `--include-charters` for Charters, `--check-pending-reviews` for approval backlog) |
 | `straymark charter <subcommand>` | Manage Charters: `new`, `list`, `status`, `close` (record telemetry), `drift` (file-vs-commit drift with AILOG-awareness + Batch Ledger gate), `batch-complete` (mark a batch as complete in the AILOG `## Batch Ledger` for multi-batch Charters), `audit` (multi-model external review, orchestration-only), `refresh-suggest` (pre-declare SpecKit refresh heuristic for multi-Charter modules, fw-4.16.0+), `amend` (scaffold a post-close Batch N.4 amendment, fw-4.16.0+) |
-| `straymark followups <subcommand>` *(cli-3.19.0+)* | Manage the follow-ups backlog registry: `list` (filterable entries), `status` (pulse with CLI-owned counters recomputed on the fly), `drift` (detect/extract unprocessed AILOGs — native replacement for the v0 bash script, with anti-noise `suspected-closed` extraction), `promote` (FU → TDE with `promoted_from_followup` traceability) |
+| `straymark followups <subcommand>` *(cli-3.19.0+)* | Manage the follow-ups backlog registry: `list` (filterable entries), `status` (pulse with CLI-owned counters recomputed on the fly), `drift` (detect/extract unprocessed AILOGs — native replacement for the v0 bash script, with anti-noise `suspected-closed` extraction), `new` and `declare`, `note`, `set-status` and `verify` (update an entry), `promote` (FU → TDE with `promoted_from_followup` traceability), `recount`, `install-merge-driver` |
 | `straymark approve <doc-id>` | Record a formal human approval on a `review_required: true` document (frontmatter + canonical body section) |
-| `straymark compliance [path]` | Check regulatory compliance (EU AI Act, ISO 42001, NIST) |
+| `straymark compliance [path]` | Check regulatory compliance (EU AI Act, ISO 42001, NIST; six Chinese frameworks opt-in) |
 | `straymark metrics [path]` | Show governance metrics and documentation statistics |
-| `straymark analyze [path]` | Analyze code complexity (cognitive + cyclomatic metrics) |
+| `straymark analyze [path]...` | Analyze code complexity (cognitive + cyclomatic metrics) |
+| `straymark analyze declared-vs-wired [path]` | Find declared symbols with no implementation |
 | `straymark audit [path]` | Generate audit trail reports with timeline and traceability |
 | `straymark explore [path]` | Browse documentation interactively in a TUI |
+| `straymark architecture <generate\|sync\|validate>` | Create and maintain the architecture model (experimental) |
+| `straymark loom serve [path]` | Open Loom, the local web view (experimental) |
 | `straymark about` | Show version and license info |
 
 See [CLI Reference](https://github.com/StrangeDaysTech/straymark/blob/main/docs/adopters/CLI-REFERENCE.md) for detailed usage.
@@ -313,7 +319,7 @@ See [CLI Reference](https://github.com/StrangeDaysTech/straymark/blob/main/docs/
 ```bash
 # Download the latest framework release ZIP from GitHub
 # Go to https://github.com/StrangeDaysTech/straymark/releases
-# and download the latest fw-* release (e.g., fw-4.28.0)
+# and download the latest fw-* release (e.g., fw-4.45.1)
 
 # Extract and copy to your project
 unzip straymark-fw-*.zip -d your-project/
@@ -323,6 +329,8 @@ cd your-project
 git add .straymark/ STRAYMARK.md
 git commit -m "chore: adopt StrayMark"
 ```
+
+The ZIP does not configure your AI agents. To do that, install the CLI and run `straymark init .`.
 
 📖 **See [ADOPTION-GUIDE.md](https://github.com/StrangeDaysTech/straymark/blob/main/docs/adopters/ADOPTION-GUIDE.md) for detailed instructions, migration strategies, and team rollout plans.**
 
@@ -373,9 +381,16 @@ Once adopted, StrayMark creates a `.straymark/` directory in your project for de
 ├── 08-security/             # SEC documents
 ├── 09-ai-models/            # MCARD documents
 │   └── labeling/            # AILABEL ⚪
-└── templates/               # Document templates
+├── audit-prompts/           # Prompt for external audits
+├── audits/                  # Audit prompts and reports, once you run one
+├── charters/                # Charters and their telemetry
+├── schemas/                 # JSON Schemas
+├── templates/               # Document templates
+├── config.yml               # Language, regional scope, thresholds
+├── follow-ups-backlog.md    # Follow-ups registry, once you use it
+└── QUICK-REFERENCE.md
 
-⚪ Created only when regional_scope: china is enabled in .straymark/config.yml
+⚪ For regional_scope: china. The folders appear with the first document of each type
 ```
 
 ### Naming Convention
@@ -460,7 +475,7 @@ concerns:
 
 ```bash
 # Install the pre-commit hook
-echo 'straymark validate --staged' > .git/hooks/pre-commit
+printf '#!/bin/sh\nstraymark validate --staged\n' > .git/hooks/pre-commit
 chmod +x .git/hooks/pre-commit
 ```
 
@@ -499,11 +514,18 @@ StrayMark includes skills for AI agents that enable **active documentation creat
 | `/straymark-adr` | Quick ADR creation | ✅ | ✅ | ✅ |
 | `/straymark-sec` | Security Assessment creation | ✅ | ✅ | ✅ |
 | `/straymark-mcard` | Model/System Card creation | ✅ | ✅ | ✅ |
+| `/straymark-charter-new` *(fw-4.12.0+)* | Declare a Charter | ✅ | ✅ | ✅ |
+| `/straymark-followups` *(fw-4.22.0+)* | Maintain the follow-ups registry | ✅ | ✅ | ✅ |
+| `/straymark-audit-prompt` *(fw-4.9.0+)* | Prepare the external audit of a Charter | ✅ | ✅ | ✅ |
+| `/straymark-audit-execute` *(fw-4.9.0+)* | Audit a Charter from another agent | ✅ | ✅ | ✅ |
+| `/straymark-audit-review` *(fw-4.9.0+)* | Check the reports and merge the findings | ✅ | ✅ | ✅ |
 | `/straymark-architecture` *(fw-4.29.0+, EXPERIMENTAL)* | Generate + agent-refine the architecture model (reassign layers, wire links, sync DrawIO, validate) | ✅ | ✅ | ✅ |
 | `/straymark-architecture-sync` *(fw-4.29.0+, EXPERIMENTAL)* | Keep the architecture model current as code grows (append-only) | ✅ | ✅ | ✅ |
 | `/straymark-loom` *(fw-4.29.0+, EXPERIMENTAL)* | Drive the Loom visualization server lifecycle (up / down / status), terminal-free | ✅ | ✅ | ✅ |
 
-> **Codex CLI users** *(fw-4.19.0+)*: Codex reads skills from `~/.codex/skills/` (user-level), not from the project tree. After `straymark init` (or any subsequent `straymark update`), run `straymark install-skills --agent codex` once to populate it from the project's `.codex/skills/`.
+Qoder CLI and Qwen Code get the same skills.
+
+> **Codex CLI users** *(fw-4.19.0+)*: Codex reads skills from `~/.codex/skills/` (user-level), not from the project tree. After `straymark init` (or any subsequent `straymark update`), run `straymark install-skills --agent codex` to populate it from the project's `.codex/skills/`.
 
 ### Usage Examples
 
@@ -617,8 +639,6 @@ All skill implementations are **functionally identical**—only the format diffe
 | GitHub Actions | ✅ Included workflow |
 | GitLab CI | 🔧 Adaptable from GitHub Actions |
 | Azure DevOps | 🔧 Adaptable from GitHub Actions |
-
----
 
 ---
 

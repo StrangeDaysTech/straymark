@@ -69,6 +69,8 @@ Aquí es donde un mapa generado se vuelve uno real. `model.yml` es YAML plano y 
 - **Distribuye el diagrama** en DrawIO (abre `plan.drawio`) para que el plan 2D se lea bien.
 
 > **Refinamiento asistido por IA.** Como el modelo es solo YAML + XML de DrawIO, un agente IA de codificación puede hacerlo directamente: apúntalo a `model.yml` y a tu codebase y pídele que asigne capas, corrija etiquetas y añada enlaces de dependencia. Opera el mismo CLI (`generate` / `validate` / `sync`) y edita los mismos archivos que tú. El refinamiento es un ciclo normal de revisar-y-editar — conserva lo que está bien, corrige lo que está mal.
+>
+> **Atajo con skills** *(fw-4.29.0+)*: el skill `/straymark-architecture` conduce toda esta pasada `generate → refine → validate` en un solo paso guiado (con las trampas del modelo ya codificadas), `/straymark-architecture-sync` mantiene al día un modelo curado de forma append-only, y `/straymark-loom` maneja el ciclo de vida del servidor (up/down/status) — el camino sin terminal a través de todo este flujo de trabajo.
 
 ### 3. Validate — atrapa el drift modelo↔plan
 

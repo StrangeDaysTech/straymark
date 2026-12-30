@@ -18,6 +18,7 @@ The atemporal material — read these to understand *what* StrayMark is and *why
 
 | Document | What it covers |
 |---|---|
+| [`PR-AND-COMMIT-DOCUMENTATION.md`](PR-AND-COMMIT-DOCUMENTATION.md) | How to write commits and pull requests in this repository. |
 | [`TRANSLATION-GUIDE.md`](TRANSLATION-GUIDE.md) | Rules and conventions for translating StrayMark documentation into additional languages. Read before submitting a PR that adds or modifies an `i18n/` file. |
 
 ## Historical proposals (archived)

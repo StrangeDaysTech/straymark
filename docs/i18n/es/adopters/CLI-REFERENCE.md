@@ -9,9 +9,10 @@
 
 1. [Instalación](#instalación)
 2. [Versionado](#versionado)
-3. [Comandos](#comandos) — init, update, remove, status, repair, validate, new, charter, followups, compliance, metrics, analyze, audit, explore, about
-4. [Variables de Entorno](#variables-de-entorno)
-5. [Códigos de Salida](#códigos-de-salida)
+3. [Comandos](#comandos) — init, update, remove, status, repair, install-skills, validate, approve, new, charter, followups, compliance, metrics, analyze, audit, explore, about, architecture, loom
+4. [Skills](#skills)
+5. [Variables de Entorno](#variables-de-entorno)
+6. [Códigos de Salida](#códigos-de-salida)
 
 ---
 
@@ -45,7 +46,7 @@ StrayMark usa **tags de versión independientes** para cada componente:
 
 | Componente | Prefijo de tag | Ejemplo | Qué incluye |
 |------------|---------------|---------|-------------|
-| Framework | `fw-` | `fw-4.45.1` | Plantillas (12 tipos), docs de gobernanza, directivas |
+| Framework | `fw-` | `fw-4.45.1` | Plantillas (12 tipos + 4 para China), docs de gobernanza, directivas, plantilla y schema de Charter |
 | CLI | `cli-` | `cli-3.50.0` | El binario `straymark` |
 | Loom (EXPERIMENTAL) | `loom-` | `loom-0.7.2` | El servidor de visualización `straymark-loom`, descargado bajo demanda por `straymark loom serve` |
 
@@ -62,55 +63,64 @@ straymark status   # Muestra estado completo de la instalación incluyendo versi
 
 ## Comandos
 
-### `straymark init [path] [--hooks]`
+### `straymark init [path] [--hooks] [--merge-driver | --no-merge-driver]`
 
 Inicializa StrayMark en un directorio de proyecto.
 
 **Argumentos y flags:**
 
-| Argumento/Flag | Por defecto | Descripción |
-|----------------|-------------|-------------|
+| Argumento/Flag | Default | Descripción |
+|---|---|---|
 | `path` | `.` (directorio actual) | Directorio del proyecto destino |
-| `--hooks` *(cli-3.7.0+)* | off | Tras `init`, instala el hook pre-PR del framework (`.straymark/hooks/pre-pr.sh`) como `.git/hooks/pre-push`. Ejecuta `straymark charter drift` automáticamente antes de cada push. Opt-in por principio #6 (disciplina cognitiva > productividad cruda). Se rehúsa a sobreescribir un `pre-push` ya existente; se omite silenciosamente si no es un repositorio git. |
+| `--hooks` *(cli-3.7.0+)* | off | Tras `init`, instala el hook pre-PR del framework (`.straymark/hooks/pre-pr.sh`) como `.git/hooks/pre-push`. Ejecuta `straymark charter drift` automáticamente antes de cada push. Opt-in por principio #6 (disciplina cognitiva > productividad cruda). Se rehúsa a sobrescribir un hook `pre-push` ya existente. Fuera de un repositorio git avisa y no instala nada. |
+| `--merge-driver` *(cli-3.44.0+)* | pregunta | Conecta el [merge driver de follow-ups](#straymark-followups-merge-driver-base-ours-theirs-cli-3410) sin preguntar. Sin este flag, una terminal interactiva pregunta y cualquier otra ejecución lo omite. |
+| `--no-merge-driver` *(cli-3.44.0+)* | off | Nunca pregunta por el merge driver. Para instalaciones con scripts. |
 
 **Qué hace:**
 
 1. Descarga el último release del framework (`fw-*`) desde GitHub
 2. Crea la estructura de directorios `.straymark/`
 3. Crea `STRAYMARK.md` con las reglas de gobernanza
-4. Configura archivos de directivas de agentes IA (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `QWEN.md`, `.cursorrules`, etc.)
-5. Copia workflows de CI/CD
+4. Configura los archivos de directivas de los agentes de IA (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `QWEN.md`, `.cursorrules`, etc.)
+5. Copia los skills de los agentes y el workflow de CI (`.github/workflows/docs-validation.yml`)
 6. *(`--hooks`)* instala el hook pre-PR
 
 **Ejemplo:**
 
 ```bash
 $ straymark init .
-✔ Downloaded StrayMark fw-4.15.0
-✔ Created .straymark/ directory structure
-✔ Created STRAYMARK.md
-✔ Configured AI agent directives
-StrayMark initialized successfully!
-Next: git add .straymark/ STRAYMARK.md && git commit -m "chore: adopt StrayMark"
+Initializing StrayMark in /home/user/my-project
+→ Fetching latest release...
+  Found version: fw-4.45.1
+→ Downloading...
+→ Extracting files...
+→ Configuring AI agent directives...
+✓ Configured AGENTS.md
+✓ Configured CLAUDE.md
+...
+
+✓ StrayMark initialized successfully!
+
+  Next steps:
+    1. Review .straymark/config.yml for language settings
+    2. Check STRAYMARK.md for governance rules
+    3. Run straymark validate to validate your setup
+    4. Commit: git add .straymark/ STRAYMARK.md && git commit -m "chore: adopt StrayMark"
 ```
+
+Ese último comando no incluye los archivos de los agentes. Añade también `AGENTS.md`, `CLAUDE.md` y las carpetas de skills si tu equipo los comparte.
 
 ---
 
-### `straymark update`
+### `straymark update [--method <auto|github|cargo>]`
 
-Actualiza **ambos** framework y CLI a sus últimas versiones. Equivale a ejecutar `update-framework` seguido de `update-cli`.
+Actualiza **ambos**, framework y CLI, a sus últimas versiones. Equivale a ejecutar `update-framework` seguido de `update-cli`.
 
 Si `.straymark/` no existe en el directorio actual, la actualización del framework se omite con una advertencia.
 
-**Ejemplo:**
+`--method` se aplica a la parte del CLI, igual que en `update-cli`.
 
-```bash
-$ straymark update
-Updating framework...
-✔ Framework updated to fw-4.15.0
-Updating CLI...
-✔ CLI updated to cli-3.5.2
-```
+**Código de salida:** `0` aunque falle una de las dos actualizaciones; el fallo se imprime como advertencia. En un script, ejecuta `update-framework` y `update-cli` por separado y comprueba cada uno.
 
 ---
 
@@ -118,13 +128,26 @@ Updating CLI...
 
 Actualiza solo los archivos del framework. Busca el último release `fw-*` en GitHub.
 
-**Manejo de conflictos:** Si has modificado archivos del framework (ej. docs de gobernanza o plantillas), la actualización preserva tus cambios y reporta conflictos para resolución manual.
+**Archivos que editaste.** Por cada archivo del framework en `.straymark/` o `STRAYMARK.md` que hayas cambiado desde la instalación, el comando pregunta qué hacer:
+
+| Opción | Resultado |
+|---|---|
+| Keep my version *(default)* | Tu archivo se queda. El reporte final lo lista |
+| Use new version | El archivo del release reemplaza al tuyo |
+| Backup mine + use new | El tuyo se guarda como `*.md.bak` y se instala el archivo del release |
+
+La pregunta necesita una terminal interactiva. En CI, el comando se detiene con un error en el primer archivo editado.
+
+**Por lo que no pregunta:** los skills de los agentes y `.github/workflows/docs-validation.yml` se reemplazan sin preguntar. Guarda tus propios skills con un nombre que no empiece por `straymark-`.
 
 **Ejemplo:**
 
 ```bash
 $ straymark update-framework
-✔ Framework updated to fw-4.15.0
+→ Current version: fw-4.45.1
+→ Checking for updates...
+  Latest version: fw-4.45.1
+✓ Framework is already at the latest version (fw-4.45.1)
 ```
 
 ---
@@ -133,21 +156,10 @@ $ straymark update-framework
 
 Auto-actualiza el binario `straymark`. Detecta automáticamente el método de instalación y usa el mecanismo de actualización apropiado:
 
-- **Binario precompilado** (instalado via `install.sh` / `install.ps1`): Descarga el último binario de GitHub Releases
-- **Cargo** (instalado via `cargo install`): Ejecuta `cargo install --force straymark-cli`
+- **Binario precompilado** (instalado vía `install.sh` / `install.ps1`): Descarga el último binario de GitHub Releases
+- **Cargo** (instalado vía `cargo install`): Pide confirmación y ejecuta `cargo install --force straymark-cli`
 
 Usa `--method` para forzar el método: `--method=github` o `--method=cargo`.
-
-**Ejemplo:**
-
-```bash
-$ straymark update-cli
-✔ CLI updated to cli-3.5.2
-
-$ straymark update-cli --method=cargo
-Compiling from source, this may take a few minutes...
-✔ CLI updated to cli-3.5.2
-```
 
 ---
 
@@ -159,20 +171,33 @@ Elimina StrayMark del proyecto actual.
 
 | Flag | Descripción |
 |------|-------------|
-| `--full` | Elimina todo, incluyendo documentos creados por el usuario en `.straymark/`. Pide confirmación. |
+| `--full` | Elimina también los documentos de `.straymark/`. Pide confirmación dos veces, así que necesita una terminal interactiva. |
 
-**Comportamiento por defecto** (sin `--full`): elimina la estructura del framework pero preserva los documentos que creaste dentro de `.straymark/`.
+**Sin `--full`** *(comportamiento desde cli-3.51.0)*, elimina solo los archivos que instala StrayMark: los del framework, los skills, `docs-validation.yml` y el bloque entre los marcadores de StrayMark en los archivos de los agentes. Conserva todo lo demás y lo lista: tus documentos, Charters, auditorías, follow-ups y cualquier skill propio.
+
+- **Los archivos del framework que editaste también se eliminan.** Haz commit o cópialos antes si quieres conservar los cambios.
+- **Las reglas fuera de los marcadores se quedan** en `CLAUDE.md`, `AGENTS.md` y los demás archivos de agentes. Bórralas a mano ([issue #461](https://github.com/StrangeDaysTech/straymark/issues/461)).
+
+> **Antes de cli-3.51.0**, `remove` borraba algunas carpetas enteras. Con ellas se iban tus propios skills, las excepciones de gobernanza y las guías que hubieras añadido a `03-implementation/` ([issue #454](https://github.com/StrangeDaysTech/straymark/issues/454)). Actualiza el CLI antes de ejecutarlo.
 
 **Ejemplo:**
 
 ```bash
 $ straymark remove
-✔ StrayMark framework removed. User documents preserved in .straymark/.
+Removing StrayMark...
+→ Cleaning AI agent directives...
+✓ Cleaned AGENTS.md
+...
+→ Removing framework files...
 
-$ straymark remove --full
-⚠ This will delete all StrayMark files including your documents.
-Continue? [y/N]: y
-✔ StrayMark completely removed.
+✓ StrayMark removed successfully.
+
+  Note: kept files that StrayMark did not install:
+    - .straymark/07-ai-audit/ (1)
+    - .straymark/audits/ (1)
+    - .straymark/charters/ (2)
+
+  Use straymark remove --full to delete the documents in .straymark/ as well.
 ```
 
 ---
@@ -183,7 +208,7 @@ Muestra el estado de la instalación y estadísticas de documentación.
 
 **Argumentos:**
 
-| Argumento | Por defecto | Descripción |
+| Argumento | Default | Descripción |
 |-----------|-------------|-------------|
 | `path` | `.` (directorio actual) | Directorio del proyecto destino |
 
@@ -194,33 +219,47 @@ Muestra el estado de la instalación y estadísticas de documentación.
 - Versión del CLI
 - Idioma configurado
 - Integridad de la estructura de directorios
-- Estadísticas de documentos (conteo por tipo)
+- Estadísticas de documentos: conteo de cada uno de los 12 tipos core. Los 4 tipos de China no se cuentan
+- Charters y follow-ups: un resumen breve, o cómo empezar si no hay ninguno
 
 **Ejemplo:**
 
-```bash
-$ straymark status
-StrayMark Status
-───────────────
-Path:              /home/user/my-project
-Framework version: fw-4.15.0
-CLI version:       cli-3.5.2
-Language:          en
-Structure:         ✔ Complete
-
-Documents:
-  AILOG:  12
-  AIDEC:   4
-  ADR:     7
-  REQ:     3
-  TES:     2
-  TDE:     1
-  INC:     0
-  ETH:     1
-  Total:  30
 ```
+$ straymark status
 
----
+  StrayMark Status
+
+  Project
+  ┌───────────┬───────────────────────┐
+  │ Path      │ /home/user/my-project │
+  │ Framework │ fw-4.45.1             │
+  │ CLI       │ cli-3.50.0            │
+  │ Language  │ en                    │
+  └───────────┴───────────────────────┘
+
+  Structure
+  ✓ All 17 items present
+
+  Directory / File             │ Status
+  ─────────────────────────────┼───────
+  00-governance/               │ ✓ OK
+  ...
+
+  Documentation
+
+  Type                             │ Count
+  ─────────────────────────────────┼──────
+  ADR   Architecture Decisions     │     7
+  AILOG AI Action Logs             │    12
+  ...
+  TOTAL                            │    30
+
+  Charters
+  · No Charters yet — run `straymark charter new` to declare one (see STRAYMARK.md §15).
+
+  Follow-ups
+  · No follow-ups registry yet — adopt the pattern at ~20+ AILOGs (see STRAYMARK.md §16).
+```
 
 #### `straymark status --where [path] [--out <dir>]` *(cli-3.25.0+, EXPERIMENTAL)*
 
@@ -265,7 +304,7 @@ $ straymark status --where
 
 ### `straymark repair [path]`
 
-Repara una instalación de StrayMark rota restaurando directorios y archivos del framework faltantes.
+Repara una instalación de StrayMark rota restaurando los directorios y archivos del framework que falten.
 
 **Argumentos:**
 
@@ -275,22 +314,26 @@ Repara una instalación de StrayMark rota restaurando directorios y archivos del
 
 **Qué hace:**
 
-1. Verifica directorios faltantes y los restaura con `.gitkeep`
-2. Descarga el release del framework **una sola vez** si se necesitan archivos (templates, governance, config)
-3. Re-inyecta directivas si falta `STRAYMARK.md`
-4. Recalcula checksums después de la reparación
-5. Nunca modifica ni elimina documentos generados por el usuario
+1. Crea los directorios que falten
+2. Si faltan archivos del framework, descarga el **último** release del framework y los restaura. Desde cli-3.51.0 también detecta un único archivo faltante; antes, un archivo solo se restauraba si faltaba toda su carpeta
+3. Restaura cada archivo de agente que falte (`CLAUDE.md`, `AGENTS.md`…). Desde cli-3.51.0 también reescribe el bloque de StrayMark cuando sus marcadores están dañados, y conserva el resto del archivo
+4. Actualiza los checksums guardados solo para los archivos restaurados, así que `update-framework` sigue preguntando por los archivos que editaste *(cli-3.51.0+)*
+
+No toca tus documentos ni los archivos del framework que existen. Para deshacer tus ediciones en un archivo del framework, bórralo y ejecuta `repair`.
+
+Si tu proyecto usa una versión anterior del framework, los archivos restaurados son más nuevos que el resto. Ejecuta `update-framework` para llevar todo a la misma versión.
 
 **Ejemplo:**
 
 ```bash
 $ straymark repair
-Repairing StrayMark in /home/user/mi-proyecto
+Repairing StrayMark in /home/user/my-project
   → Found 1 issue(s) to repair
-→ Restoring 1 missing directory...
-✓ Restored .straymark/templates/
 → Downloading framework to restore missing files...
-✓ Restored 16 file(s) from framework
+  Using version: fw-4.45.1
+✓ Restored .straymark/templates/TEMPLATE-ADR.md
+→ Restored 1 file(s) from framework
+→ Updating checksums...
 
 ✓ StrayMark repaired successfully!
 ```
@@ -314,11 +357,27 @@ Para `--agent claude` y `--agent agy` el comando termina con un error explicativ
 | `--dry-run` | off | Imprime qué se instalaría sin escribir nada. |
 | `--symlink` | off | Enlaza simbólicamente cada skill en lugar de copiarlo (solo Unix; útil para devs del framework iterando sobre los skills). |
 
-Re-ejecutar el comando reemplaza cualquier directorio `straymark-*` existente en el destino; skills que no comienzan con `straymark-` (por ejemplo el bundle `.system/` de Codex) no se tocan.
+**Ejemplo:**
+
+```bash
+$ straymark install-skills --agent codex --dry-run
+  StrayMark Install Skills
+  agent: codex
+  from:  /work/project/.codex/skills
+  to:    /home/me/.codex/skills
+  mode:  dry-run
+
+  → would replace straymark-adr (copy)
+  → would install straymark-architecture (copy)
+  ...
+
+  → 15 skill(s) would be installed (12 replacing existing). Re-run without --dry-run to apply.
+```
+
+Volver a ejecutar el comando reemplaza cada skill del mismo nombre en el destino. Copia **todas** las carpetas que encuentra en el origen, así que un skill propio en `<path>/.codex/skills/` también se instala. Los demás skills del destino (por ejemplo el bundle `.system/` de Codex) no se tocan.
 
 ---
-
-### `straymark validate [path] [--fix] [--staged] [--commit-msg <FILE>] [--agent <codex>] [--include-charters] [--check-pending-reviews [--max-pending-days N]]`
+### `straymark validate [path] [--fix] [--staged] [--commit-msg <FILE>] [--agent <codex|qoder|qwen>] [--include-charters] [--check-pending-reviews [--max-pending-days N]]`
 
 Valida documentos StrayMark verificando cumplimiento y corrección.
 
@@ -327,34 +386,129 @@ Valida documentos StrayMark verificando cumplimiento y corrección.
 | Argumento/Flag | Default | Descripción |
 |----------------|---------|-------------|
 | `path` | `.` (directorio actual) | Directorio del proyecto |
-| `--fix` | — | Corregir automáticamente problemas simples |
-| `--staged` | — | Validar solo archivos staged en Git (ideal para hooks pre-commit) |
+| `--fix` | — | Corrige automáticamente problemas simples (p. ej., falta `review_required: true` en documentos de riesgo alto). Se ignora con `--staged` |
+| `--staged` | — | Valida solo los archivos staged (añadidos con git add). Ideal para hooks pre-commit. `--fix`, `--include-charters` y `--check-pending-reviews` no tienen efecto con él |
 | `--commit-msg <FILE>` *(cli-3.46.0+)* | — | Valida referencias con forma de id en un archivo de mensaje de commit en lugar de documentos: cada token `AILOG-*` / `FU-*` / `CHARTER-*` (etc.) debe resolver a un documento, charter o follow-up en `.straymark/`; si no, exit 1 (`COMMIT-REF-001`). Diseñado para hooks `commit-msg` del mismo modo que `--staged` lo está para pre-commit — `straymark validate --commit-msg "$1"`. Bloqueante desde el primer día: las formas de id pertenecen al framework, así que un token no resoluble es una referencia fantasma, no una diferencia de estilo (#419). |
 | `--agent` *(cli-3.16.0+)* | — | Cambia a modo agente y revisa una instalación a nivel de usuario de skills en lugar de documentos del proyecto. Uno de `codex`, `qoder`, `qwen` *(estos dos últimos desde cli-3.42.0)* — verifica `~/.codex/skills/straymark-*`, `~/.qoder/skills/straymark-*` o `~/.qwen/skills/straymark-*` para presencia, frontmatter YAML parseable y `name`/`description` requeridos. Para `codex` además señala claves Claude-only como `allowed-tools` (cuya presencia indica que alguien copió skills desde `.claude/` por error); Qoder y Qwen Code parsean el frontmatter completo de Claude, así que ahí `allowed-tools` es lo esperado. |
-| `--include-charters` | — | Validar también los Charters en `.straymark/charters/` contra el JSON Schema y la integridad referencial (los IDs en `originating_ailogs` resuelven; el path en `originating_spec` existe). Incluye **`CHARTER-FILES-EXIST`** *(cli-3.17.0+)*: avisa cuando una fila de `## Archivos a modificar` nombra una ruta que no existe en disco y no está marcada como "Nuevo" — atrapa Charters redactados contra código asumido, no leído (hallazgo #210). También incluye **`CHARTER-FILES-ROW`** *(cli-3.50.0+)*: avisa, con el número de línea, cuando una celda de la tabla nombra varios paths, porque solo se comprueba el primero (#443). Ambas son solo-aviso y distintas de `charter drift` (que compara lo declarado contra los archivos modificados en git). Opt-in, default `false` para no afectar a proyectos que no usan el patrón. Por ahora solo se honra fuera de `--staged`; la validación de Charters en modo staged llega en cli-3.10.0. |
-| `--check-pending-reviews` *(cli-3.7.0+)* | off | Lista documentos con `review_required: true` y sin `review_outcome` cuya antigüedad supere `--max-pending-days`. **Solo warn** — nunca falla el exit code de validate; útil para dashboards de CI sobre el backlog de aprobaciones. |
-| `--max-pending-days` *(cli-3.7.0+)* | `14` | Umbral en días para `--check-pending-reviews`. |
+| `--include-charters` | — | Valida también los Charters en `.straymark/charters/` contra el JSON Schema de Charter y la integridad referencial (los IDs de los AILOGs de origen resuelven, los paths de los specs de origen existen). Incluye **`CHARTER-FILES-EXIST`** *(cli-3.17.0+)*: avisa cuando una fila de `## Files to modify` (`## Archivos a modificar`) nombra un path que no existe en disco y no está marcado como "New" — atrapa Charters redactados contra código asumido, no leído (hallazgo #210). También incluye **`CHARTER-FILES-ROW`** *(cli-3.50.0+)*: avisa, con el número de línea, cuando una celda de la tabla nombra varios paths, porque solo se comprueba el primero (#443). Ambas son solo-aviso y distintas de `charter drift` (que compara lo declarado contra los archivos modificados en git). Es opt-in para no afectar a los proyectos que aún no usan el patrón Charter. |
+| `--check-pending-reviews` *(cli-3.7.0+)* | off | Lista los documentos con `review_required: true` y sin `review_outcome` cuya antigüedad supere `--max-pending-days`. **Solo aviso** — nunca hace fallar el código de salida de validate; útil para dashboards de CI sobre el backlog de aprobaciones. |
+| `--max-pending-days` *(cli-3.7.0+)* | `14` | Umbral en días para `--check-pending-reviews` |
 
-**Reglas de validación:**
+**Qué verifica:**
 
-- `NAMING-001`: Convención de nombres de archivo
-- `META-001/002/003`: Campos obligatorios, id vs nombre de archivo, valores válidos
-- `CROSS-001/002/003`: Riesgo alto requiere revisión, EU AI Act, tipos SEC/MCARD/DPIA
-- `TYPE-001/002`: INC necesita severidad, ETH necesita base legal GDPR
-- `REF-001`: Documentos referenciados existen. **Error desde cli-3.46.0** (#419): una referencia `related:` no resoluble falla la validación — es una cita fantasma, no un problema de estilo.
-- Citas de id no resueltas en los cuerpos de documentos (`REF-003`, *cli-3.46.0+, #419*): los cuerpos de los documentos fechados — y de los Charters, bajo `--include-charters` — se escanean en busca de tokens con forma de id (`AILOG-YYYY-MM-DD-NNN`, `FU-NNN`, `CHARTER-NN`, …) que no resuelven a ningún documento, charter o follow-up. **Warn-first**: el contenido legacy y las citas fantasma intencionales (fixtures de prueba, ejemplos) disparan la regla, así que aconseja hasta que los adoptantes midan una línea base. Los tokens FU en cuerpos de AILOG están exentos — `FOLLOWUP-UNTRACKED-ID` es dueño de esa clase.
-- `SEC-001`: No contiene información sensible
-- `OBS-001`: Tag observabilidad requiere sección de alcance
-- Vocabulario de clasificación declarada de trabajo *(fw-4.38.0+)*: el frontmatter de Charter (`work_verb` / `design_provenance`) y las entradas del backlog de follow-ups (`**Work verb**:` / `**Design provenance**:`) se verifican contra el vocabulario controlado — `design | implement | audit | operate` y `new | upstream`. **Solo advisory** (Baton #332): campos ausentes no emiten nada — no declarado es un estado honesto, nunca un error — y valores fuera del vocabulario emiten un warning que nunca bloquea.
-- Ids de follow-up sin registrar *(cli-3.41.0+, #392)*: un AILOG cuyo cuerpo menciona un id `FU-NNN` / `FU-NNN-NNN` fuera de su propia sección `## Follow-ups` — donde el extractor no puede verlo — y ese id **no aparece en ninguna parte del registro**, emite un warning `FOLLOWUP-UNTRACKED-ID`. La pregunta es «¿pudo el extractor haberlo visto alguna vez?», así que tres formas no emiten nada *(cli-3.41.1+)*: ids que el registro conoce como entradas; ids que el registro menciona de cualquier otra forma — un alias de id de autor dentro del título de una entrada (`### FU-335 — FU-058-022 — …`), una referencia en `Notes`, una entrada cerrada y podada por triage; e ids que el propio documento declara en su `## Follow-ups`, esté donde esté la mención en prosa. **Solo warning**; se omite por completo si el proyecto no tiene registro.
+- Convención de nombres (`TYPE-YYYY-MM-DD-NNN-description.md`)
+- Campos de metadatos obligatorios (id, title, status, created, agent, confidence, review_required, risk_level)
+- Coherencia entre campos (p. ej., un riesgo alto debe llevar review_required)
+- Campos específicos del tipo (p. ej., un INC necesita `severity`)
+- Detección de información sensible (API keys, contraseñas)
+- Existencia de los documentos relacionados (`REF-001`). **Error desde cli-3.46.0** (#419): una referencia `related:` que no resuelve hace fallar la validación — es una cita fantasma, no un problema de estilo.
+- Citas de id sin resolver en el cuerpo de los documentos (`REF-003`, *cli-3.46.0+, #419*): los cuerpos de los documentos fechados — y de los Charters, bajo `--include-charters` — se escanean en busca de tokens con forma de id (`AILOG-YYYY-MM-DD-NNN`, `FU-NNN`, `CHARTER-NN`, …) que no resuelven a ningún documento, charter o follow-up. **Warn-first**: el contenido legacy y las citas fantasma intencionales (fixtures de prueba, ejemplos) disparan la regla, así que solo aconseja hasta que los adoptantes midan una línea base. Los tokens FU en cuerpos de AILOG están exentos — `FOLLOWUP-UNTRACKED-ID` es dueño de esa clase.
+- Ids de follow-up sin registrar *(cli-3.41.0+, #392)*: un AILOG cuyo cuerpo menciona un id `FU-NNN` / `FU-NNN-NNN` fuera de su propia sección `## Follow-ups` — donde el extractor no puede verlo — y ese id **no aparece en ninguna parte del registro**, emite un aviso `FOLLOWUP-UNTRACKED-ID`. La pregunta es «¿pudo el extractor haberlo visto alguna vez?», así que tres formas no emiten nada *(cli-3.41.1+)*: ids que el registro conoce como entradas; ids que el registro menciona de cualquier otra forma — un alias de id de autor dentro del título de una entrada (`### FU-335 — FU-058-022 — …`), una referencia en `Notes`, una entrada cerrada y podada por triage; e ids que el propio documento declara en su `## Follow-ups`, esté donde esté la mención en prosa. **Solo aviso**; se omite por completo si el proyecto no tiene registro.
+- Clasificación declarada del trabajo *(fw-4.38.0+, Baton #332)*: `work_verb` y `design_provenance` en los Charters (con `--include-charters`), y `Work verb` y `Design provenance` en los follow-ups, se comparan con el vocabulario: `design | implement | audit | operate` y `new | upstream`. **Solo aviso**: un valor fuera de él nunca bloquea, y un campo ausente no reporta nada.
 
-Cuando `regional_scope` incluye `china`, se activan doce reglas adicionales (`CROSS-004` a `CROSS-011`, `TYPE-003` a `TYPE-006`) que cubren escalado de revisión TC260, vínculo PIPIA desde documentos con datos sensibles, cross-references de CACFILE / AILABEL, coherencia severidad-deadline CSL, y retención de 3 años de PIPIA. Sin `china` en scope, estas reglas se omiten — sin falsos positivos.
+Cuando `regional_scope` incluye `china`, se activan doce reglas adicionales (`CROSS-004` a `CROSS-011`, `TYPE-003` a `TYPE-006`) que cubren el escalado de revisión TC260, el vínculo a una PIPIA desde documentos con `pipl_sensitive_data: true`, las referencias cruzadas de CACFILE / AILABEL, la coherencia entre severidad y plazo de la CSL, y la retención de 3 años de la PIPIA. Sin `china` en el scope, estas reglas se omiten.
 
-**Código de salida:** 0 si no hay errores (warnings OK), 1 si hay errores.
+**Reglas por id.** Los errores hacen que el comando salga con 1; los avisos no.
+
+| Regla | Nivel | Qué reporta |
+|---|---|---|
+| `PARSE-001` | error | No se puede leer el frontmatter |
+| `NAMING-001` | error | El nombre del archivo no es `TYPE-YYYY-MM-DD-NNN-description.md` |
+| `NAMING-002`, `NAMING-003` | aviso | Falta la descripción, o tiene caracteres que no son minúsculas, dígitos o guiones. Desde cli-3.51.0 se aceptan letras de cualquier escritura |
+| `META-001` | error | Falta un campo obligatorio |
+| `META-002` | error | `id` no coincide con el inicio del nombre del archivo |
+| `META-003` | error | `status`, `risk_level` o `confidence` tiene un valor inválido |
+| `META-004` | aviso | `created` no coincide con la fecha del nombre del archivo |
+| `CROSS-001`, `CROSS-002`, `CROSS-003` | error | Falta `review_required: true` en un riesgo high o critical, en `eu_ai_act_risk: high`, o en un SEC, MCARD o DPIA |
+| `TYPE-001` | error | Un INC no tiene `severity` |
+| `TYPE-002` | aviso | Un ETH sobre privacidad de datos no tiene `gdpr_legal_basis` |
+| `REF-001` | error | Un id de `related` no existe |
+| `REF-002`, `REF-003` | aviso | El documento no tiene enlaces, o su cuerpo cita un id que no existe |
+| `SEC-001` | error o aviso | Un posible secreto. Es aviso cuando parece documentación |
+| `OBS-001` | aviso | Tiene el tag `observabilidad`, pero el texto no menciona instrumentación |
+| `GUARD-001` | aviso | Un AILOG con `trigger:` no dice qué impide que el problema vuelva |
+| `FOLLOWUP-DUPLICATE-ID` | error | Dos entradas del registro comparten un id |
+| `FOLLOWUP-UNTRACKED-ID`, `FOLLOWUP-WORK-VERB`, `FOLLOWUP-DESIGN-PROVENANCE` | aviso | Un id que el registro no conoce, o un valor fuera del vocabulario |
+| `host-marker-health` | aviso | Los marcadores de StrayMark en `CLAUDE.md`, `AGENTS.md` u otro archivo de agente están dañados. `repair` los arregla *(cli-3.51.0+)* |
+| `REVIEW-PENDING` | aviso | Solo con `--check-pending-reviews` |
+| `CHARTER-*`, `TELEMETRY-*` | error o aviso | Solo con `--include-charters` |
+
+**Ejemplo:**
+
+```bash
+$ straymark validate
+  StrayMark Validate
+  /home/user/my-project
+
+  ✓ All 15 document(s) passed validation
+
+$ straymark validate --fix
+  StrayMark Validate
+  /home/user/my-project
+
+  ✓ Fixed: AILOG-2026-12-29-001-implement-jwt-authentication.md
+
+  → 1 file(s) fixed automatically
+
+  ✓ All 15 document(s) passed validation
+```
 
 ---
 
-### `straymark new [path] [-t <tipo>] [--title <titulo>]`
+### `straymark approve <doc-id> --outcome <outcome> --reviewer <id> [--at YYYY-MM-DD] [--notes "..."] [--force] [--quiet] [--path <dir>]`
+
+*Disponible desde **cli-3.7.0** + **fw-4.6.0**. `--quiet` y el aviso de alto riesgo se añadieron en cli-3.8.0.*
+
+Registra una aprobación humana formal sobre un documento con `review_required: true`. Escribe los tres campos de aprobación en el frontmatter (`reviewed_by`, `reviewed_at`, `review_outcome`) **y** añade al cuerpo la sección canónica `## Approval`, todo en una edición atómica. Implementa la señal de cierre canonizada en `DOCUMENTATION-POLICY.md §3.5`.
+
+| Argumento/Flag | Default | Descripción |
+|---|---|---|
+| `<doc-id>` | — | ID del documento. Acepta solo el prefijo (`AIDEC-2026-05-02-001`) o el ID completo con slug (`AIDEC-2026-05-02-001-foo`). |
+| `--outcome` | — | Uno de `approved`, `revisions_requested`, `rejected`. Si falta, lo pregunta en una TTY. |
+| `--reviewer` | — | Identidad del revisor: email, handle de GitHub o DID. Si falta, la pregunta en una TTY. |
+| `--at` | hoy | Fecha de aprobación (`YYYY-MM-DD`) |
+| `--notes` | — | Notas opcionales del revisor (se añaden en la sección del cuerpo) |
+| `--force` | off | Registra un resultado nuevo en un documento que ya tiene uno. Sin él, el comando no cambia nada, lo dice y sale con 0. |
+| `--quiet` | off | Imprime solo avisos y errores. Para ejecuciones masivas. |
+| `--path` | `.` | Directorio del proyecto |
+
+**Comportamiento:**
+
+- Avisa (no falla) si el documento no tiene `review_required: true` — el sign-off retroactivo es un caso de uso real.
+- **`approved` también pone `status: accepted`** *(cli-3.40.0+)*. Los otros dos resultados dejan `status` como estaba.
+- **Mutación del frontmatter** (gana el último): con `--force`, reemplaza los `reviewed_by/_at/outcome` existentes; si no, los inserta tras `review_required:`. Implementa la convención multi-revisor de §3.5: el frontmatter guarda la *última* aprobación.
+- **Mutación del cuerpo** (cronológica): añade un nuevo bloque `## Approval` antes de cualquier firma de plantilla al final. Volver a ejecutar `approve --force` preserva los bloques anteriores, así el cuerpo muestra el historial completo de revisiones.
+- `review_required: true` **no** se cambia a `false` tras la aprobación — permanece como registro histórico de por qué hizo falta la revisión.
+
+**Ejemplos:**
+
+```bash
+# Con flags (CI / scripts)
+$ straymark approve AIDEC-2026-05-02-001 \
+    --outcome approved \
+    --reviewer pepe@example.com \
+    --notes "Revisado contra ADR-007. LGTM."
+
+  ✔ AIDEC-2026-05-02-001 marked as approved.
+    Reviewer: pepe@example.com
+    Date:     2026-05-02
+    File:     .straymark/07-ai-audit/decisions/AIDEC-2026-05-02-001-foo.md
+
+# Ciclo iterativo: revisions_requested → re-aprobación
+$ straymark approve AIDEC-... --outcome revisions_requested --reviewer reviewer@x.io
+# (el autor itera)
+$ straymark approve AIDEC-... --outcome approved --reviewer reviewer@x.io --force
+# El frontmatter muestra la última (approved); el cuerpo muestra AMBOS bloques en orden cronológico.
+
+# Visibilidad del backlog
+$ straymark validate --check-pending-reviews --max-pending-days 14
+```
+
+> Ver `.straymark/00-governance/DOCUMENTATION-POLICY.md` §3.5 "Recording Approval" para la definición canónica del flujo (semántica de cierre, formato del cuerpo, convención multi-revisor).
+
+---
+
+### `straymark new [path] [-t <tipo>] [--title <título>]`
 
 Crea un nuevo documento StrayMark a partir de una plantilla.
 
@@ -384,98 +538,48 @@ $ straymark new --doc-type adr --title "Elegir PostgreSQL como base de datos"
 **Ejemplo de salida:**
 
 ```
-$ straymark new -t ailog --title "Refactorizar módulo de pagos"
+$ straymark new -t ailog --title "Implementar autenticación JWT"
 
-  ✔ Created: .straymark/07-ai-audit/agent-logs/AILOG-2026-04-01-001-refactorizar-modulo-de-pagos.md
+  ✔ Created: .straymark/07-ai-audit/agent-logs/AILOG-2026-04-01-001-implementar-autenticación-jwt.md
 
   Next steps:
     1. Edit the document to fill in details
-    2. Commit: git add .straymark/07-ai-audit/agent-logs/AILOG-2026-04-01-001-refactorizar-modulo-de-pagos.md
+    2. Commit: git add .straymark/07-ai-audit/agent-logs/AILOG-2026-04-01-001-implementar-autenticación-jwt.md
 ```
 
 ---
-
-### `straymark approve <doc-id> --outcome <outcome> --reviewer <id> [--at YYYY-MM-DD] [--notes "..."] [--path <dir>]`
-
-*Disponible desde **cli-3.7.0** + **fw-4.6.0**. `--quiet` y warning de alto riesgo añadidos en cli-3.8.0.*
-
-Registra una aprobación humana formal sobre un documento con `review_required: true`. Escribe los tres campos de aprobación en el frontmatter (`reviewed_by`, `reviewed_at`, `review_outcome`) **y** añade la sección canónica `## Approval` al cuerpo en una edición atómica. Implementa la señal de cierre canonizada en `DOCUMENTATION-POLICY.md §3.5`.
-
-| Argumento/Flag | Default | Descripción |
-|----------------|---------|-------------|
-| `<doc-id>` | — | ID del documento. Acepta el prefijo (`AIDEC-2026-05-02-001`) o el ID completo con slug (`AIDEC-2026-05-02-001-foo`). |
-| `--outcome` | — | Uno de `approved`, `revisions_requested`, `rejected`. Solicita prompt en TTY si está ausente. |
-| `--reviewer` | — | Identidad del revisor: email, GitHub handle, o DID. Solicita prompt en TTY si está ausente. |
-| `--at` | hoy | Fecha de aprobación (`YYYY-MM-DD`). |
-| `--notes` | — | Notas opcionales del revisor (anexadas en la sección del cuerpo). |
-| `--path` | `.` | Directorio del proyecto. |
-
-**Comportamiento:**
-
-- Advierte (no falla) si el documento no tiene `review_required: true` — el sign-off retroactivo es un caso real.
-- **Mutación de frontmatter** (latest-wins): reemplaza los `reviewed_by/_at/outcome` existentes; si no existen, los inserta tras `review_required:`. Implementa la convención multi-revisor de §3.5: el frontmatter mantiene la *última* aprobación.
-- **Mutación del cuerpo** (cronológica): añade un nuevo bloque `## Approval` antes de cualquier firma de plantilla final. Re-ejecutar `approve` preserva los bloques anteriores, así el cuerpo muestra el historial completo de revisiones.
-- `review_required: true` **no** se cambia a `false` tras la aprobación — permanece como registro histórico de por qué fue necesario revisar.
-
-**Ejemplos:**
-
-```bash
-# Driven por flags (CI / scripts)
-$ straymark approve AIDEC-2026-05-02-001 \
-    --outcome approved \
-    --reviewer pepe@example.com \
-    --notes "Revisado contra ADR-007. LGTM."
-
-  ✔ AIDEC-2026-05-02-001 marked as approved.
-    Reviewer: pepe@example.com
-    Date:     2026-05-02
-    File:     .straymark/07-ai-audit/decisions/AIDEC-2026-05-02-001-foo.md
-
-# Ciclo iterativo: revisions_requested → re-aprobación
-$ straymark approve AIDEC-... --outcome revisions_requested --reviewer reviewer@x.io
-# (autor itera)
-$ straymark approve AIDEC-... --outcome approved --reviewer reviewer@x.io
-# Frontmatter muestra la última (approved); el cuerpo conserva AMBOS bloques cronológicamente.
-
-# Visibilidad del backlog
-$ straymark validate --check-pending-reviews --max-pending-days 14
-```
-
-> Ver `dist/.straymark/00-governance/DOCUMENTATION-POLICY.md` §3.5 "Recording Approval" para la definición canónica del flujo (semántica de cierre, formato del cuerpo, convención multi-revisor).
-
----
-
 ### `straymark charter <subcomando>`
 
-Gestiona **Charters**: unidades acotadas y auditables de trabajo, declaradas ex-ante y validadas ex-post. Un Charter empareja scope declarativo (archivos a tocar, riesgos, comandos de verificación ejecutables) con el ancla de auditoría ex-post (drift detection, auditoría multi-modelo). Los Charters viven en `.straymark/charters/NN-slug.md` (a nivel del project root, **no** bajo `.straymark/`).
+Gestiona **Charters**: unidades acotadas y auditables de trabajo, declaradas ex-ante y validadas ex-post. Un Charter empareja scope declarativo (archivos a tocar, riesgos, verificación ejecutable) con el ancla de auditoría ex-post (detección de drift, auditoría multi-modelo). Los Charters viven en `.straymark/charters/NN-slug.md`.
 
-> **Nota histórica.** En el experimento Sentinel `/plan-audit` que cristalizó este patrón (abril 2026, 6 ciclos), los Charters se llamaban *Plans*. El CLI StrayMark usa **Charter** going-forward para evitar la colisión nominal con el `plan.md` de GitHub SpecKit. Los archivos históricos de Sentinel preservan "Plan" deliberadamente. El alcance conceptual completo y la justificación del rename viven en `Propuesta/que-es-un-charter.md`.
+> **Historia del nombre.** En el experimento Sentinel `/plan-audit` que cristalizó este patrón (abril de 2026, 6 ciclos), los Charters se llamaban *Plans*. El CLI de StrayMark usa **Charter** de ahí en adelante para distinguirlo del `plan.md` de GitHub SpecKit. Los archivos históricos de Sentinel conservan "Plan" deliberadamente. El alcance conceptual completo vive en [`WHAT-IS-A-CHARTER.md`](https://github.com/StrangeDaysTech/straymark/blob/main/docs/i18n/es/contributors/WHAT-IS-A-CHARTER.md).
 
 **Subcomandos:**
 
-- `straymark charter new` — crea un nuevo Charter desde el template del framework
+- `straymark charter new` — crea un nuevo Charter desde la plantilla del framework
 - `straymark charter list` — enumera Charters con filtros opcionales
-- `straymark charter status` — muestra detalle de un Charter, o los 5 más recientes
-- `straymark charter close` *(cli-3.7.0+)* — registra la telemetría post-ejecución y mueve el Charter a `closed`
-- `straymark charter drift` *(cli-3.7.0+)* — chequea drift archivo-vs-commit con supresión AILOG-aware y gate de Batch Ledger *(gate añadido en cli-3.13.2)*
-- `straymark charter batch-complete` *(cli-3.13.0+, fw-4.14.0+)* — marca un batch del Charter como completado en la `## Batch Ledger` del AILOG
-- `straymark charter audit` *(cli-3.8.0+)* — orquesta una revisión externa multi-modelo (orchestration-only, ver más abajo)
-- `straymark charter refresh-suggest` *(cli-3.14.0+, fw-4.16.0+)* — recomendación heurística para refresh SpecKit pre-declare en módulos multi-Charter (ver [CHARTER-CHAIN-EVOLUTION.md](https://github.com/StrangeDaysTech/straymark/blob/main/dist/.straymark/00-governance/i18n/es/CHARTER-CHAIN-EVOLUTION.md) Patrón 1). Umbral por defecto `r_n_plus_one_emergent_count` > 6; override solo vía `--threshold N` (no hay campo equivalente en `config.yml` en v0.2).
-- `straymark charter amend` *(cli-3.14.0+, fw-4.16.0+)* — scaffolding para enmienda post-close Batch N.4 (remediación dirigida por auditoría sobre la misma rama de execute, sin abrir un Charter nuevo — ver [CHARTER-CHAIN-EVOLUTION.md](https://github.com/StrangeDaysTech/straymark/blob/main/dist/.straymark/00-governance/i18n/es/CHARTER-CHAIN-EVOLUTION.md) Patrón 2)
+- `straymark charter status` — muestra el detalle de un Charter, o los 5 más recientes
+- `straymark charter close` — registra la telemetría post-ejecución y mueve el status a `closed` *(Fase 2, fw-4.6.0+)*
+- `straymark charter drift` — detecta drift archivo-vs-commit con supresión AILOG-aware y gate de Batch Ledger *(Fase 2, fw-4.6.0+; gate de Batch Ledger cli-3.13.0+)*
+- `straymark charter batch-complete` — marca un batch del Charter como completado en la `## Batch Ledger` del AILOG *(cli-3.13.0+, fw-4.14.0+)*
+- `straymark charter audit` — orquesta una revisión externa multi-modelo en dos pasos, preparar y fusionar reports *(Fase 3, fw-4.9.0+)*
+- `straymark charter refresh-suggest` — recomendación heurística de un refresh de SpecKit previo a la declaración en un módulo con varios Charters *(cli-3.14.0+, fw-4.16.0+)*
+- `straymark charter amend` — prepara una enmienda post-close Batch N.4 (remediación dirigida por auditoría sobre la misma rama de ejecución) *(cli-3.14.0+, fw-4.16.0+)*
 
-#### `straymark charter new [-t XS|S|M|L] [--from-ailog <id> | --from-spec <path>] [--title <titulo>] [path]`
+#### `straymark charter new [-t XS|S|M|L] [--from-ailog <id> | --from-spec <path>] [--title <título>] [--slug <slug>] [path]`
 
-Crea un Charter desde el template del framework en `.straymark/charters/NN-slug.md`. Si no se pasa `--title`, se solicita interactivamente. Los dos flags de origen son mutuamente excluyentes a nivel de clap.
+Crea un Charter desde la plantilla del framework en `.straymark/charters/NN-slug.md`. Si no se pasa el título, se solicita interactivamente. Los dos flags de origen son mutuamente excluyentes a nivel de clap.
 
 | Argumento/Flag | Default | Descripción |
 |----------------|---------|-------------|
 | `path` | `.` (directorio actual) | Directorio del proyecto |
 | `--type`, `-t` | `M` | Estimación de esfuerzo. Uno de `XS`, `S`, `M`, `L`. |
-| `--title` | — | Título del Charter. Se usa para construir el slug y el nombre de archivo. Solicita prompt si está ausente. |
-| `--from-ailog` | — | ID del AILOG origen (p.ej. `AILOG-2026-04-28-021`). Pre-popula `originating_ailogs` en el frontmatter. **Mutuamente excluyente con `--from-spec`.** |
-| `--from-spec` | — | Path a un spec.md de SpecKit (p.ej. `specs/001-feature/spec.md`). Pre-popula `originating_spec` en el frontmatter. El path se verifica al crear. **Mutuamente excluyente con `--from-ailog`.** |
+| `--title` | — | Título del Charter. Se usa para construir el slug y el nombre de archivo. Si falta, se pregunta. |
+| `--slug` *(cli-3.7.2+)* | del título | Slug para el nombre de archivo y el id, cuando el que se deriva del título pierde significado. |
+| `--from-ailog` | — | ID del AILOG de origen (p. ej. `AILOG-2026-04-28-021`). Pre-llena `originating_ailogs` en el frontmatter. **Mutuamente excluyente con `--from-spec`.** |
+| `--from-spec` | — | Path a un spec.md de SpecKit (p. ej. `specs/001-feature/spec.md`). Pre-llena `originating_spec` en el frontmatter. El path se verifica al crear. **Mutuamente excluyente con `--from-ailog`.** |
 
-Cuando ningún flag de origen se pasa, ambos `originating_ailogs` y `originating_spec` quedan comentados en el frontmatter generado — el Charter se crea "sin origen explícito" y el usuario lo llena antes de mover el status a `in-progress`.
+Cuando no se pasa ningún flag de origen, `originating_ailogs` y `originating_spec` quedan comentados en el frontmatter generado — el Charter se crea "sin origen explícito" y el usuario lo completa antes de mover el status a `in-progress`.
 
 El frontmatter generado también incluye dos campos opcionales de **clasificación declarada de trabajo** *(fw-4.38.0+, Baton #332)*: `work_verb: design | implement | audit | operate` y `design_provenance: new | upstream`. Declararlos cuesta ≈ 0 en autoría y son la señal autoritativa para el routing de modelos consciente de costo; un Charter sin declarar es inclasificable y se rutea conservadoramente al tier frontier. Dos reglas de determinación: definir un contrato fundacional acotado es `implement`, NO `design`; e `implement` + `design_provenance: upstream` (solo instrumenta diseño previo) degrada a trabajo mecánico.
 
@@ -485,11 +589,26 @@ El frontmatter generado también incluye dos campos opcionales de **clasificaci�
 # Standalone (sin origen) — prompt interactivo de título
 $ straymark charter new --type M
 
-# Modo mantenimiento / post-MVP — Charter rooteado en un AILOG existente
-$ straymark charter new -t S --from-ailog AILOG-2026-04-28-021 --title "thresholds por servicio"
+# Modo mantenimiento / post-MVP — Charter que parte de un AILOG existente
+$ straymark charter new -t S --from-ailog AILOG-2026-04-28-021 --title "umbrales por servicio"
 
-# Modo greenfield — Charter implementando un spec de SpecKit
-$ straymark charter new -t L --from-spec specs/001-pagos/spec.md --title "integrar provider de pagos"
+# Modo greenfield — Charter que implementa un spec de SpecKit
+$ straymark charter new -t L --from-spec specs/001-pagos/spec.md --title "integrar proveedor de pagos"
+```
+
+**Ejemplo de salida:**
+
+```
+$ straymark charter new -t M --title "Harden session tokens"
+
+✓ Created: .straymark/charters/01-harden-session-tokens.md
+
+  Next steps:
+    1. Reconnaissance first: READ every file before you list it in `## Files to modify` ...
+    2. Edit the Charter to fill in Context, Scope, Files to modify, Verification, Risks, Tasks.
+    3. Set the trigger field in frontmatter to a concrete observable signal.
+    4. Set originating_ailogs or originating_spec in frontmatter (or leave both absent if standalone).
+    5. When you start executing: change frontmatter status from `declared` to `in-progress`.
 ```
 
 #### `straymark charter list [--status declared|in-progress|closed|all] [--origin ailog|spec|any] [path]`
@@ -504,6 +623,16 @@ Enumera Charters como tabla.
 
 Los archivos que no parsean se reportan como warnings en stderr sin abortar el comando — la tabla muestra lo que puede.
 
+**Ejemplo:**
+
+```bash
+$ straymark charter list
+  NN  STATUS       EFFORT  ORIGIN                 TITLE
+  01  declared     M       AILOG-2026-04-28-021   Per-service anomaly thresholds
+  02  in-progress  XS      —                      Baseline recompute
+  03  closed       L       specs/001/spec.md      Wire payment provider
+```
+
 #### `straymark charter status [CHARTER-ID] [--path <dir>]`
 
 Con un ID: imprime el detalle completo del Charter (frontmatter, ubicación del archivo, lista de secciones del cuerpo). Sin ID: imprime los 5 Charters más recientes por NN descendente.
@@ -513,17 +642,33 @@ Con un ID: imprime el detalle completo del Charter (frontmatter, ubicación del 
 | `CHARTER-ID` | — | Identificador del Charter. Acepta el `charter_id` completo (`CHARTER-01-test`), el prefijo `CHARTER-NN` (`CHARTER-01`), o solo el NN numérico (`01` o `1`). El match numérico es permisivo respecto al zero-padding. |
 | `--path` | `.` | Directorio del proyecto. Es flag (no positional) para evitar colisión con el positional opcional `CHARTER-ID`. |
 
+**Ejemplos:**
+
+```bash
+# Los 5 más recientes
+$ straymark charter status
+
+# Detalle de un Charter concreto (cualquiera de estos resuelve a CHARTER-02-baseline-recompute)
+$ straymark charter status CHARTER-02-baseline-recompute
+$ straymark charter status CHARTER-02
+$ straymark charter status 2
+```
+
 #### `straymark charter close <CHARTER-ID> [--from-template] [--non-interactive] [--path <dir>]`
 
 Registra la telemetría post-ejecución y mueve el status del Charter a `closed`. La telemetría se escribe en `.straymark/charters/CHARTER-NN.telemetry.yaml` (archivo lateral, **no** embebido en el frontmatter del Charter — el frontmatter es declarativo ex-ante; la telemetría es voluminosa ex-post). El shape se valida contra `.straymark/schemas/charter-telemetry.schema.v0.json`.
 
-Dos modos:
+Tres formas de ejecutarlo:
 
 | Modo | Combinación de flags | Cuándo usar |
 |---|---|---|
 | **Interactivo** (default) | (ninguno) | Recorre el schema campo por campo con prompts. Tiempo objetivo: 5–10 min. |
 | **From template** | `--from-template` | Copia el esqueleto YAML junto al Charter para edición manual. Pre-llena `charter_id`, título, `closed_at`. |
 | **From template, scripted** | `--from-template --non-interactive` | Uso CI / batch. Omite todos los prompts; idempotente al re-ejecutar. |
+
+**Con `--from-template` el status pasa a `closed` de inmediato**, antes de que completes el YAML. La plantilla trae valores de ejemplo que no pasan el schema. Edítala y ejecuta el mismo comando otra vez para validarla. También trae una entrada `external_audit:` de ejemplo: bórrala antes de `charter audit --merge-into`, que se niega a tocar una lista que ya tiene entradas.
+
+`charter close` no ejecuta el chequeo de drift. Ejecuta antes `straymark charter drift`.
 
 | Argumento/Flag | Default | Descripción |
 |---|---|---|
@@ -557,13 +702,13 @@ $ straymark charter close CHARTER-01
   Promote FU-078 — wire the retry budget into the sync loop to a TDE? [y/N]
 ```
 
-**Reconciliación de follow-ups** *(cli-3.22.0+, RFC #135 Tier 3)*. Tras un cierre **interactivo**, el comando corre el scan por defecto de `followups drift` (rango git commiteado ∪ working tree) sobre los AILOGs recién escritos, extrae el contenido `§Follow-ups` / `R<N> (new)` **que aún no está en el registry** a `## Bucket: ready`, y luego ofrece **promoción a TDE por entrada** contra los cuatro criterios de §3 (herencia de Charter previo, alcance multi-módulo/Charter, Charter dedicado, priorización humana). Declinar un prompt deja el follow-up extraído (capturado en el registry, solo no promovido); aceptar corre el flujo `followups promote` (crea el TDE con trazabilidad `promoted_from_followup`). Es **no-op** cuando el proyecto no tiene registry de follow-ups o cuando no hay nada sin extraer, y se **salta en las rutas `--from-template`** (sin contexto de prompt interactivo) — corre `straymark followups drift --apply` ahí.
+**Reconciliación de follow-ups** *(cli-3.22.0+, RFC #135 Tier 3)*. Tras un cierre **interactivo**, el comando ejecuta el escaneo por defecto de `followups drift` (rango git commiteado ∪ working tree) sobre los AILOGs recién escritos, extrae a `## Bucket: ready` el contenido `§Follow-ups` / `R<N> (new)` **que aún no está en el registro**, y luego ofrece **promoción a TDE por entrada** contra los cuatro criterios de §3 (herencia de un Charter previo, alcance multi-módulo/multi-Charter, Charter dedicado, priorización humana). Declinar un prompt deja el follow-up extraído (capturado en el registro, solo que no promovido); aceptar ejecuta el flujo `followups promote` (crea el TDE con trazabilidad `promoted_from_followup`). Es un **no-op** cuando el proyecto no tiene registro de follow-ups o cuando no hay nada sin extraer, y se **omite en las rutas `--from-template`** (sin contexto de prompt interactivo) — ahí ejecuta `straymark followups drift --apply`.
 
 #### `straymark charter drift <CHARTER-ID> [--range <REV..REV>] [--no-ailog-suppress] [--no-batch-ledger-check] [--path <dir>]`
 
-Detecta drift archivo-vs-commit al cierre del Charter. **Nativo en Rust desde cli-3.23.0** (#237) — ya no delega en el (ahora deprecado) `.straymark/scripts/check-charter-drift.sh`, así que corre en Windows-nativo (sin WSL, sin Git Bash). La propiedad de cero falsos positivos (PLAN-05 retrospectivo + PLAN-06 prospectivo en Sentinel) se preserva mediante la suite de tests de equivalencia con el script. El valor agregado del CLI sobre el script crudo es la **AILOG-awareness**: los paths reportados como "declarados pero no modificados" se silencian cuando aparecen en la sección `## Risk` / `## Riesgos` / `## 风险` de algún AILOG referenciado por `originating_ailogs` del Charter. Usa `--no-ailog-suppress` para deshabilitarlo.
+Detecta drift archivo-vs-commit al cierre del Charter. **Nativo en Rust desde cli-3.23.0** (#237) — ya no delega en el (ahora deprecado) `.straymark/scripts/check-charter-drift.sh`, así que corre en Windows nativo (sin WSL, sin Git Bash). La propiedad de cero falsos positivos (PLAN-05 retrospectivo + PLAN-06 prospectivo en Sentinel) se preserva mediante la suite de tests de equivalencia con el script. El valor agregado del CLI sobre el script crudo es la **AILOG-awareness**: los paths reportados como "declarados pero no modificados" se silencian cuando aparecen en la sección `## Risk` / `## Riesgos` / `## 风险` de cualquier AILOG que el Charter liste en `originating_ailogs` o `execution_ailogs` *(el segundo desde cli-3.51.0)*. Usa `--no-ailog-suppress` para deshabilitarlo.
 
-**Gate de Batch Ledger** *(cli-3.13.0+)*. Cuando el Charter está en estado `in-progress` o `closed`, el comando también revisa cada AILOG originante por entradas `## Batch Ledger` que sigan en `(pending)` y falla con un diagnóstico claro listando los batches faltantes. Los AILOGs sin ledger no contribuyen — la sección es opt-in. Usa `--no-batch-ledger-check` para bypass (pensado para adopters que consolidan la ledger post-close).
+**Gate de Batch Ledger** *(cli-3.13.0+)*. Cuando el Charter está en estado `in-progress` o `closed`, el comando también revisa cada uno de esos AILOGs en busca de entradas de `## Batch Ledger` que sigan en `(pending)` y falla con un diagnóstico claro que lista los batches faltantes. Los AILOGs sin ledger no aportan nada — la sección es opt-in. Usa `--no-batch-ledger-check` para saltarlo (pensado para adoptantes que consolidan la ledger después del close).
 
 | Argumento/Flag | Default | Descripción |
 |---|---|---|
@@ -573,7 +718,13 @@ Detecta drift archivo-vs-commit al cierre del Charter. **Nativo en Rust desde cl
 | `--no-batch-ledger-check` *(cli-3.13.0+)* | false | Deshabilita el gate de Batch Ledger. Usar cuando el AILOG del Charter optó por no usar el patrón al momento del close. |
 | `--path` | `.` | Directorio del proyecto. |
 
-**Códigos de salida:** `0` si no hay drift (o solo AILOG-suprimido) y ningún batch pendiente; `1` si hay drift no contabilizado o algún `### Batch N` sigue `(pending)`; `2` para errores de uso (Charter no encontrado, bash ausente, etc.).
+**Códigos de salida:**
+
+- `0`: sin drift, o solo drift explicado en un AILOG, y sin batches pendientes.
+- `1`: un archivo declarado no se modificó, un `### Batch N` sigue en `(pending)`, o el comando falló (por ejemplo, el Charter no existe).
+- `2`: argumentos incorrectos.
+
+Los archivos modificados pero no declarados se listan y no cambian el código de salida.
 
 **Ejemplo:**
 
@@ -593,8 +744,6 @@ AILOG-suppressed: 1 path(s)
 
 OK all declared-omitted paths are documented in AILOGs — drift accepted.
 ```
-
-> **Nota de plataforma.** El chequeo de drift delega en `bash`. En Linux/macOS/WSL/Git Bash funciona out-of-the-box. En Windows nativo sin WSL, instalar Git Bash; un fallback puro Rust está en el roadmap pero no en fw-4.6.x.
 
 #### Qué cuenta como declaración *(cli-3.50.0+)*
 
@@ -638,9 +787,9 @@ Si corres un Charter cuyo scope explícito es churn de gobernanza (p.ej. un Char
 
 *Disponible desde **cli-3.13.0** + **fw-4.14.0**.*
 
-Marca un batch del Charter como completado en la `## Batch Ledger` del AILOG originante. El comando sustituye el placeholder `(pending)` bajo `### Batch <N>` con notas del batch capturadas interactivamente (por defecto) o vía `--note` (one-shot / scripted). El gate de drift al cierre (`straymark charter drift`) rechaza cualquier `### Batch N` que quede como `(pending)`, haciendo la actualización por-batch load-bearing en vez de un recordatorio de disciplina.
+Marca un batch del Charter como completado en la `## Batch Ledger` del AILOG del Charter. El comando sustituye el placeholder `(pending)` bajo `### Batch <N>` por las notas del batch, capturadas interactivamente (por defecto) o vía `--note` (one-shot / scripted). El gate de drift al cierre (`straymark charter drift`) rechaza cualquier `### Batch N` que quede como `(pending)`: así la actualización por batch es una obligación real y no un simple recordatorio de disciplina.
 
-**Cuándo usarlo.** Solo para Charters multi-batch que abarquen 3+ lotes o >1 día de ejecución. AILOGs de un solo batch documentan todo en `## Acciones Realizadas` y saltan la ledger por completo. El template Charter en §Tasks recuerda al autor mantener la ledger cuando aplica.
+**Cuándo usarlo.** Solo para Charters multi-batch que abarquen 3+ batches o más de 1 día de ejecución. Los AILOGs de un solo batch documentan todo en `## Actions Performed` (`## Acciones Realizadas`) y omiten la ledger por completo. La sección §Tasks de la plantilla de Charter recuerda al autor mantener la ledger cuando aplica.
 
 | Argumento/Flag | Default | Descripción |
 |---|---|---|
@@ -650,62 +799,67 @@ Marca un batch del Charter como completado en la `## Batch Ledger` del AILOG ori
 | `--non-interactive` | false | Deshabilita prompts. Requiere `--note` (la ausencia de `--note` aborta en lugar de colgarse). |
 | `--path` | `.` | Directorio del proyecto. |
 
-El comando lee `originating_ailogs[0]` del frontmatter del Charter para localizar el AILOG destino. Rechaza con error claro cuando:
+El comando busca en los AILOGs listados en `execution_ailogs` y `originating_ailogs`, y escribe en aquel donde ese batch está pendiente *(cli-3.51.0+; antes usaba siempre el primero)*. Rechaza con un error claro cuando:
 
-- el Charter no tiene entrada `originating_ailogs` (no puede resolver archivo destino);
+- el Charter no lista ningún AILOG en ninguno de los dos campos;
 - el archivo AILOG no existe en `.straymark/07-ai-audit/agent-logs/`;
-- el AILOG no tiene sección `## Batch Ledger` (añadir la sección primero, o saltar el comando si el Charter es de un solo batch);
-- no existe heading `### Batch <N>` bajo `## Batch Ledger`;
-- el batch destino ya está completado (rehúsa sobrescribir — editar el AILOG manualmente para correcciones).
+- ningún AILOG tiene una sección `## Batch Ledger` con un heading `### Batch <N>` (añádelo primero, u omite el comando si el Charter es de un solo batch);
+- el batch destino ya está completado (rehúsa sobrescribir — edita el AILOG a mano para corregirlo).
 
-**Flujo interactivo.** Tres prompts: archivos tocados (one-liner), tests añadidos o estado (one-liner), y nota de diseño multilínea (terminar con `.` solo en una línea o Ctrl-D). Los campos vacíos se omiten en la salida. El cuerpo resultante se escribe bajo el heading `### Batch <N>`; el placeholder `(pending)` se reemplaza.
+**Flujo interactivo.** Tres prompts: archivos tocados (una línea), tests añadidos o su estado (una línea) y una nota de diseño multilínea (termina con `.` solo en una línea o con Ctrl-D). Los campos vacíos se omiten en la salida. El cuerpo resultante se escribe bajo el heading `### Batch <N>`; el placeholder `(pending)` se reemplaza.
 
 **Ejemplos:**
 
 ```bash
-# Interactivo — humanos pegando notas
+# Interactivo — una persona pega las notas del batch
 $ straymark charter batch-complete CHARTER-17 5
 ✔ AILOG: .straymark/07-ai-audit/agent-logs/AILOG-2026-05-13-048-charter-17.md
-✔ ### Batch 5 — Migración 022 + handlers
+✔ ### Batch 5 — Migration 022 + handlers
+Files touched: migrations/022_dedup.sql, services/handler_x.go
+Tests added or status: handler_x_test.go +12 -0, passing
+note (multiline; finish with `.` on a line):
+> Used existing processed_events table; saw R8 (CHECK constraint missing ARCHIVED).
+> .
 
 OK `### Batch 5` written.
 Reminder: `git add .straymark/07-ai-audit/agent-logs/AILOG-2026-05-13-048-charter-17.md` before pushing.
 
 # One-shot — agentes / scripts
 $ straymark charter batch-complete CHARTER-17 5 \
-    --note "Migración 022 + handlers. Archivos: migrations/022.sql, services/handler_x.go. Tests pasando. R8 surgió (CHECK constraint sin ARCHIVED), fix atómico."
+    --note "Migration 022 + handlers. Files: migrations/022_dedup.sql, services/handler_x.go. Tests passing. R8 surfaced (CHECK constraint missing ARCHIVED), fixed atomically."
 OK `### Batch 5` written.
 ```
 
-**Integración con workflow.** Según la guía del template Charter en §Tasks, correr `batch-complete` *inmediatamente después* de que aterriza el commit del batch pero *antes* de pushear. La actualización del AILOG y el trabajo que documenta viajan en el mismo push. El gate de drift al cierre (`straymark charter drift CHARTER-NN`) rechaza cualquier batch pendiente e imprime la lista — convirtiendo "olvidé actualizar la ledger" en una falla dura en lugar de erosión silenciosa del audit trail.
+**Integración con el workflow.** Según la guía de `Charter §Tasks` en la plantilla, ejecuta `batch-complete` *inmediatamente después* de que aterrice el commit del batch pero *antes* de hacer push. Así la actualización del AILOG y el trabajo que documenta viajan en el mismo push. El gate de drift al cierre (`straymark charter drift CHARTER-NN`) rechaza cualquier batch pendiente e imprime la lista — "olvidé actualizar la ledger" pasa a ser un fallo duro en lugar de una erosión silenciosa del audit trail.
 
-#### `straymark charter audit <CHARTER-ID> [--range <REV..REV>] [--prepare | --merge-reports] [--merge-into <PATH>] [--path <dir>]` {#straymark-charter-audit}
+#### `straymark charter audit <CHARTER-ID> [--range <REV..REV>] [--prepare | --merge-reports] [--merge-into <PATH>] [--round <LABEL>] [--include-audit-artifacts] [--path <dir>]` {#straymark-charter-audit}
 
-*Disponible desde **cli-3.8.0** + **fw-4.7.0**. Flujo unificado v1 shippeado en **cli-3.10.0** + **fw-4.9.0** — reemplaza los 3 pasos v0 (PREPARE/CALIBRATE/FINALIZE) por 2 (PREPARE/MERGE-REPORTS), unifica la plantilla del auditor, y mueve los paths canónicos a `.straymark/audits/`.*
+*Disponible desde **cli-3.8.0** + **fw-4.7.0**. El flujo unificado v1 llegó en **cli-3.10.0** + **fw-4.9.0** — reemplaza los tres pasos de v0 (PREPARE/CALIBRATE/FINALIZE) por dos (PREPARE/MERGE-REPORTS), unifica la plantilla del auditor y mueve los paths canónicos a `.straymark/audits/`.*
 
-Orquesta una revisión externa multi-modelo de la ejecución de un Charter. **Orchestration-only** — el CLI prepara la plantilla unificada del audit, valida los reports de auditores contra el schema, y emite/mergea el bloque YAML `external_audit`. **NO invoca APIs de LLM.** El operador corre N CLIs auditoras (agy, claude-cli, copilot-cli, codex-cli — la que tenga) configuradas con acceso read-only al filesystem; cada una invoca el skill `/straymark-audit-execute` para leer el prompt, auditar con tool use citando `path:line`, y escribir el report.
+Orquesta una revisión externa multi-modelo de la ejecución de un Charter. **Orchestration-only** — el CLI prepara el prompt unificado de auditoría, valida los reports de los auditores contra el schema y emite/fusiona el bloque YAML `external_audit`. **NO invoca APIs de LLM.** El operador ejecuta N CLIs auditoras (agy, claude-cli, copilot-cli, codex-cli — las que tenga) configuradas con acceso de solo lectura al filesystem; cada una invoca el skill `/straymark-audit-execute` para leer el prompt, auditar con tool use citando `path:line`, y escribir el report.
 
-Dos pasos, cada uno invocable independientemente:
+Dos pasos, cada uno invocable por separado:
 
 | Paso | Flag | Qué pasa |
 |---|---|---|
-| 1. PREPARE | `--prepare` (default) | Resuelve la plantilla unificada del audit contra el Charter + git diff + AILOGs origen. La escribe en `.straymark/audits/<CHARTER-ID>/audit-prompt.md`. |
-| 2. MERGE-REPORTS | `--merge-reports` | Lee todos los archivos `report-*.md` en `.straymark/audits/<CHARTER-ID>/` (uno por auditor que terminó). Valida cada uno contra `audit-output.schema.v0.json`. Emite el array YAML `external_audit` — combina con `--merge-into <PATH>` para anexarlo directamente a la telemetría del Charter. |
+| 1. PREPARE | `--prepare` (default) | Resuelve el prompt unificado de auditoría contra el Charter + git diff + sus AILOGs (`originating_ailogs`, y `execution_ailogs` desde cli-3.51.0). Lo escribe en `.straymark/audits/<CHARTER-ID>/audit-prompt.md`. |
+| 2. MERGE-REPORTS | `--merge-reports` | Lee todos los archivos `report-*.md` en `.straymark/audits/<CHARTER-ID>/` (uno por auditor que terminó). Valida cada uno contra `audit-output.schema.v0.json`. Emite el array `external_audit` en formato YAML — combínalo con `--merge-into <PATH>` para anexarlo directamente al YAML de telemetría del Charter. |
 
 | Argumento/Flag | Default | Descripción |
 |---|---|---|
-| `<CHARTER-ID>` | — | Mismas reglas de resolución que `charter status`. |
-| `--range` | `origin/main..HEAD` (con fallback a `origin/master..HEAD`, luego `HEAD~1..HEAD` con warning) | Rango git que los auditores revisan. El default captura el set completo de commits de la feature branch; el override explícito vía `--range <REV..REV>` no prueba upstream. **Pitfall multi-batch:** para una auditoría phase-scoped de un Charter cuyas fases anteriores ya se mergearon a la rama base, el default `origin/main..HEAD` *excluye* los commits mergeados y sub-cubre la fase silenciosamente — pasa un `--range <primer-commit-del-charter>..HEAD` explícito para abarcarla. `--prepare` imprime un aviso cuando detecta batches completados sin rango explícito. |
-| `--prepare` | off (acción default cuando ningún otro flag se pasa) | Corre el paso 1. Mutuamente excluyente con `--merge-reports`. |
-| `--merge-reports` | off | Corre el paso 2. Mutuamente excluyente con `--prepare`. |
-| `--merge-into <PATH>` | — | Con `--merge-reports`: anexa el array `external_audit:` directamente a la telemetría YAML en `<PATH>` en lugar de imprimir a stdout. El CLI rechaza re-audit (la telemetría ya tiene la clave) con error claro. |
-| `--include-audit-artifacts` | off | Embebe `.straymark/audits/**` en el diff que se manda a los auditores. Apagado por default desde **cli-3.38.0** — ver §Aislamiento de auditores abajo. Pásalo solo cuando auditar el propio rastro de auditoría sea el punto. |
-| `--path` | `.` | Directorio del proyecto. |
+| `<CHARTER-ID>` | — | Mismas reglas de resolución que `charter status` |
+| `--range` | `origin/main..HEAD` (con fallback a `origin/master..HEAD`, luego `HEAD~1..HEAD` con aviso) | Rango git que revisan los auditores. El default captura la implementación completa de la feature branch; un `--range <REV..REV>` explícito lo reemplaza sin probar upstream. **Trampa multi-batch:** en una auditoría por fases de un Charter cuyas fases anteriores ya se fusionaron a la rama base, el default `origin/main..HEAD` *excluye* los commits fusionados y deja la fase cubierta a medias sin avisar — pasa un `--range <primer-commit-del-charter>..HEAD` explícito para abarcarla. `--prepare` imprime un aviso cuando detecta batches completados y ningún rango explícito. |
+| `--prepare` | off (acción por defecto cuando no hay otro flag) | Ejecuta el paso 1. Mutuamente excluyente con `--merge-reports`. |
+| `--merge-reports` | off | Ejecuta el paso 2. Mutuamente excluyente con `--prepare`. |
+| `--merge-into <PATH>` | — | Con `--merge-reports`: anexa el array `external_audit:` directamente al YAML de telemetría en `<PATH>` en lugar de imprimirlo en stdout. Si el array ya tiene entradas, el CLI se niega salvo que pases un `--round` nuevo. |
+| `--round <LABEL>` | — | Mantiene una ronda de auditoría aparte en `.straymark/audits/<CHARTER-ID>/<LABEL>/`, para un Charter auditado más de una vez. La fusión añade esta ronda a la telemetría. |
+| `--include-audit-artifacts` | off | Incrusta `.straymark/audits/**` en el diff que se envía a los auditores. Apagado por defecto desde **cli-3.38.0** — ver §Aislamiento de auditores más abajo. Pásalo solo cuando lo que quieras auditar sea el propio rastro de auditoría. |
+| `--path` | `.` | Directorio del proyecto |
 
-**Flags v0 deprecated (ocultos en `--help`):**
+**Flags v0 deprecados (ocultos en `--help`):**
 
-- `--calibrate` — emite warning y sale con error. El paso v0 calibrate se reemplaza por la skill `/straymark-audit-review` que reconcilia N reports inline con acceso al filesystem (sin prompt paste-based separado).
-- `--finalize` — alias deprecated de `--merge-reports` con comportamiento backwards-compat. Emite warning y rutea por la nueva ruta.
+- `--calibrate` — emite un aviso y sale con error. El paso calibrate de v0 se reemplaza por el skill `/straymark-audit-review`, que reconcilia N reports inline con acceso al filesystem (sin un prompt aparte para copiar y pegar).
+- `--finalize` — alias deprecado de `--merge-reports` con comportamiento retrocompatible. Emite un aviso y sigue la ruta nueva.
 
 ##### Aislamiento de auditores — los artefactos de auditoría se excluyen del diff *(cli-3.38.0+)*
 
@@ -723,62 +877,171 @@ Desde **cli-3.38.0** el diff embebido excluye `.straymark/audits/**` por default
 
 > **Por qué prevención y no detección.** La skill `/straymark-audit-review` tiene un guard de contaminación que marca reportes con señales de haber leído a sus pares. Ese guard se queda — pero solo puede *marcar* un reporte contaminado, nunca descontaminarlo, y un reporte marcado es una auditoría desperdiciada. Una regla en el prompt o un README que diga "no leas esto" tampoco es aislamiento: un modelo puede racionalizar los reportes previos como contexto útil. El lugar más barato para hacer valer la independencia es el momento en que se construye el prompt. (Reportado por el adoptante Sentinel en un ciclo de 4 rondas donde 1,092 de 1,581 líneas del diff embebido eran prosa de auditoría de la ronda anterior — issue #372.)
 
-##### Recomendación de heterogeneidad (no enforced en v0)
+##### Recomendación de heterogeneidad (no obligatoria)
 
-El par de auditores debería ser de **familias de modelo distintas**: uno Anthropic + uno Google + uno OpenAI, en cualquier combinación, nunca dos de la misma familia. La heterogeneidad inter-familia es lo que hace que la convergencia en findings sea de alta señal — auditores de la misma familia comparten blind spots.
+El par de auditores debería ser de **familias de modelo distintas**: uno Anthropic + uno Google + uno OpenAI, en cualquier combinación, nunca dos de la misma familia. La heterogeneidad entre familias es lo que hace que la convergencia en hallazgos sea de alta señal — los auditores de una misma familia comparten puntos ciegos.
 
-v1 soporta **N≥2 auditores** (ya no fijo a 2). El operador puede optar por 3 o 4 auditores para Charters de alto riesgo, incluyendo modelos especializados. La skill `/straymark-audit-review` itera sobre todos los archivos `report-*.md` en el audit dir.
+v1 soporta **N≥2 auditores** (ya no fijo en 2). El operador puede optar por 3 o 4 auditores para Charters de alto riesgo, incluyendo modelos especializados (enfocados en seguridad, afinados para code review, etc.). El skill `/straymark-audit-review` itera sobre todos los archivos `report-*.md` del directorio de auditoría.
 
-El rol calibrador se mueve de una plantilla paste-based (v0) al agente principal in-conversation vía la skill `/straymark-audit-review` — su tarea es definicional (reconciliar veredictos ya producidos), por lo que la heterogeneidad respecto al implementador NO es requerida.
+El rol de calibrador pasa de una plantilla de copiar y pegar (v0) al agente principal en la conversación vía el skill `/straymark-audit-review` — su tarea es definicional (reconciliar veredictos ya producidos), así que NO se requiere heterogeneidad respecto al implementador.
 
 ##### Layout canónico producido (v1)
 
 ```
 .straymark/audits/CHARTER-NN/
-├── audit-prompt.md                          # resuelto por --prepare (single unified prompt)
+├── audit-prompt.md                          # resuelto por --prepare (un único prompt unificado)
 ├── report-claude-sonnet-4-6.md              # escrito por /straymark-audit-execute en claude-cli
 ├── report-gemini-2-5-pro.md                 # escrito por /straymark-audit-execute en agy
 ├── report-gpt-5-3-codex.md                  # 3er auditor opcional
-├── review.md                                # escrito por /straymark-audit-review (análisis consolidado de 6 secciones)
+├── review.md                                # escrito por /straymark-audit-review (análisis consolidado de 7 secciones)
 └── external-audit-pending.yaml              # escrito por /straymark-audit-review cuando la telemetría aún no existe (Branch B)
 ```
 
-El directorio está namespaceado bajo `.straymark/` para evitar colisiones con carpetas `audit/` que el adoptante haya definido. El shape `<UNIT-TYPE>-<UNIT-ID>` deja espacio para futuras categorías de unidad de auditoría más allá de Charter (ej. `MODULE-payments/`, `RELEASE-v2.0/`) sin reestructurar.
+El directorio vive bajo `.straymark/` para evitar colisiones con carpetas `audit/` que el adoptante haya definido. La forma `<UNIT-TYPE>-<UNIT-ID>` deja espacio para futuras categorías de unidad de auditoría más allá de Charter (p. ej. `MODULE-payments/`, `RELEASE-v2.0/`) sin reestructurar.
 
-Los adopters pueden `git add` el directorio entero `.straymark/audits/` para un audit trail completamente versionado, o `.gitignore` si prefieren un ciclo efímero.
+Los adoptantes pueden hacer `git add` del directorio `.straymark/audits/` completo para tener un audit trail totalmente versionado, o ponerlo en `.gitignore` si prefieren un ciclo efímero.
 
-**Ejemplo (v1, con los wrappers de skills — recomendado para flujos IDE-driven):**
+**Ejemplo (v1, con los wrappers de skills — recomendado para flujos desde el IDE):**
 
 ```bash
-# En el IDE principal (Claude Code, Antigravity CLI, Cursor, ...):
+# En el IDE principal (Claude Code, Antigravity, Cursor, ...):
 > /straymark-audit-prompt CHARTER-05
-  → corre `straymark charter audit CHARTER-05 --prepare`
+  → ejecuta `straymark charter audit CHARTER-05 --prepare`
   → escribe .straymark/audits/CHARTER-05/audit-prompt.md
-  → instruye al operador abrir CLIs auditoras
+  → indica al operador que abra las CLIs auditoras
 
-# En claude-cli (con acceso read al repo):
+# En claude-cli (con acceso de lectura al repo):
 > /straymark-audit-execute CHARTER-05
+  → lee .straymark/audits/CHARTER-05/audit-prompt.md
+  → audita con tool use, citando path:line
   → escribe .straymark/audits/CHARTER-05/report-claude-sonnet-4-6.md
-  → recuerda al operador esperar a TODAS las auditorías antes de review
+  → recuerda al operador esperar a TODAS las auditorías antes del review
 
 # En agy:
 > /straymark-audit-execute CHARTER-05
   → escribe .straymark/audits/CHARTER-05/report-gemini-2-5-pro.md
 
-# De vuelta en el IDE principal, después de que TODAS las auditorías terminen:
+# De vuelta en el IDE principal, cuando TODAS las auditorías terminen:
 > /straymark-audit-review CHARTER-05
-  → lee N reports, verifica cada finding contra el código
-  → escribe .straymark/audits/CHARTER-05/review.md (consolidado de 6 secciones)
-  → corre `straymark charter audit CHARTER-05 --merge-reports --merge-into <telemetría>`
-  → external_audit YAML mergeado en la telemetría del Charter
+  → lee N reports, verifica cada hallazgo contra el código
+  → escribe .straymark/audits/CHARTER-05/review.md (consolidado de 7 secciones)
+  → ejecuta `straymark charter audit CHARTER-05 --merge-reports --merge-into <telemetría>`
+  → YAML external_audit fusionado en la telemetría del Charter
 ```
 
-> **¿Por qué orchestration-only?** Implementar 3 HTTP clients (OpenAI / Google / Anthropic) son 1-2 semanas + mantenimiento perpetuo. v1 audit-skills extiende el orchestration-only a un segundo modo (CLI auditor-side con tool use enforcement) donde el operador corre sus propias CLIs auditoras y los prompts de StrayMark enforzan la disciplina (`citar path:línea de archivos efectivamente abiertos`). StrayMark no maneja API keys, no invoca APIs, no mantiene HTTP clients.
+**Ejemplo (CLI directo, sin skills — para CI / batch / uso sin IDE):**
 
-> **Alternativa con skill *(fw-4.9.0+, expandida en fw-4.9.0)*.** Tres skills envuelven el CLI para flujos IDE-driven: `/straymark-audit-prompt CHARTER-ID` (llama a `--prepare`), `/straymark-audit-execute CHARTER-ID` (corre en CLIs auditoras para leer el prompt y escribir un report), y `/straymark-audit-review CHARTER-ID` (consolida N reports en `review.md` y mergea YAML). Con estas skills el operador nunca copia/pega prompts ni reports — el intercambio sucede vía paths canónicos del filesystem bajo `.straymark/audits/`. Ver la sección [Skills](#skills) más abajo. El CLI sigue siendo la fuente única de verdad — las skills solo añaden UX-inline.
+```bash
+$ straymark charter audit CHARTER-05 --prepare
+  PREPARE audit prompt (CHARTER-05)
+  ✔ Wrote .straymark/audits/CHARTER-05/audit-prompt.md
+
+  Next:
+    1. Open one or more auditor CLIs ... and invoke /straymark-audit-execute CHARTER-05.
+    2. Each auditor reads the prompt above and writes report-<model-slug>.md.
+    3. When ALL audits complete, run: /straymark-audit-review CHARTER-05
+
+# (el operador ejecuta los auditores en las CLIs que elija; los reports llegan a los paths canónicos)
+
+$ straymark charter audit CHARTER-05 --merge-reports \
+    --merge-into .straymark/charters/CHARTER-05.telemetry.yaml
+  MERGE-REPORTS audit cycle (CHARTER-05)
+  ✔ Validated .straymark/audits/CHARTER-05/report-claude-sonnet-4-6.md (5 findings)
+  ✔ Validated .straymark/audits/CHARTER-05/report-gemini-2-5-pro.md (4 findings)
+  ✔ Validated .straymark/audits/CHARTER-05/report-gpt-5-3-codex.md (3 findings)
+
+  Audit cycle merge complete.
+
+  ✔ Merged external_audit array into .straymark/charters/CHARTER-05.telemetry.yaml
+
+  Run `git diff` on the telemetry file to review the merge before commit.
+```
+
+> **¿Por qué orchestration-only?** Implementar 3 clientes HTTP (OpenAI / Google / Anthropic) son 1-2 semanas + mantenimiento perpetuo cuando cambian las APIs. Los audit-skills de v1 extienden la postura orchestration-only a un segundo modo (CLI del lado del auditor con tool use obligatorio) donde el operador ejecuta sus propias CLIs auditoras y los prompts de StrayMark imponen la disciplina (`cite path:line of files actually opened`). StrayMark sigue sin gestionar API keys, sin invocar APIs y sin mantener clientes HTTP.
+
+> **Alternativa con skills *(fw-4.9.0+)*.** Tres skills envuelven el CLI para flujos desde el IDE: `/straymark-audit-prompt CHARTER-ID` (llama a `--prepare`), `/straymark-audit-execute CHARTER-ID` (corre en las CLIs auditoras para leer el prompt y escribir un report) y `/straymark-audit-review CHARTER-ID` (consolida N reports en `review.md` y fusiona el YAML). Con estos skills el operador nunca copia y pega prompts ni reports — el intercambio de archivos ocurre vía los paths canónicos bajo `.straymark/audits/`. Ver la sección [Skills](#skills) más abajo. El CLI sigue siendo la única fuente de verdad — los skills solo añaden UX inline.
+
+> **Fusión que reconoce el placeholder *(fw-4.16.0+, Issue #156).*** Desde `fw-4.16.0`, un `straymark charter close` interactivo escribe un placeholder `external_audit: []` bajo `charter_telemetry:`. `--merge-into` ahora REEMPLAZA ese placeholder en su sitio; solo un array `external_audit:` no vacío sigue activando la protección contra re-auditoría (anti-duplicados). El ciclo de auditoría post-close (`/straymark-audit-review`) no requiere editar YAML a mano.
+
+#### `straymark charter refresh-suggest <módulo> [--threshold N] [--path <dir>]`
+
+*Disponible desde **cli-3.14.0** + **fw-4.16.0**. Hace operativo el Patrón 1 de `.straymark/00-governance/CHARTER-CHAIN-EVOLUTION.md` (Issue [#156](https://github.com/StrangeDaysTech/straymark/issues/156)).*
+
+Heurística de solo lectura que recomienda un PR de refresh de SpecKit previo a la declaración del siguiente Charter de un módulo con varios Charters. Lee los archivos `.telemetry.yaml` de los Charters cerrados cuyo `charter_id` contiene el nombre del módulo (subcadena, sin distinguir mayúsculas), toma los 3 más recientes por `closed_at`, calcula la media móvil de `agent_quality.r_n_plus_one_emergent_count` y la compara con un umbral (6 por defecto).
+
+| Argumento/Flag | Default | Descripción |
+|---|---|---|
+| `<módulo>` | — | Nombre del módulo a buscar (p. ej. `commshub` coincide con `CHARTER-18-commshub-us5-...`). Obligatorio. |
+| `--threshold N` | `6` | Reemplaza el umbral de la media móvil que dispara la recomendación. **El flag es la única vía para cambiarlo en v0.2** — aún no hay un campo en `config.yml` para este umbral (la heurística viene de Sentinel; el ajuste se hace en cada invocación hasta que un segundo adoptante valide un default para todo el proyecto). |
+| `--path <dir>` | `.` | Directorio del proyecto |
+
+**El código de salida es 0** sea cual sea la recomendación: es informativo, nunca un gate de CI. Solo es 1 cuando el comando no puede ejecutarse, por ejemplo porque StrayMark no está instalado. La salida es una tabla de los Charters encontrados (con los 3 de la ventana móvil resaltados) y una recomendación: refresh-now, refresh-not-needed o insufficient-data.
+
+**Ejemplo:**
+
+```bash
+$ straymark charter refresh-suggest commshub
+
+  Closed Charters matched (window: top 3 by closed_at)
+
+    charter_id                              closed_at      R<N+1>  telemetry
+    ----------                              ----------     ------  ---------
+  ● CHARTER-18-commshub-us5-cloud-tasks…    2026-05-15          9  18-commshub-us5-….telemetry.yaml
+  ● CHARTER-17-commshub-us4-templating      2026-05-10          8  17-commshub-us4-….telemetry.yaml
+  ● CHARTER-16-commshub-us3-routing         2026-05-04          7  16-commshub-us3-….telemetry.yaml
+    CHARTER-13-commshub-us1-foundation      2026-04-18          5  13-commshub-us1-….telemetry.yaml
+
+  Heuristic
+    Chain length (closed Charters in window): 3
+    Threshold for rolling mean:               > 6
+    Rolling mean of agent_quality.r_n_plus_one_emergent_count: 8.00
+
+  ▶ Recommend a pre-declare SpecKit refresh for `commshub` before the next Charter.
+    See .straymark/00-governance/CHARTER-CHAIN-EVOLUTION.md Pattern 1 for mechanics.
+    Telemetry slot: `charter_telemetry.pre_declare_refresh` in the next Charter.
+```
+
+#### `straymark charter amend <CHARTER-ID> --trigger <kind> --ailog-title <título> [--findings-closed N] [--merge-into <PATH>] [--path <dir>]`
+
+*Disponible desde **cli-3.14.0** + **fw-4.16.0**. Hace operativo el Patrón 2 de `.straymark/00-governance/CHARTER-CHAIN-EVOLUTION.md` (Issue [#156](https://github.com/StrangeDaysTech/straymark/issues/156)).*
+
+Prepara una enmienda post-close Batch N.4 para un Charter ya cerrado cuando los hallazgos de una auditoría externa, un incidente de producción o una implementación diferida justifican una corrección de código acotada en la misma rama de ejecución (sin Charter nuevo, sin rama desde `main`).
+
+El comando **NO** toca git. Prepara tres artefactos para que el operador haga commit cuando quiera:
+
+1. **Un AILOG nuevo (stub)** en `.straymark/07-ai-audit/agent-logs/AILOG-YYYY-MM-DD-NNN-<slug>.md` con `risk_level: high`, `review_required: true` y un campo `amends:` que enlaza al AILOG previo más reciente que menciona el Charter.
+2. **Una subsección `## Historical correction (YYYY-MM-DD)`** añadida a ese AILOG previo, que apunta al id nuevo y registra el disparador.
+3. **Un bloque YAML `post_close_amendment:` ya generado**, impreso en stdout para pegarlo a mano o fusionado directamente en el YAML de telemetría del Charter con `--merge-into`.
+
+| Argumento/Flag | Default | Descripción |
+|---|---|---|
+| `<CHARTER-ID>` | — | Mismas reglas de resolución que `charter status`. El Charter DEBE estar en `status: closed`. |
+| `--trigger <kind>` | — | Obligatorio. Uno de `external_audit`, `production_incident`, `deferred_implementation`. |
+| `--ailog-title <título>` | — | Obligatorio. Define el slug del nombre de archivo del AILOG nuevo y su encabezado en el cuerpo. |
+| `--findings-closed N` | `0` | Número de hallazgos de auditoría que cierra la enmienda. Llena el campo `post_close_amendment.findings_closed`. |
+| `--merge-into <PATH>` | — | Opcional. Escribe el bloque `post_close_amendment:` directamente en el YAML de telemetría en `<PATH>` en lugar de imprimirlo. Se niega a sobrescribir un bloque que ya tiene datos. |
+| `--path <dir>` | `.` | Directorio del proyecto |
+
+**Límite de uso:** el patrón de enmienda aplica solo cuando (a) la corrección cabe en **un único PR cohesivo** (~< 25 archivos, sin reabrir la arquitectura), (b) el disparador sin remediar deja sin cumplir, de forma material, el criterio de cierre del Charter, y (c) los hallazgos son Critical o High (para `external_audit`). Las correcciones mayores justifican un Charter nuevo — el CLI no impone estos límites, pero el Patrón 2 de `.straymark/00-governance/CHARTER-CHAIN-EVOLUTION.md` los hace explícitos.
+
+**Ejemplo:**
+
+```bash
+$ straymark charter amend CHARTER-18 \
+    --trigger external_audit \
+    --findings-closed 5 \
+    --ailog-title "post-close DI wiring + retry header" \
+    --merge-into .straymark/charters/18-commshub-us5.telemetry.yaml
+
+  ✔ Appended `## Historical correction (2026-05-15)` to .straymark/07-ai-audit/agent-logs/AILOG-2026-05-14-049-original.md
+  ✔ Created new AILOG at .straymark/07-ai-audit/agent-logs/AILOG-2026-05-15-050-post-close-di-wiring-retry-header.md
+  ✔ Merged `post_close_amendment:` block into .straymark/charters/18-commshub-us5.telemetry.yaml
+
+  Next: review the new AILOG, edit it with concrete details, then commit
+  on the original execute branch (do NOT branch off main).
+```
 
 ---
-
 ### `straymark followups <subcommand>` *(cli-3.19.0+)*
 
 Gestiona el **registro del backlog de follow-ups** (`.straymark/follow-ups-backlog.md`) — el artefacto de primera clase que agrega las entradas `§Follow-ups` y `R<N> (new, not in Charter)` a través de los AILOGs. Schema: `.straymark/schemas/follow-ups-backlog.schema.v1.json` (v1 experimental). Convención: `FOLLOW-UPS-BACKLOG-PATTERN.md` y `STRAYMARK.md §16`; directivas de agente distribuidas en `AGENT-RULES.md §13`.
@@ -791,8 +1054,12 @@ El parsing es **tolerante**: los registros v0 (pre-fw-4.21.0) se leen sin errore
 - `straymark followups recount` — recalcula los contadores propiedad del CLI tras una sesión de triage manual *(cli-3.20.0+)*
 - `straymark followups promote` — eleva una entrada a un documento TDE *(cli-3.19.0+)*
 - `straymark followups verify` — re-verifica la premisa de una hipótesis fechada en tiempo de ejecución *(cli-3.37.0+)*
-- `straymark followups merge-driver` — merge driver de git que resuelve conflictos del registro estructuralmente (#391) *(cli-3.41.0+)*
+- `straymark followups note` — añade una anotación fechada a los `Notes` de una entrada *(cli-3.39.0+)*
+- `straymark followups set-status` — cambia el status de una entrada y recalcula los contadores en un solo paso *(cli-3.39.0+)*
+- `straymark followups new` — crea una entrada declarada **ex-ante**, en el momento de declarar el Charter *(cli-3.39.0+)*
 - `straymark followups declare` — declara la clasificación de trabajo de una entrada (`Work verb` / `Design provenance`, Baton #332) *(cli-3.49.0+)*
+- `straymark followups merge-driver` — merge driver de git que resuelve los conflictos del registro de forma estructural (#391) *(cli-3.41.0+)*
+- `straymark followups install-merge-driver` — conecta ese driver en este clon *(cli-3.44.0+)*
 
 #### `straymark followups list [--bucket <name>] [--status <s>] [--severity <s>] [--label <tag>] [path]`
 
@@ -804,6 +1071,8 @@ Tabla de entradas: id FU, status, severidad, bucket, destino, descripción. Las 
 | `--status <s>` | — | Filtra por status: `open`, `in-progress`, `suspected-closed`, `closed`, `superseded`, `promoted` |
 | `--severity <s>` | — | Filtra por severidad: `normal`, `blocking` |
 | `--label <tag>` | — | Filtra por etiqueta (match exacto case-insensitive sobre una sola etiqueta) |
+
+Un bucket o status que no existe da una tabla vacía, no un error. Revisa la ortografía si esperabas resultados.
 
 ```bash
 $ straymark followups list --severity blocking
@@ -817,16 +1086,16 @@ Sin un id: el pulso del registro — contadores **recalculados al vuelo** a part
 
 #### `straymark followups drift [--apply] [--scan-all] [--range <REV..REV>] [--path <dir>]`
 
-Detecta los AILOGs cuyo contenido de follow-ups aún no se ha extraído al registro. La granularidad es **por-AILOG** (la lista `fully_extracted_ailogs` del frontmatter) — la decisión de diseño validada empíricamente (0 falsos positivos a través de 76 AILOGs en el adoptante de referencia).
+Detecta los AILOGs cuyo contenido de follow-ups aún no se ha extraído al registro. El drift se detecta **por follow-up**: cada AILOG del escaneo se vuelve a leer y cada entrada se compara con el registro por su contenido. También se encuentran los follow-ups añadidos más tarde a un AILOG que ya se había extraído.
 
 | Flag | Default | Descripción |
 |------|---------|-------------|
-| *(default)* | — | Escanea los AILOGs cambiados en `origin/main..HEAD` (fallback `origin/master..HEAD`, luego `HEAD~1..HEAD` con una advertencia). Avisa + **exit 1** ante drift. |
+| *(default)* | — | Escanea los AILOGs cambiados en el working tree o en `origin/main..HEAD` (fallback `origin/master..HEAD`, luego `HEAD~1..HEAD` con una advertencia). Avisa + **exit 1** ante drift. |
 | `--apply` | off | Extrae las entradas faltantes a `## Bucket: ready` con ids `FU-NNN` auto-numerados, añade los ids de los AILOGs a `fully_extracted_ailogs`, **recalcula los contadores**, y actualiza los registros v0 a v1 in place. Siembra el registro desde el template del framework cuando no existe. Desde cli-3.20.0 los contadores se recalculan **incluso cuando no hay nada que extraer** (#222 Finding 1). Las entradas cuyo **título** ya existe en el registro se omiten (#391) — los ids son posicionales y se renumeran al regenerar, así que el título es la identidad estable; esto evita que una declaración que cambió de sección genere una entrada duplicada `open` que opaque el status del operador. Los títulos conservan literalmente los code spans y los guiones bajos dentro de una palabra (`delivery_log`, `COMMSHUB_*`); una negrita inicial de un solo token, como un id local (`**FU-SWEEP-006** — …`), se lee como etiqueta y no como título; y las entradas cuyo título queda reducido a un id se listan como aviso en lugar de un `✓ Extracted` limpio *(cli-3.49.1+, #433)*. |
 | `--scan-all` | off | Barre cada AILOG del proyecto en lugar del rango de git. |
 | `--range <REV..REV>` | — | Rango de git explícito para el escaneo por defecto. |
 
-**Refinamiento anti-ruido** (issue #214 Signal 1): los bullets cuyo texto del AILOG lleva un marcador de cierre explícito — `closed in-Charter`, `fixed in batch N`, un commit hash entre backticks, o *(cli-3.20.0+, #222 Finding 2)* un modismo born-resolved (un verbo de cierre `updated`/`corrected`/`remediated`/`resolved`/`fixed`/`closed` seguido de `in this PR` / `in this commit`, p.ej. `updated atomically in this PR`) — se extraen como **`suspected-closed`** en lugar de `open`, así el trabajo ya resuelto deja de contaminar el bucket `ready` como ruido TBD. El operador confirma (→ `closed`) o reabre en el siguiente triage.
+**Refinamiento anti-ruido** (issue #214 Signal 1): los bullets cuyo texto del AILOG lleva un marcador de cierre explícito — `closed in-Charter`, `fixed in batch N`, un hash de commit entre backticks, o *(cli-3.20.0+, #222 Finding 2)* un modismo born-resolved (un verbo de cierre `updated`/`corrected`/`remediated`/`resolved`/`fixed`/`closed` seguido de `in this PR` / `in this commit`, p. ej. `updated atomically in this PR`) — se extraen como **`suspected-closed`** en lugar de `open`, así el trabajo ya resuelto deja de contaminar el bucket `ready` como ruido TBD. El operador confirma (→ `closed`) o reabre en el siguiente triage. El vocabulario canónico de modismos está documentado en `FOLLOW-UPS-BACKLOG-PATTERN.md`.
 
 ```bash
 $ straymark followups drift --scan-all --apply
@@ -848,7 +1117,7 @@ $ straymark followups recount
 
 Automatiza la elevación FU → TDE (`FOLLOW-UPS-BACKLOG-PATTERN.md` §Promotion to TDE): crea el documento TDE desde el template del framework con trazabilidad `promoted_from_followup: FU-NNN`, cambia la entrada a `Status: promoted` con `Destination`/`Promoted to` apuntando al id del TDE, y recalcula los contadores. No interactivo (agent-friendly); la descripción del FU se vuelve el título del TDE salvo que `--title` lo sobreescriba. La priorización y la asignación siguen siendo humanas (`AGENT-RULES.md §3`).
 
-Desde **cli-3.37.0** el comando superficie el `Premise` de la entrada (o los `Notes` si falta) con un recordatorio de re-verificación — un follow-up es una *hipótesis fechada* (§Estatus epistémico), así que re-chequea su premisa contra el código antes de construir sobre ella. `--premise-verified` registra que lo hiciste, sellando `Verified-at: <hoy>`. El recordatorio es informativo — la promoción procede de cualquier forma.
+Desde **cli-3.37.0** el comando muestra el `Premise` de la entrada (o los `Notes` si falta) con un recordatorio de re-verificación — un follow-up es una *hipótesis fechada* (§Estatus epistémico), así que vuelve a comprobar su premisa contra el código antes de construir sobre ella. `--premise-verified` registra que lo hiciste, sellando `Verified-at: <hoy>`. El recordatorio es informativo — la promoción procede de cualquier forma.
 
 ```bash
 $ straymark followups promote FU-010 --premise-verified
@@ -859,16 +1128,16 @@ $ straymark followups promote FU-010 --premise-verified
 
 #### `straymark followups verify [FU-NNN] [--claims] [--premise "..."] [--verified] [--at <YYYY-MM-DD>] [--path <dir>]` *(cli-3.37.0+; `--claims` desde cli-3.47.0)*
 
-Re-verifica la premisa de un follow-up **en tiempo de ejecución** y la registra. Una entrada del registry es una **hipótesis fechada y decadente** (`AIDEC-2026-07-18-001`, de #365): su premisa pudo ser falsa en la captura o haberse vuelto obsoleta, y el único bug real es actuar sobre una sin re-testear su premisa. El registry es un buffer especulativo — la captura barata es su valor — así que la verificación pertenece al momento barato (actuar sobre la entrada), no a la captura. Este verbo cubre el caso común de una entrada actuada como chore que nunca promueve.
+Re-verifica la premisa de un follow-up **en tiempo de ejecución** y la registra. Una entrada del registro es una **hipótesis fechada que decae** (`AIDEC-2026-07-18-001`, de #365): su premisa pudo ser falsa en la captura o haberse vuelto obsoleta, y el único bug real es actuar sobre una sin volver a comprobar su premisa. El registro es un buffer especulativo — la captura barata es su valor — así que la verificación pertenece al momento barato (actuar sobre la entrada), no a la captura. Este verbo cubre el caso común de una entrada que se resuelve como una tarea menor y nunca se promueve.
 
 | Flag | Default | Descripción |
 |------|---------|-------------|
-| `--premise <texto>` | — | Registra o actualiza el `Premise` de la entrada (la suposición a re-chequear). Omitido → se superficie la premisa existente. |
-| `--verified` | off | Sella `Verified-at`, confirmando que la premisa se re-chequeó contra el código. |
+| `--premise <texto>` | — | Registra o actualiza el `Premise` de la entrada (la suposición a comprobar). Omitido → se muestra la premisa existente. |
+| `--verified` | off | Sella `Verified-at`, confirmando que la premisa se volvió a comprobar contra el código. |
 | `--at <YYYY-MM-DD>` | hoy | Fecha de verificación. |
 | `--claims` *(cli-3.47.0+)* | off | Modo batch (en conflicto con los flags por-entrada): re-deriva contra el árbol las afirmaciones mecánicas de las entradas `open`/`in-progress` — rutas en backticks que ya no existen (`CLAIM-PATH-GONE`), símbolos en backticks ausentes fuera de `.straymark/` (`CLAIM-SYMBOL-GONE`), y afirmaciones «no callers / not wired / unused» cuyo símbolo ahora aparece en ≥2 archivos (`CLAIM-STALE-DEAD`). Con un `FU-NNN` explícito el batch se filtra a esa entrada. **Warn-first** (#419): los hallazgos se imprimen, el exit code queda en 0. |
 
-Sin `--premise`/`--verified` es **read-only** — superficie la premisa y hace un nudge. El juicio humano queda fuera del CLI: superficie y sella, nunca decide la verdad. `--claims` es grep-tier por diseño (sin AST, cross-stack): alto recall, precisión modesta — de ahí el warn-first.
+Sin `--premise`/`--verified` es de **solo lectura** — muestra la premisa y da un recordatorio. El juicio humano queda fuera del CLI: muestra y sella, nunca decide la verdad. `--claims` es grep-tier por diseño (sin AST, cross-stack): alto recall, precisión modesta — de ahí el warn-first.
 
 ```bash
 $ straymark followups verify FU-016 --premise "yrs tiene una referencia independiente (Yjs)" --verified
@@ -886,11 +1155,23 @@ Anexa una anotación fechada a los `Notes` de una entrada en una sola edición v
 
 `Notes` es un campo de una sola línea por contrato del parser, así que las anotaciones se **componen** sobre el valor existente en vez de apilarse como bullets nuevos.
 
+```bash
+$ straymark followups note FU-002 "Part-a shipped (size cap in the codec); part-b deferred." --source CHARTER-04
+✓ FU-002 annotated.
+  Notes: Extracted 2026-07-20. · [2026-07-26 · CHARTER-04] Part-a shipped (size cap in the codec); part-b deferred.
+```
+
 #### `straymark followups set-status <FU-NNN> <status> [--path <dir>]` *(cli-3.39.0+)*
 
 Cambia el status de una entrada **y** recomputa los contadores CLI-owned en el mismo paso. Cierra la ventana de desincronización que `recount` existe para limpiar (#355): el dos-pasos que reemplaza — editar el bullet `Status` y luego acordarse de `recount` — se desincroniza en cuanto olvidas la segunda mitad, dejando a los contadores mintiendo en silencio sobre el backlog.
 
 Statuses válidos: `open` · `in-progress` · `suspected-closed` · `closed` · `superseded`. Un valor fuera de ese vocabulario se **rechaza**, no se escribe — el parser es indulgente, así que un typo no fallaría: sacaría la entrada de todos los contadores en silencio. `promoted` redirige a `followups promote`, que además escribe el TDE que le da a ese status algo a lo que apuntar.
+
+```bash
+$ straymark followups set-status FU-002 closed
+✓ FU-002: open → closed
+  Counters: 2 open / 0 in-progress / 0 suspected-closed / 1 closed (was 3 / 0 / 0 / 0).
+```
 
 #### `straymark followups merge-driver <base> <ours> <theirs>` *(cli-3.41.0+)*
 
@@ -908,15 +1189,15 @@ El merge es **estructural, no textual**: las entradas se emparejan entre lados *
 
 El exit code sigue el contrato de merge-driver de git: `0` = mergeado (conflictos suaves reportados por stderr), distinto de cero = sin resolver (git marca el archivo en conflicto).
 
-**Configuración (una vez por clon) — `straymark followups install-merge-driver [--path .]` *(cli-3.44.0+)*:**
+**Configuración (una vez por clon) — `straymark followups install-merge-driver [path]` *(cli-3.44.0+)*:**
 
 ```bash
 straymark followups install-merge-driver
 ```
 
-Escribe las dos mitades: la línea de `.gitattributes` (commiteable, para que el equipo la herede) y `merge.straymark-followups.driver` en la config git del clon. Idempotente; si ya hay un binding o un driver configurado distinto, lo respeta y lo reporta. `straymark init` lo ofrece como prompt, o acepta `--merge-driver` / `--no-merge-driver` para instalaciones desatendidas.
+Escribe las dos mitades: la línea de `.gitattributes` (commiteable, para que el equipo la herede) y `merge.straymark-followups.driver` en la config git del clon. Es idempotente; si ya hay un binding o un driver configurado de otra forma, no lo toca y lo reporta. `straymark init` ofrece lo mismo como prompt, o acepta `--merge-driver` / `--no-merge-driver` para instalaciones desatendidas.
 
-> **Hace falta en cada clon, y saltárselo no sale gratis.** `.git/config` nunca se commitea, así que quien reciba la línea de `.gitattributes` sin ejecutar el comando **no** obtiene un conflicto normal: git aborta el merge con `fatal: custom merge driver straymark-followups lacks command line`.
+> **Hace falta en cada clon.** `.git/config` nunca se commitea. Quien reciba la línea de `.gitattributes` sin ejecutar el comando obtiene un conflicto de texto normal, y resolverlo a mano puede revertir cierres. Si git dice `fatal: custom merge driver straymark-followups lacks command line`, el driver está configurado a medias en `.git/config`: ejecuta el comando de nuevo.
 
 El equivalente a mano:
 
@@ -927,11 +1208,30 @@ git config merge.straymark-followups.driver 'straymark followups merge-driver %O
 
 #### `straymark followups new --title <título> --origin <origen> [--bucket <name>] [--status <s>] [--trigger <t>] [--destination <d>] [--cost <c>] [--work-verb <v> [--design-provenance <p>]] [--premise <p>] [--path <dir>]` *(cli-3.39.0+; flags de declaración cli-3.49.0+)*
 
-Crea una entrada cuyo origen es una **declaración de Charter** (ex-ante), antes de que exista ejecución alguna (#360). Las dos rutas de poblado anteriores asumen origen ex-post: `drift --apply` extrae de AILOGs, y un diferimiento decidido *en tiempo de declaración* — "el job de CI de Redis queda fuera de alcance; registra el hueco de cobertura para que quede diferido, no silenciado" — precede a cualquier AILOG por diseño.
+Crea una entrada cuyo origen es una **declaración de Charter** (ex-ante), antes de que exista ejecución alguna (#360). Las dos rutas de poblado anteriores asumen un origen ex-post: `drift --apply` extrae de los AILOGs, y un diferimiento decidido *en el momento de declarar* — "el job de CI de Redis queda fuera de alcance; registra el hueco de cobertura para que quede diferido, no silenciado" — precede a cualquier AILOG por diseño.
 
-El riesgo que cierra es de corrección, no de ergonomía. A falta de un verbo de creación, el adoptante que lo reportó forward-referenció `FU-011` en el cuerpo del Charter sin nada que lo reservara; y como los ids se acuñan `max(existente) + 1` en tiempo de extracción, el siguiente `drift --apply` no relacionado le daría `FU-011` a otra entrada, apuntando en silencio las citas del Charter al follow-up equivocado. `new` asigna el id de forma atómica y lo imprime, así que cuando el Charter lo cita la entrada ya existe.
+El riesgo que cierra es de corrección, no de ergonomía. A falta de un verbo de creación, el adoptante que lo reportó citó `FU-011` por adelantado en el cuerpo del Charter sin nada que lo reservara; como los ids se acuñan `max(existing) + 1` al extraer, el siguiente `drift --apply` no relacionado le daría `FU-011` a otra entrada, y las citas del Charter apuntarían en silencio al follow-up equivocado. `new` asigna el id de forma atómica y lo imprime, así que cuando el Charter lo cita la entrada ya existe.
 
-La entrada se escribe con `Origin-class: ex-ante-planning` y **sin `Source-hash`**: no hay AILOG que hashear, e inventar uno haría que un `drift --apply` posterior creyera haber extraído algo que nunca vio. Con `--work-verb` (y `--design-provenance`, solo junto a `implement`) la entrada nace declarada; el vocabulario se valida igual que en `followups declare`.
+| Flag | Default | Descripción |
+|------|---------|-------------|
+| `--title <título>` | *(obligatorio)* | Título de la entrada — lo primero que ve todo lector posterior. |
+| `--origin <origen>` | *(obligatorio)* | El documento que decidió el diferimiento, p. ej. `"CHARTER-06 §Scope"`. Es obligatorio porque el schema v1 exige un origen en cada entrada. |
+| `--bucket <name>` | `charter-triggered` | Uno de los cinco buckets canónicos. |
+| `--status <s>` | `open` | Status inicial. |
+| `--trigger` / `--destination` / `--cost` | `TBD` | Los campos habituales de la entrada; los que no se pasan se escriben como `TBD`, según la convención de la plantilla. |
+| `--premise <p>` | — | La suposición sobre la que descansa la entrada, para que actuar sobre ella más tarde requiera solo una comprobación de segundos. |
+| `--work-verb <v>` *(cli-3.49.0+)* | — | Clasificación de trabajo declarada: `design` · `implement` · `audit` · `operate`. Omítelo para dejar la entrada sin declarar. Ver `followups declare` más abajo. |
+| `--design-provenance <p>` *(cli-3.49.0+)* | — | `new` · `upstream`, solo con `--work-verb implement`. |
+
+La entrada se escribe con `Origin-class: ex-ante-planning` y **sin `Source-hash`**: no hay AILOG que hashear, e inventar uno haría que un `drift --apply` posterior creyera haber extraído algo que nunca vio.
+
+```bash
+$ straymark followups new --title "Redis CI job deferred" --origin "CHARTER-06 §Scope" --cost S
+✓ FU-012 created in bucket `charter-triggered` (open).
+  Counters: 3 open / 0 in-progress / 0 suspected-closed (total 3).
+
+  Next: the id is assigned and written — cite FU-012 in the Charter body now, not a reserved guess.
+```
 
 #### `straymark followups declare <FU-NNN> --work-verb <v> [--design-provenance <p>] [--path <dir>]` *(cli-3.49.0+)*
 
@@ -939,6 +1239,7 @@ Escribe la **clasificación de trabajo declarada** de una entrada existente: las
 
 - **Vocabulario validado.** `--work-verb` acepta `design` · `implement` · `audit` · `operate`. `--design-provenance` acepta `new` · `upstream` y solo se admite con `implement`: indica si el diseño que se implementa es nuevo o ya se decidió aguas arriba, y `upstream` se rutea como trabajo mecánico. Una entrada inválida se rechaza y no se escribe nada.
 - **Se escribe como unidad.** Ambas líneas se reemplazan juntas, donde estaban o, si no, justo después de `Cost`, como en la plantilla. Omitir `--design-provenance` **elimina** una procedencia anterior, para que nunca quede una obsoleta emparejada con un verbo nuevo. Volver a declarar el mismo valor no hace nada.
+- Los contadores no cambian, pero la escritura pasa por la misma ruta de recálculo que los demás verbos.
 
 ```bash
 $ straymark followups declare FU-012 --work-verb implement --design-provenance new
@@ -947,13 +1248,13 @@ $ straymark followups declare FU-012 --work-verb implement --design-provenance n
 
 `straymark followups status FU-NNN` muestra la declaración. `straymark validate` sigue avisando (de forma consultiva) ante un valor fuera del vocabulario. Desde cli-3.49.0 ignora el ejemplo de formato comentado del registro (#431).
 
-> **Los cuatro se niegan a escribir un registro con avisos de parseo.** Una edición quirúrgica contra una estructura mal leída puede corromper entradas vecinas, así que primero hay que arreglar la entrada malformada. `recount` sigue siendo la vía de escape para una sesión de triage manual masivo — y el chequeo idempotente de que estos verbos hicieron bien la aritmética.
+> **`note`, `set-status`, `new` y `declare` se niegan a escribir un registro con avisos de parseo.** Una edición quirúrgica contra una estructura mal leída puede corromper entradas vecinas, así que primero hay que arreglar la entrada malformada. `recount` sigue siendo la vía de escape para una sesión de triage manual masivo — y la comprobación idempotente de que estos verbos hicieron bien la aritmética.
 
 ---
 
 ### `straymark compliance [path] [--standard <nombre>] [--region <nombre>] [--all] [--output <formato>]`
 
-Verifica cumplimiento regulatorio. Por defecto evalúa los estándares cuya región esté incluida en `regional_scope` de `.straymark/config.yml` (default `[global, eu]`). Seis frameworks chinos disponibles opt-in cuando `china` se añade a `regional_scope`.
+Verifica el cumplimiento regulatorio. Por defecto evalúa los estándares cuya región esté en `regional_scope` de `.straymark/config.yml` (default `[global, eu]`). Se añaden seis frameworks chinos cuando `china` está en `regional_scope`. `--standard`, `--region` y `--all` ejecutan lo que pidas, sea cual sea el scope.
 
 **Argumentos y flags:**
 
@@ -962,37 +1263,80 @@ Verifica cumplimiento regulatorio. Por defecto evalúa los estándares cuya regi
 | `path` | `.` (directorio actual) | Directorio del proyecto |
 | `--standard` | — | Verificar estándar específico: `eu-ai-act`, `iso-42001`, `nist-ai-rmf`, `china-tc260`, `china-pipl`, `china-gb45438`, `china-cac`, `china-gb45652`, `china-csl` |
 | `--region` | — | Ejecutar todos los estándares de una región: `global`, `eu`, `china`, o `all` |
-| `--all` | — | Verificar todos los estándares (ignora `regional_scope`) |
+| `--all` | — | Verificar todos los estándares, sin importar `regional_scope` |
 | `--output` | `text` | Formato de salida: `text`, `markdown`, o `json` |
 
 Precedencia: `--standard` > `--all` > `--region` > el `regional_scope` del proyecto.
 
-**Estándares chinos (opt-in vía `regional_scope: china`):**
+**Qué verifica:**
 
-- **TC260 v2.0**: existe TC260RA; niveles altos requieren review; los tres criterios (escenario × inteligencia × escala) están completos
-- **PIPL**: PIPIA cuando `pipl_applicable: true`; transferencia transfronteriza documentada; retención ≥ 3 años (Art. 56)
-- **GB 45438**: AILABEL para contenido generativo; estrategia explícita + implícita declaradas; campos de metadata mandatorios
-- **CAC**: CACFILE cuando es requerido; `cac_filing_status` explícito; `cac_filing_number` cuando el estado es `*_approved`
-- **GB/T 45652**: SBOM y MCARD declaran cumplimiento de seguridad de datos de entrenamiento
-- **CSL 2026**: cada INC con `csl_severity_level`; horas coherentes con severidad (1h ↔ particularly_serious, 4h ↔ relatively_major); post-mortem 30 días para incidentes major+
+Global / UE:
+
+- **EU AI Act**: clasificación de riesgo, vínculo con la revisión ética, existencia de DPIA, reporte de incidentes
+- **ISO/IEC 42001**: política de gobernanza, planificación de riesgos (ETH), documentación de operaciones (AILOG/AIDEC), cobertura del Anexo A
+- **NIST AI RMF**: MAP (AILOG), MEASURE (TES), MANAGE (ETH/INC), GOVERN (política + ADR), cobertura de riesgos de GenAI (12 categorías de NIST 600-1)
+
+China:
+
+- **TC260 v2.0**: existe un TC260RA; los niveles high/very-high/extremely-severe requieren revisión; los tres criterios de graduación (escenario × inteligencia × escala) están completos
+- **PIPL**: existe una PIPIA cuando `pipl_applicable`; los documentos con datos sensibles la enlazan; la transferencia transfronteriza está documentada; retención ≥ 3 años según el Art. 56
+- **GB 45438**: existe un AILABEL para contenido generativo; las dos vías de etiquetado, explícita e implícita, están declaradas; los campos de metadatos obligatorios están completos
+- **CAC Algorithm Filing**: existe un CACFILE cuando es requerido; `cac_filing_status` explícito; `cac_filing_number` completo cuando el estado es `*_approved`
+- **GB/T 45652**: SBOM y MCARD declaran el cumplimiento de seguridad de los datos de entrenamiento
+- **CSL 2026**: cada INC tiene `csl_severity_level`; las horas de plazo son coherentes con la severidad (1h ↔ particularly_serious, 4h ↔ relatively_major); post-mortem de 30 días documentado para incidentes major+
 
 **Ejemplos:**
 
 ```bash
-# Default: solo estándares cuya región esté en regional_scope
+# Default: solo los estándares cuya región esté en regional_scope
 $ straymark compliance
+  StrayMark Compliance
+  /home/user/my-project
+  12 document(s) analyzed
 
-# Los seis frameworks chinos (requiere regional_scope: china)
+  ■ EU AI Act 88%
+    ✓ [EU-001] AI systems have EU AI Act risk classification
+    ~ [EU-002] High-risk AI systems have ethical review (ETH) linked
+    ✓ [EU-003] Data Protection Impact Assessment (DPIA) exists where required
+    ✓ [EU-004] Incident reporting compliant with EU AI Act Art. 73
+
+  ■ ISO/IEC 42001 100%
+    ✓ [ISO-001] AI Governance Policy exists (Clauses 4-5)
+    ...
+
+  ■ NIST AI RMF 90%
+    ...
+    ~ [NIST-GENAI-001] GenAI risk coverage — NIST AI 600-1 (4/12 categories)
+
+  Overall compliance: 93%
+
+# Solo los seis frameworks chinos
 $ straymark compliance --region china
+  ■ China TC260 v2.0 50%
+    ✓ [TC260-001] At least one TC260 Risk Assessment (TC260RA) is present
+    ~ [TC260-002] High / very-high / extremely-severe TC260 levels mandate review
+    ✗ [TC260-003] TC260RA documents specify scenario × intelligence × scale
+
+  ■ China PIPL 100%
+    ✓ [PIPL-001] PIPIA exists when pipl_applicable is true
+    ✓ [PIPL-002] Documents handling sensitive personal info link to a PIPIA
+    ✓ [PIPL-003] Cross-border personal info transfer is documented in a PIPIA
+    ✓ [PIPL-004] PIPIA retention is ≥ 3 years per PIPL Art. 56
+
+  ■ China GB 45438 ...
+  ■ China CAC Algorithm Filing ...
+  ■ China GB/T 45652 ...
+  ■ China CSL 2026 ...
 
 # Un solo framework chino
 $ straymark compliance --standard china-pipl --output json
+[{"standard":"ChinaPipl","standard_label":"China PIPL","checks":[...],"score":100.0}]
 
-# Todos los estándares ignorando regional_scope
+# Forzar todos los estándares, ignorando regional_scope
 $ straymark compliance --all
 ```
 
-> **Activación**: para evaluar los frameworks chinos automáticamente, añadir a `.straymark/config.yml`:
+> **Nota de activación**: un `straymark compliance` a secas evalúa los frameworks chinos solo cuando `china` está en el scope. Añádelo en `.straymark/config.yml`:
 >
 > ```yaml
 > regional_scope:
@@ -1000,6 +1344,8 @@ $ straymark compliance --all
 >   - eu
 >   - china
 > ```
+>
+> Usa `--standard china-*` o `--region china` para ejecutarlos puntualmente aunque no estén en el scope. Consulta la guía `CHINA-REGULATORY-FRAMEWORK.md`, instalada en `.straymark/00-governance/`.
 
 ---
 
@@ -1021,17 +1367,47 @@ Muestra métricas de gobernanza y estadísticas de documentación.
 - Tasa de cumplimiento de revisiones: % de documentos `review_required` con un `review_outcome` registrado *(desde cli-3.50.0; antes era la cifra por estado de más abajo)*
 - Resultados registrados *(cli-3.50.0+)*: cuántos de esos documentos llevan cada `review_outcome`
 - Los mismos documentos **por estado**: % que llegó a `accepted`/`superseded`
-- Distribución de niveles de riesgo
-- Actividad por agente
+- Distribución de riesgo (low/medium/high/critical)
+- Actividad por agente (documentos por agente)
 - Tendencias vs período anterior (↑/↓/→)
 
-**Cómo leer las cifras de revisión** *(cli-3.50.0+, #444)*:
+**Ejemplo:**
 
-```text
+```bash
+$ straymark metrics --period last-30-days
+  StrayMark Metrics
+  /home/user/my-project
+  Period: Last 30 days — 2026-02-25 to 2026-03-27
+
+  Documents by Type
+     AILOG   8 ████████
+       ETH   3 ███
+       ADR   2 ██
+       INC   1 █
+
+  Summary
+    → Total documents: 14
     → Review compliance: 60% (3/5 with a recorded review outcome)
     → Recorded outcomes: 2 approved, 0 revisions requested, 1 rejected, 2 missing
     → By document status: 80% (4/5 accepted or superseded)
+
+  Risk Distribution
+          low 8
+       medium 4
+         high 2
+
+  Agent Activity
+    claude-code 10
+    antigravity 4
+
+  Trends
+    ↑ Total documents 14 (was 9)
+    ↑ Reviews completed (by status) 4 (was 2)
+    → High/critical risk 2 (was 2)
+    ↑ Reviews with a recorded outcome 3 (was 1)
 ```
+
+**Cómo leer las cifras de revisión** *(cli-3.50.0+, #444)*:
 
 - **La tasa cuenta revisiones registradas.** Mira el último `review_outcome` del frontmatter, que es la señal de cierre que define `DOCUMENTATION-POLICY.md` y la que usa `validate --check-pending-reviews`. Cuenta cualquiera de los tres resultados, no solo `approved`.
 - **La cifra por estado responde a otra pregunta.** Un documento puede estar `accepted` sin ninguna revisión registrada: los AILOG y AIDEC nacen en `accepted`. Esta cifra era la principal hasta cli-3.50.0, así que la tasa bajará al actualizar si hubo revisiones que no se registraron. `straymark approve` las registra.
@@ -1046,22 +1422,26 @@ Muestra métricas de gobernanza y estadísticas de documentación.
 
 ---
 
-### `straymark analyze [path] [--threshold <N>] [--output <formato>] [--top <N>]`
+### `straymark analyze [path]... [--threshold <N>] [--output <formato>] [--top <N>]`
 
 Analiza la complejidad del código fuente usando métricas cognitivas y ciclomáticas, impulsado por [arborist-metrics](https://crates.io/crates/arborist-metrics).
 
 **Argumentos y flags:**
 
-| Argumento/Flag | Predeterminado | Descripción |
-|----------------|----------------|-------------|
-| `path` | `.` (directorio actual) | Directorio a analizar |
+| Argumento/Flag | Default | Descripción |
+|----------------|---------|-------------|
+| `path` | `.` (directorio actual) | Archivos o directorios a analizar, uno o más *(varios paths, y archivos sueltos, desde cli-3.51.0)* |
 | `--threshold` | `8` (o desde config) | Umbral de complejidad cognitiva |
 | `--output` | `text` | Formato de salida: `text`, `json` o `markdown` |
 | `--top` | — | Mostrar solo las N funciones más complejas |
 
 **Lenguajes soportados:** Rust, Python, JavaScript, TypeScript, Java, Go, C, C++, C#, PHP, Kotlin, Swift
 
-**Resolución de umbral:** flag CLI → `.straymark/config.yml` → predeterminado (8)
+**Paths** *(cli-3.51.0+)*. Los archivos que no son código fuente se omiten con un aviso. Un path que no existe es un error, así que deja los archivos borrados fuera de la lista. Antes de cli-3.51.0, un archivo suelto daba siempre 0 funciones, sin aviso ([issue #456](https://github.com/StrangeDaysTech/straymark/issues/456)).
+
+**Código de salida:** `0` aunque haya funciones por encima del umbral. Para hacer fallar un job de CI, lee `summary.above_threshold` del JSON.
+
+**Resolución del umbral:** flag CLI → `.straymark/config.yml` → default (8)
 
 **Configuración** (opcional, en `.straymark/config.yml`):
 
@@ -1079,8 +1459,8 @@ $ straymark analyze
 # Umbral personalizado y top 10
 $ straymark analyze --threshold 5 --top 10
 
-# Salida JSON para integración CI
-$ straymark analyze --output json
+# Solo lo que cambiaste, como JSON
+$ straymark analyze $(git diff --name-only --diff-filter=d HEAD) --output json
 
 # Analizar un proyecto específico
 $ straymark analyze /ruta/al/proyecto
@@ -1110,7 +1490,7 @@ $ straymark analyze /ruta/al/proyecto
 
 > **Nota:** Este comando funciona sin `straymark init`. Opera sobre archivos fuente, no documentos StrayMark. La feature `analyze` se puede desactivar en compilación con `--no-default-features`.
 
-> **Trigger de documentación:** Los agentes de IA usan `straymark analyze --output json` como método primario para determinar cuándo crear documentos AILOG. Si `summary.above_threshold > 0` en la salida JSON, el agente debe crear un AILOG. Cuando el CLI no está disponible, los agentes usan la heurística de >20 líneas de lógica de negocio como alternativa.
+> **Trigger de documentación:** los agentes de IA usan `straymark analyze <changed-files> --output json` como método primario para determinar cuándo crear documentos AILOG. Si `summary.above_threshold > 0` en la salida JSON, el agente debe crear un AILOG. Cuando el CLI no está disponible, los agentes recurren a la heurística de >20 líneas de lógica de negocio.
 
 > **Impulsado por arborist-metrics:** el cálculo del factor de complejidad cognitiva y ciclomática se realiza mediante [`arborist-metrics`](https://github.com/StrangeDaysTech/arborist-metrics/) — nuestra librería Rust open source para métricas de código multi-lenguaje, desarrollada también por StrangeDaysTech S.A.S. de C.V. Disponible también de forma standalone en [crates.io](https://crates.io/crates/arborist-metrics).
 
@@ -1163,6 +1543,20 @@ $ straymark analyze declared-vs-wired \
 $ straymark analyze declared-vs-wired --profile dbus --output json
 ```
 
+**Ejemplo de salida:**
+
+```
+  StrayMark Analyze — declared-vs-wired
+  /home/user/project
+  Profile: dbus   Symbols: 12 declared / 11 wired
+
+  ✗ 1 declared symbol(s) with NO wiring counterpart:
+    - complete_auth_with_tokens  (client/src/proxy.rs)
+
+  → a declared surface with no implementation is the "surface declaration
+    without wiring" anti-pattern (POLISH-CHARTER-PATTERN.md sub-class 5).
+```
+
 > **Alcance v0:** esta es la verificación cross-stack mecánicamente tratable (subclase 5). Las variantes basadas en AST de las subclases 1–4 (docs de env-var, instrumentos métricos, embeds HTML, marcadores de ruta pública) y las verificaciones runtime dinámicas siguen siendo project-local — ver las Preguntas abiertas del doc del patrón.
 
 ---
@@ -1183,10 +1577,10 @@ Genera reportes de trazas de auditoría con línea temporal, mapa de trazabilida
 
 **El reporte incluye:**
 
-- Línea temporal cronológica de todos los documentos
-- Mapa de trazabilidad mostrando cadenas de relaciones (ej. REQ → ADR → AILOG → TES)
-- Distribución de riesgo
-- Resumen de cumplimiento (EU AI Act, ISO 42001, NIST AI RMF)
+- Línea temporal cronológica de todos los documentos con tipo, título, agente y nivel de riesgo
+- Mapa de trazabilidad con las cadenas de relaciones entre documentos (p. ej., REQ → ADR → AILOG → TES)
+- Distribución de riesgo (low/medium/high/critical)
+- Resumen de cumplimiento (puntuaciones de EU AI Act, ISO 42001, NIST AI RMF)
 
 **Formatos de salida:**
 
@@ -1196,6 +1590,25 @@ Genera reportes de trazas de auditoría con línea temporal, mapa de trazabilida
 | `markdown` | Incluir en PRs, wikis o reportes |
 | `json` | Integración con herramientas externas |
 | `html` | Reportes independientes con tablas estilizadas y gráfico SVG de riesgo |
+
+**Ejemplos:**
+
+```bash
+# Reporte de auditoría completo
+$ straymark audit
+
+# Auditoría del Q1 de 2026
+$ straymark audit --from 2026-01-01 --to 2026-03-31
+
+# Auditoría filtrada por sistema
+$ straymark audit --system auth-service
+
+# Generar un reporte HTML
+$ straymark audit --from 2026-01-01 --to 2026-03-31 --output html > audit-q1.html
+
+# Generar Markdown para un PR
+$ straymark audit --output markdown
+```
 
 ---
 
@@ -1266,13 +1679,15 @@ Muestra información de versión, autoría y licencia.
 
 ```bash
 $ straymark about
-StrayMark CLI
-  CLI version:       cli-3.5.2
-  Framework version: fw-4.15.0
-  Author:            Strange Days Tech, S.A.S.
-  License:           MIT
-  Repository:        https://github.com/StrangeDaysTech/straymark
-  Website:           https://strangedays.tech
+  StrayMark CLI cli-3.50.0
+  Framework: fw-4.45.1
+  Install: prebuilt binary (GitHub Releases)
+  CLI for StrayMark — the cognitive discipline your AI-assisted projects need
+
+  Author:  Strange Days Tech, S.A.S.
+  License: MIT
+  Repo:    https://github.com/StrangeDaysTech/straymark
+  Web:     https://strangedays.tech
 ```
 
 ---
@@ -1324,9 +1739,9 @@ $ straymark architecture validate
 
 ### `straymark loom serve [path] [--port <puerto>] [--no-open]` *(cli-3.24.0+, EXPERIMENTAL)*
 
-Lanza **Loom**, el servidor EXPERIMENTAL de visualización del grafo de conocimiento: un dashboard web solo-loopback y solo-lectura que renderiza los documentos StrayMark del proyecto como un grafo de fuerzas en vivo (nodos coloreados por tipo de documento, dimensionados por conectividad; seleccionar un nodo ilumina todo su hilo de relaciones; las ediciones a archivos `.md` vigilados actualizan el navegador abierto en menos de un segundo).
+Lanza **Loom**, el servidor EXPERIMENTAL de visualización del grafo de conocimiento: un dashboard web solo-loopback y de solo lectura que renderiza los documentos StrayMark del proyecto como un grafo de fuerzas en vivo (nodos coloreados por comunidad de Louvain y dimensionados por conectividad; paneles de nodo y de estadísticas del corpus; filtros de metadatos y fechas del lado del servidor; seleccionar un nodo ilumina todo su hilo de relaciones; las ediciones a los archivos `.md` vigilados actualizan el navegador abierto en menos de un segundo).
 
-> ⚠️ **Loom es EXPERIMENTAL (v0).** Su API, superficie de CLI y su propia existencia pueden cambiar o eliminarse sin ciclo de deprecación. El binario `straymark-loom` **no** viene incluido en el CLI — se descarga bajo demanda de los releases `loom-*` de GitHub en el primer uso y se cachea en `~/.straymark/bin/`. La puerta de descarga *es* la frontera de opt-in.
+> ⚠️ **Loom es EXPERIMENTAL (v0).** Su API, su superficie de CLI y su propia existencia pueden cambiar o eliminarse sin ciclo de deprecación. El binario `straymark-loom` **no** viene incluido en el CLI — se descarga bajo demanda de los releases `loom-*` de GitHub en el primer uso y se cachea en `~/.straymark/bin/`. Cada arranque consulta GitHub y descarga una versión más nueva si la hay. Sin conexión, usa la cacheada.
 
 **Argumentos y flags:**
 
@@ -1347,8 +1762,8 @@ $ straymark loom serve
      Unstable: API, CLI surface, and on-disk layout may change or be
      removed without a deprecation cycle. Loopback-only. Read-only.
 
-ℹ Downloading Loom 0.4.2 (x86_64-unknown-linux-gnu) — first use is opt-in by download
-✔ Loom 0.4.2 cached at ~/.straymark/bin/straymark-loom
+ℹ Downloading Loom 0.7.2 (x86_64-unknown-linux-gnu) — first use is opt-in by download
+✔ Loom 0.7.2 cached at ~/.straymark/bin/straymark-loom
 loom: watching /project/.straymark (142 docs, 318 links)
 loom: serving http://127.0.0.1:7700
 ```
@@ -1378,19 +1793,22 @@ Claude, Antigravity, Qoder y Qwen Code descubren los skills directamente del ár
 | `/straymark-sec` | Flujo interactivo SEC (security assessment). | `.straymark/08-security/SEC-*.md` |
 | `/straymark-charter-new` *(fw-4.12.0+)* | Andamiar un Charter — unidad de trabajo declarativa ex-ante. Envuelve `straymark charter new` (derivación de slug, numeración secuencial, sustitución de plantilla); el skill conduce la selección de origen/esfuerzo y la disciplina de reconocimiento-antes-de-declarar. | `.straymark/charters/NN-slug.md` |
 | `/straymark-followups` *(fw-4.22.0+)* | Mantener el registry de follow-ups (`AGENT-RULES.md §13`): al inicio de sesión responder "¿qué está pendiente?" desde el registry canónico, `followups drift --apply` pre-commit viajando en el mismo commit que el AILOG, triage post-cierre de Charter y `promote` aprobado por el operador. Wrapper delgado sobre `straymark followups` — nunca edita los counters CLI-owned. | ninguno directamente (las escrituras pasan por `straymark followups drift --apply` / `promote` → `.straymark/follow-ups-backlog.md`, TDE al promover) |
-| `/straymark-audit-prompt CHARTER-ID` *(fw-4.9.0+, refactorizada en fw-4.9.0)* | Genera la plantilla unificada del audit prompt para un Charter en el path canónico. Envuelve `straymark charter audit --prepare`. El operador entonces abre N CLIs auditoras en el mismo repo e invoca `/straymark-audit-execute` en cada una — sin copy/paste. | `.straymark/audits/<CHARTER-ID>/audit-prompt.md` |
-| `/straymark-audit-execute [CHARTER-ID]` *(fw-4.9.0+)* | **Corre dentro de una CLI auditora** (agy, claude-cli, copilot-cli, codex-cli, ...). Lee el prompt preparado del disco, audita con tool use citando `path:línea`, escribe un report con el id del modelo en el nombre. El argumento CHARTER-ID es opcional — auto-descubre prompts que aún no tienen report de este modelo. | `.straymark/audits/<CHARTER-ID>/report-<sluggified-model-id>.md` |
-| `/straymark-audit-review CHARTER-ID` *(fw-4.9.0+, expandida en fw-4.9.0)* | Contraparte de `/straymark-audit-prompt`. Lee N reports en `.straymark/audits/<CHARTER-ID>/`, verifica cada finding contra el código real (Explore agents en paralelo), produce un `review.md` consolidado de seis secciones (Resumen ejecutivo, Alcance, Evaluación por auditor, Plan de remediación P0-P4, Hallazgos descartados, Calificación de auditores), y corre `straymark charter audit --merge-reports --merge-into` para anexar `external_audit:` en la telemetría del Charter. Si la telemetría aún no existe (Charter no cerrado), escribe `external-audit-pending.yaml` para merge posterior al close. | `.straymark/audits/<CHARTER-ID>/review.md`, array `external_audit:` mergeado en telemetría (o pending YAML) |
+| `/straymark-audit-prompt CHARTER-ID` *(fw-4.9.0+)* | Genera el prompt unificado de auditoría para un Charter en el path canónico. Envuelve `straymark charter audit --prepare`. El operador abre entonces N CLIs auditoras en el mismo repo e invoca `/straymark-audit-execute` en cada una — sin copiar y pegar. | `.straymark/audits/<CHARTER-ID>/audit-prompt.md` |
+| `/straymark-audit-execute [CHARTER-ID]` *(fw-4.9.0+)* | **Corre dentro de una CLI auditora** (agy, claude-cli, copilot-cli, codex-cli, ...). Lee del disco el prompt preparado, audita con tool use citando `path:line`, y escribe un report identificado por el id de modelo del auditor. El argumento CHARTER-ID es opcional — auto-descubre los prompts que aún no tienen report de este modelo. | `.straymark/audits/<CHARTER-ID>/report-<sluggified-model-id>.md` |
+| `/straymark-audit-review CHARTER-ID` *(fw-4.9.0+)* | Contraparte de `/straymark-audit-prompt`. Lee N reports en `.straymark/audits/<CHARTER-ID>/`, verifica cada hallazgo contra el código real (agentes Explore en paralelo), produce un `review.md` consolidado en siete secciones (Resumen ejecutivo, Alcance, Evaluación por auditor, Plan de remediación P0-P4, Hallazgos descartados, Calificación de auditores, Crédito) y ejecuta `straymark charter audit --merge-reports --merge-into` para anexar `external_audit:` a la telemetría del Charter. Si la telemetría aún no existe (Charter sin cerrar), escribe `external-audit-pending.yaml` como registro. Cierra el Charter y después fusiona. | `.straymark/audits/<CHARTER-ID>/review.md`, array `external_audit:` fusionado en la telemetría (o YAML pendiente) |
+| `/straymark-architecture` *(fw-4.29.0+, EXPERIMENTAL)* | Genera el modelo de arquitectura y lo refina contigo: capas, enlaces, dibujo y validación. | `.straymark/architecture/model.yml`, `plan.drawio` |
+| `/straymark-architecture-sync` *(fw-4.29.0+, EXPERIMENTAL)* | Añade al modelo las carpetas de fuentes y los componentes de ADR nuevos sin tocar tus ediciones. | los mismos archivos |
+| `/straymark-loom` *(fw-4.29.0+, EXPERIMENTAL)* | Arranca, detiene o consulta el servidor Loom desde el agente. | ninguno |
 
 ### Skill vs CLI
 
-Las tres skills de auditoría son **wrappers** sobre los comandos del CLI y la disciplina del flujo. Los paths canónicos bajo `.straymark/audits/`, la plantilla unificada del prompt, la validación de schema, y el shape de `external_audit` viven en el CLI + framework — las skills manejan la parte UX-inline: dispatchan al operador a través del audit cycle sin gestión manual de archivos. **El operador nunca copia/pega prompts ni reports** — las skills intercambian artefactos vía los paths canónicos del filesystem.
+Los tres skills de auditoría son **wrappers** sobre los comandos del CLI y la disciplina del flujo. Los paths canónicos bajo `.straymark/audits/`, la plantilla unificada del prompt, la validación contra el schema y la forma de `external_audit` viven en el CLI + framework — los skills se ocupan de la parte UX inline: llevan al operador por el ciclo de auditoría sin gestión manual de archivos. **El operador nunca copia y pega prompts ni reports** — los skills intercambian artefactos vía los paths canónicos del filesystem.
 
-Adoptantes que usen StrayMark sin asistente IA en el loop pueden manejar el mismo workflow directamente vía `straymark charter audit` (`--prepare` / `--merge-reports [--merge-into <path>]`). El audit prompt en `.straymark/audits/<id>/audit-prompt.md` funciona igualmente bien pegado en un LLM de chat si no hay CLI auditora disponible — la skill solo automatiza el intercambio de archivos.
+Los adoptantes que usen StrayMark sin un asistente de IA pueden llevar el mismo flujo directamente con `straymark charter audit` (`--prepare` / `--merge-reports [--merge-into <path>]`). El prompt de auditoría en `.straymark/audits/<id>/audit-prompt.md` funciona igual de bien pegado en un LLM de chat si no hay una CLI auditora disponible — el skill solo automatiza el intercambio de archivos.
 
-### Audit checkpoint *(fw-4.9.0+)*
+### Checkpoint de auditoría *(fw-4.8.0+)*
 
-`.straymark/00-governance/AGENT-RULES.md` §12 codifica un checkpoint del workflow donde el agente proactivamente ofrece la auditoría en un momento específico — cuando la implementación del Charter está lista, drift está limpio, y `charter close` no se ha invocado aún. La recomendación es SÍ/NO basada en heurísticas (superficie de seguridad, componentes nuevos, riesgos AILOG, complejidad). La auditoría externa es **completamente opcional**; el checkpoint es **soft** — nunca bloquea `charter close`, nunca enforced (decisión de diseño v0+v1 permanente).
+La §12 de `.straymark/00-governance/AGENT-RULES.md` codifica un checkpoint del flujo donde el agente ofrece la auditoría de forma proactiva en un momento específico — cuando la implementación del Charter está lista, el drift está limpio y `charter close` aún no se ha invocado. La recomendación es SÍ/NO según heurísticas (superficie de seguridad, componentes nuevos, riesgos en los AILOGs, complejidad). La auditoría externa es **completamente opcional**; el checkpoint es **suave** — nunca bloquea `charter close`, nunca se impone (decisión de diseño permanente de v0+v1).
 
 ---
 
@@ -1399,6 +1817,8 @@ Adoptantes que usen StrayMark sin asistente IA en el loop pueden manejar el mism
 | Variable | Descripción |
 |----------|-------------|
 | `GITHUB_TOKEN` | Token de acceso personal de GitHub para solicitudes autenticadas a la API. Útil para evitar límites de tasa al descargar releases. |
+| `CODEX_HOME`, `QODER_CONFIG_DIR`, `QWEN_HOME` | Carpeta base de Codex, Qoder y Qwen Code. Las usan `install-skills` y `validate --agent`. |
+| `LC_ALL`, `LANG` | Idioma de `explore` cuando ni `--lang` ni `config.yml` lo definen. |
 
 ---
 
@@ -1407,4 +1827,15 @@ Adoptantes que usen StrayMark sin asistente IA en el loop pueden manejar el mism
 | Código | Significado |
 |--------|-------------|
 | `0` | Éxito |
-| `1` | Error (detalles impresos en stderr) |
+| `1` | El comando falló, o una comprobación encontró problemas |
+| `2` | Argumentos incorrectos |
+
+Los fallos se imprimen en stderr. Los hallazgos de `validate`, `charter drift` y las demás comprobaciones van a stdout, porque son el resultado.
+
+**Estos comandos salen con 1 cuando encuentran algo**, así que sirven como gates de CI: `validate` (errores, no avisos), `charter drift`, `followups drift`, `analyze declared-vs-wired` y `architecture validate`.
+
+**Estos salen con 0 aunque podrías esperar un fallo:**
+
+- `status`, `validate`, `metrics`, `compliance` y `audit` en un proyecto sin StrayMark. Imprimen "StrayMark is not installed".
+- `compliance` con una puntuación baja, y `analyze` con funciones por encima del umbral.
+- `update` cuando falla una de las dos actualizaciones.

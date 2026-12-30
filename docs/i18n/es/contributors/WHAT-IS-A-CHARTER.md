@@ -30,11 +30,11 @@ Inferido del corpus, no escrito formalmente:
 - **Charter + AILOG**: el trabajo toca múltiples archivos, tiene riesgos enumerables ex-ante, requiere verificación con comandos ejecutables, y se beneficia de auditoría externa post-merge. Esfuerzo XS–L (minutos a días).
 - **ADR + uno o más Charters**: decisión arquitectónica de fondo, donde cada Charter ejecuta una porción del ADR.
 
-### 1.3 Atomic Charter closure (format v4)
+### 1.3 Cierre atómico del Charter (format v4)
 
 A partir de fw-4.4.2, el `charter-template.md` adopta **format v4**: cuando el drift check pre-commit (Tasks #7) reporta drift entre `## Files to modify` y los archivos efectivamente modificados, el implementor debe actualizar el Charter atómicamente — en el mismo commit/PR que la implementación — añadiendo un bloque `## Closing notes` que documente qué cambió, por qué, y referencia al AILOG correspondiente. **No se difiere a un housekeeping PR post-merge.**
 
-El patrón emergió empíricamente de PLAN-07 de Sentinel (cerrado 2026-05-02), donde un drift de omisión legítimo (un live test resultó agnóstico al cambio, así que un archivo declarado en §Archivos a modificar no se tocó) se documentó tarde via housekeeping PR separado, dejando el Plan-doc stale por días. AIDEC-2026-05-02-001 de Sentinel formalizó el gap y propuso format v4; este Charter (`que-es-un-charter.md`) refleja la evolución upstream. PLAN-05 (`docs/plans/05-per-service-anomaly-thresholds.md`) y PLAN-07 mismo son los ejemplos canónicos del patrón `## Closing notes` aplicado retrospectivamente — ambos en Sentinel.
+El patrón emergió empíricamente de PLAN-07 de Sentinel (cerrado 2026-05-02), donde un drift de omisión legítimo (un live test resultó agnóstico al cambio, así que un archivo declarado en §Archivos a modificar no se tocó) se documentó tarde vía un housekeeping PR separado, dejando el Plan-doc stale por días. AIDEC-2026-05-02-001 de Sentinel formalizó el gap y propuso format v4; este documento refleja la evolución upstream. PLAN-05 (`docs/plans/05-per-service-anomaly-thresholds.md`) y PLAN-07 mismo son los ejemplos canónicos del patrón `## Closing notes` aplicado retrospectivamente — ambos en Sentinel.
 
 ---
 
@@ -92,6 +92,8 @@ spec.md  →  plan.md  →  tasks.md  →  ┐
 
 Cada Charter StrayMark toma un subconjunto de tasks (típicamente una user story o una fase) y le añade las tres capas que SpecKit no provee: verificación ejecutable, declaración de archivos contra la que medir drift, y enganche con AILOG/auditoría.
 
+> **¿Qué pasa cuando una sola spec alimenta muchos Charters durante semanas?** Los artefactos de SpecKit (`plan.md`, `data-model.md`, `contracts/`, `tasks.md`) se desvían del código que entregan los Charters intermedios. Volver a ejecutar `/speckit-plan` sin más es *peor* — regenera afirmaciones sobre user stories ya entregadas que el código real no implementa. Ver `dist/.straymark/00-governance/SPECKIT-CHARTER-BRIDGE.md` → **"Spec maintenance during multi-Charter execution"** para la disciplina canónica: cuándo refrescar, prompt con scope limitado, tres gates mecánicos (validación contra la realidad del código, revisión hunk por hunk, separación en dos PRs) y la advertencia explícita de no volver a ejecutar `/speckit-tasks` a mitad de la ejecución.
+
 ### Modo B — Mantenimiento / post-MVP (caso real de Sentinel)
 
 No hay SpecKit corriendo. Los Plans 01–06 de Sentinel nacen de AILOGs y backlog post-MVP, no de specs. El campo `Origen:` del Charter apunta a un AILOG, no a un `specs/###-feature/`. Aquí el Charter StrayMark es freestanding.
@@ -117,16 +119,21 @@ Por eso no compiten: viven en momentos distintos del ciclo. SpecKit acaba en `ta
 
 ## 6. Nota sobre la visión Studio: "Stage" no es sinónimo de Charter
 
-`straymark-studio-vision.md` introduce un término adicional, **Stage**, que conviene no confundir con Charter. No son sinónimos: viven en niveles distintos del ciclo.
+`straymark-studio-vision.md` (un documento solo interno) introduce un término adicional, **Stage**, que conviene no confundir con Charter. No son sinónimos: viven en niveles distintos del ciclo.
 
 - **Stage** = etapa de trabajo que recorre las seis fases cognitivas del Studio (Spec → Implementation → Audit → Remediation → Governance → Closure & Deliver) y se cierra con un Closure Bundle firmado y hash-chained. Comandos propuestos en la visión: `straymark stage open/close/status` (no implementados; corresponden al Hito 2 de la evolución hacia Studio).
 - **Charter** = unidad acotada con verificación + drift + ancla de auditoría — el artefacto que define este documento. Los Charters viven *dentro de* un Stage; un Stage típicamente contiene uno o varios Charters más sus tasks asociados.
 
-La taxonomía implícita de la visión es de tres niveles: **Stage > Charter > Task**. El roadmap actual del CLI (`straymark-cli-roadmap.md` (preservado en `docs/decisions/proposals/`), Fases 1-3) opera enteramente al nivel de Charter (lo que Sentinel llamó "Plan"), que es el nivel donde existe evidencia empírica de Sentinel. Stage entraría al CLI más adelante como capa adicional, no como rename de Charter.
+La taxonomía implícita de la visión es de tres niveles: **Stage > Charter > Task**. El roadmap actual del CLI (`straymark-cli-roadmap.md` en `docs/decisions/proposals/`, Fases 1–3) opera enteramente al nivel de Charter (lo que Sentinel llamó "Plan"), que es el nivel donde existe evidencia empírica de Sentinel. Stage entraría al CLI más adelante como capa adicional, no como rename de Charter.
 
-## 7. Implicación para el roadmap del CLI StrayMark
+## 7. Cómo lo implementa el CLI
 
-Vale la pena reflejarlo en cómo se documenta el comando `straymark charter new` cuando llegue Fase 1 (`straymark-cli-roadmap.md` §3.2 (preservado en `docs/decisions/proposals/`)). Hoy el flag previsto `--from-ailog ID` cubre el Modo B. Probablemente convenga tener también `--from-spec specs/###-feature/` para el Modo A — pre-popula `Origen:` apuntando al `spec.md` de SpecKit, y opcionalmente hereda US relevantes a la sección Context. Eso es ejercicio para Fase 1, no para resolver hoy, pero conviene anotarlo en este documento como decisión abierta para cuando se diseñe la subcomanda.
+`straymark charter new` cubre ambos modos de origen, y los dos flags no se pueden combinar:
+
+- **`--from-spec specs/###-feature/spec.md`** es el Modo A. Rellena `originating_spec` con la ruta al `spec.md` de SpecKit. No copia user stories a la sección Context; esa parte la escribes tú.
+- **`--from-ailog AILOG-YYYY-MM-DD-NNN`** es el Modo B. Rellena `originating_ailogs`.
+
+Sin ninguno de los dos flags, el Charter es independiente. Los AILOGs escritos mientras se ejecuta el Charter van en un tercer campo, `execution_ailogs`. El comando completo está en la [Referencia CLI](../adopters/CLI-REFERENCE.md#straymark-charter-subcomando).
 
 ---
 

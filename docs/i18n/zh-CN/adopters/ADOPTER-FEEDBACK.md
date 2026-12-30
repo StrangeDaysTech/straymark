@@ -42,7 +42,7 @@ fw-4.13 到 fw-4.19 之间发布的大多数模式，都来自单一采用者
 ## 遥测数据是什么——以及它存放在哪里
 
 当你关闭一个 Charter（`straymark charter close`）时，StrayMark 会把结构化遥测数据记录到
-`.straymark/charters/CHARTER-NN.telemetry.yaml`——估算准确度（按时间，而非代码行数）、智能体行为、
+`.straymark/charters/CHARTER-NN.telemetry.yaml`——估算准确度（按时间，而非代码行数）、Agent 行为、
 外部审计结果、范围变更，以及定性的收获/摩擦点。其结构由
 [`charter-telemetry.schema.v0.json`](https://github.com/StrangeDaysTech/straymark/blob/main/dist/.straymark/schemas/charter-telemetry.schema.v0.json)
 定义。
@@ -51,7 +51,7 @@ fw-4.13 到 fw-4.19 之间发布的大多数模式，都来自单一采用者
 
 ## 如何分享
 
-1. **决定哪些是相关的。**很少需要整个遥测文件——有用的部分通常是一个能支撑某个具体论点的代码块
+1. **决定哪些是相关的。**很少需要整个遥测文件——有用的部分通常是能支撑某个具体论点的一个数据块
    （一个 `effort` 偏差、一个 `external_audit` 差异、一份 `qualitative.friction_points` 列表）。
 2. **匿名化。**在它离开你的仓库之前，去掉任何敏感信息——内部名称、密钥、私有仓库路径。
 3. **附到一个发现上。**把摘录粘贴到 *Adopter feedback / upstream finding* Issue 的遥测字段
@@ -66,7 +66,7 @@ StrayMark 按**独立验证次数**来固化模式：
 - **N=1**——在单一项目/领域中观察到的模式。已记录，但保持**手动**。
 - **N=2**——第二次独立验证，最好是在**不同的领域**。这是证明把该模式**自动化**进 CLI 合理性的关口。
 
-一个用 Rust 写的桌面应用，去验证一个最初在 Go 后端观察到的模式，远比另一个 Go 后端更强的 N=2。
+一个用 Rust 写的桌面应用，去验证一个最初在 Go 后端观察到的模式，是比另一个 Go 后端强得多的 N=2。
 所以当你宣告时——以及当你提交发现时——请说明你是否在验证一个已有模式，以及来自哪个领域。这一条上下文，
 往往是采用者所能贡献的最有价值的东西。
 

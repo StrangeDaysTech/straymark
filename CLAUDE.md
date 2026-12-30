@@ -1,27 +1,28 @@
 # StrayMark — Development Instructions
 
-This is the StrayMark project repository. It contains two main components, plus one experimental:
+This is the StrayMark project repository. It contains two main components, plus two experimental:
 
 - **Framework** (`dist/`): documentation templates, governance policies, and agent directives
 - **CLI** (`cli/`): the `straymark` Rust binary that manages the framework in user projects
 - **Loom** (`experiment-loom/`, EXPERIMENTAL): knowledge-graph/architecture visualization server — see `experiment-loom/README.md` and `experiment-loom/CHARTER-01-loom-server.md`
+- **Baton** (`experiment-baton/`, EXPERIMENTAL): cost-aware routing adviser and governance coherence checks — see `experiment-baton/01-baton-concept.md`
 
-The Rust code is a **Cargo workspace** (root `Cargo.toml`, members `core` + `cli`): `straymark-core` holds the shared document model and knowledge graph (one parser for the CLI and Loom); `Cargo.lock` and `[profile.release]` live at the workspace root; build artifacts land in the root `target/`.
+The Rust code is a **Cargo workspace** (root `Cargo.toml`, members `core`, `cli`, `experiment-loom`, `experiment-baton`): `straymark-core` holds the shared document model and knowledge graph (one parser for the CLI, Loom and Baton); `Cargo.lock` and `[profile.release]` live at the workspace root; build artifacts land in the root `target/`.
 
 ## Framework path discipline (self-adoption safeguard S4)
 
 StrayMark adopts StrayMark for its own development (decision: [`AIDEC-2026-07-13-001`](.straymark/07-ai-audit/decisions/AIDEC-2026-07-13-001-straymark-self-adoption.md), installed 2026-07-13 in PR #362). Two `.straymark/`-shaped things exist in this repo — **never confuse them**:
 
 - **`dist/.straymark/` = the framework DISTRIBUTION SOURCE — product under edit.** This is the shipped template. Edit it as *product* (it's what adopters receive). **Never read it as governance-in-force for this repo, and never write generated artifacts (AILOGs/AIDECs/telemetry) into it.** Never run a mutating `straymark` command with cwd or `--path` inside `dist/` — the CLI now refuses (safeguard S1), but the intent is yours to hold.
-- **`/.straymark/` (repo root) = the installed framework — governance IN FORCE.** It is **pinned to the last release** ("yesterday's tail"), so it may lag `dist/`. *That* is the governance you follow and where your artifacts go (AILOGs, decisions, Charters); `straymark status` shows the skew (safeguard S3).
+- **`/.straymark/` (repo root) = the installed framework — governance IN FORCE.** It is **pinned to a published release** ("yesterday's tail"), so it may lag `dist/`, sometimes by several versions. *That* is the governance you follow and where your artifacts go (AILOGs, decisions, Charters); `straymark status` shows the skew (safeguard S3).
 
-Rule of thumb: **`dist/` is what we ship; `/.straymark/` is what governs us.** They are one framework version apart on purpose.
+Rule of thumb: **`dist/` is what we ship; `/.straymark/` is what governs us.** They are different framework versions on purpose; `straymark status` shows which one is installed.
 
 ## Project Structure
 
 ```
 straymark/
-├── Cargo.toml              # Workspace root (members: core, cli) + release profile
+├── Cargo.toml              # Workspace root (core, cli, experiment-loom, experiment-baton) + release profile
 ├── Cargo.lock
 ├── core/                   # straymark-core: shared document model + typed knowledge graph
 │   └── src/
@@ -29,16 +30,21 @@ straymark/
 │       └── graph.rs        # Typed, bidirectional, orphan-preserving graph builder
 ├── cli/                    # Rust CLI source code
 │   ├── src/
-│   │   ├── main.rs         # Entry point, command routing
-│   │   ├── commands/       # Subcommands: init, update, remove, status, repair, validate, new, compliance, metrics, analyze, audit, explore, about
+│   │   ├── main.rs         # Entry point, command definitions and routing
+│   │   ├── commands/       # One file or folder per command (charter/, followups/, architecture/, loom/…)
 │   │   ├── tui/            # Terminal UI for `explore` (ratatui + crossterm)
+│   │   ├── validation.rs   # Rules of `validate`
+│   │   ├── compliance.rs   # Checks of `compliance`
+│   │   ├── followups.rs    # Follow-ups registry parser and writer
 │   │   ├── analysis_engine.rs # Code complexity analysis (arborist-metrics)
-│   │   ├── config.rs       # StrayMarkConfig, Checksums, ComplexityConfig
+│   │   ├── metrics_engine.rs, audit_engine.rs
+│   │   ├── config.rs       # Checksums (the project config lives in core)
 │   │   ├── download.rs     # GitHub API, ZIP downloads
 │   │   ├── inject.rs       # Directive injection system
 │   │   ├── manifest.rs     # dist-manifest.yml parser
 │   │   ├── platform.rs     # OS/arch detection
 │   │   ├── self_update.rs  # CLI auto-update
+│   │   ├── bin/            # Dev tools (gen_minimal_skills)
 │   │   └── utils.rs        # Output helpers, file hashing
 │   ├── tests/              # Integration tests
 │   └── Cargo.toml
@@ -47,26 +53,38 @@ straymark/
 │   ├── web/                # Sigma.js + graphology frontend (Vite/TS, built in CI only)
 │   ├── specs/              # SpecKit sets (001 knowledge graph, 002 architecture plan)
 │   └── CHARTER-01-loom-server.md
+├── experiment-baton/           # Baton (EXPERIMENTAL): straymark-baton crate + research notes
 ├── dist/                   # Framework distribution files
 │   ├── .straymark/          # Templates, governance, config
 │   ├── STRAYMARK.md         # Unified governance rules
+│   ├── .claude/skills/      # Skills: the source. .codex and .agent are generated, .qoder and .qwen are copies
 │   └── dist-manifest.yml   # What gets installed
 ├── docs/                   # Project documentation (EN + ES + zh-CN)
 ├── .github/workflows/      # CI/CD
 │   ├── release-cli.yml     # Build + release CLI binaries (publishes straymark-core first)
 │   ├── release-loom.yml    # Build + release Loom binaries (loom-* tags; npm build step; no crates.io)
-│   └── release-framework.yml
+│   ├── release-baton.yml   # Build + release Baton binaries (baton-* tags; no crates.io)
+│   ├── release-framework.yml
+│   ├── ci.yml              # Skill mirrors in sync + build (does NOT run cargo test)
+│   ├── dist-hygiene.yml    # No generated artifacts inside dist/
+│   └── deploy-website.yml
+├── website/                # straymark.dev (Docusaurus)
 └── README.md
 ```
 
 ## Versioning
 
-StrayMark uses **independent versions** for framework and CLI:
+StrayMark uses **independent versions** for each component. The version in force is the one in the file, not in this document:
 
-| Component | Tag format | Current | Example |
-|-----------|-----------|---------|---------|
-| Framework | `fw-X.Y.Z` | fw-4.2.0 | `fw-4.2.0` |
-| CLI | `cli-X.Y.Z` | cli-3.2.2 | `cli-3.2.2` |
+| Component | Tag format | Where the version lives |
+|-----------|-----------|---------|
+| Framework | `fw-X.Y.Z` | `dist/dist-manifest.yml` |
+| CLI | `cli-X.Y.Z` | `cli/Cargo.toml` |
+| `straymark-core` | none (crates.io only, published by the CLI release) | `core/Cargo.toml` |
+| Loom | `loom-X.Y.Z` | `experiment-loom/Cargo.toml` |
+| Baton | `baton-X.Y.Z` | `experiment-baton/Cargo.toml` |
+
+When `core` changes version, move the `straymark-core = { version = … }` bound in every crate that uses it (`cli/`, `experiment-loom/`, `experiment-baton/`) in the same commit.
 
 Follow [semver](https://semver.org/):
 - **Major**: breaking changes
@@ -218,6 +236,15 @@ Loom releases are GitHub-release-only (no crates.io while experimental). Tag for
 3. `git tag loom-X.Y.Z && git push origin loom-X.Y.Z` — `release-loom.yml` verifies the version matches the tag, builds the frontend (`npm ci && npm run build` in `experiment-loom/web/`, embedded via rust-embed), compiles the same 4-platform matrix as the CLI, and uploads `straymark-loom-vX.Y.Z-<target>.{tar.gz,zip}` assets. The release is marked `--latest=false` so CLI update flows are unaffected.
 4. Verify: `gh release view loom-X.Y.Z --json assets --jq '.assets[].name'` (4 binaries). `straymark loom serve` picks the new version automatically (version marker in `~/.straymark/bin/`).
 
+## Release Workflow — Baton (EXPERIMENTAL)
+
+Same shape as Loom, without a frontend: GitHub-release-only, tag `baton-X.Y.Z`.
+
+1. Bump `version` in `experiment-baton/Cargo.toml`, run `cargo check`, and add the entry to the root `CHANGELOG.md`.
+2. Commit via PR.
+3. `git tag baton-X.Y.Z && git push origin baton-X.Y.Z`. `release-baton.yml` checks that the version matches and builds the 4 platforms.
+4. Verify: `gh release view baton-X.Y.Z --json assets --jq '.assets[].name'` (4 binaries). Baton does not update itself; adopters download it again.
+
 ## Git Workflow
 
 ### Rules
@@ -271,11 +298,14 @@ Loom releases are GitHub-release-only (no crates.io while experimental). Tag for
 | `straymark status [path]` | Show installation health and doc stats |
 | `straymark status --where [path] [--out DIR]` | EXPERIMENTAL (Loom A1.4) — textual "you are here": load `architecture/model.yml`, project per-layer/per-component state (active/in-progress/implemented/has-debt/uncharted) from governance signals (charters + drift + open TDEs + on-disk inventory) via the pure `core::architecture::project`, highlight active components, and print the §8 "Where are we" summary. Degrades to a hint when no model exists. `--out` overrides the default `.straymark/architecture/` (lets you dogfood a non-installed repo) |
 | `straymark repair [path]` | Restore missing directories and framework files |
+| `straymark install-skills --agent <codex\|qoder\|qwen>` | Copy the skills to the agent's user folder (required only for Codex) |
+| `straymark approve <doc-id> --outcome <o> --reviewer <id> [--force]` | Record a human review on a document |
+| `straymark charter <new\|list\|status\|close\|drift\|batch-complete\|audit\|refresh-suggest\|amend>` | Manage Charters |
 | `straymark validate [path] [--staged]` | Validate documents for compliance and correctness |
 | `straymark new [path] [-t type] [--title]` | Create a new StrayMark document from a template |
 | `straymark compliance [path]` | Check regulatory compliance (EU AI Act, ISO 42001, NIST) |
 | `straymark metrics [path]` | Show governance metrics and documentation statistics |
-| `straymark analyze [path]` | Analyze code complexity (cognitive + cyclomatic metrics) |
+| `straymark analyze [path]...` | Analyze code complexity (cognitive + cyclomatic metrics) of files or directories |
 | `straymark analyze declared-vs-wired [path]` | Flag declared symbols (IPC/RPC proxy methods) with no implemented wiring counterpart — config-driven set-difference (POLISH-CHARTER-PATTERN sub-class 5) |
 | `straymark followups list [--bucket] [--status] [--severity] [--label]` | List follow-ups registry entries with filters |
 | `straymark followups status [FU-NNN]` | Registry pulse (counters recomputed on the fly) or entry detail |
@@ -287,6 +317,7 @@ Loom releases are GitHub-release-only (no crates.io while experimental). Tag for
 | `straymark followups set-status FU-NNN <status>` | Change an entry's status **and** recompute the CLI-owned counters in the same step — no `recount` to forget (#355) |
 | `straymark followups new --title … --origin "CHARTER-NN §Scope" [--bucket …] [--premise …] [--work-verb … [--design-provenance …]]` | Create an entry declared ex-ante, at Charter-declaration time, with an atomically-assigned id (#360); optionally declared (#432) |
 | `straymark followups declare FU-NNN --work-verb <v> [--design-provenance <p>]` | Write an entry's declared work classification (Baton #332) as one validated unit — the supported writer for the `Work verb` / `Design provenance` bullets (#432) |
+| `straymark followups merge-driver` / `install-merge-driver [path]` | Git merge driver for the registry, and its setup in each clone |
 | `straymark architecture generate [path] [--force] [--out DIR]` | EXPERIMENTAL (Loom A1.2) — write a first-draft `architecture/model.yml` + `plan.drawio` by mining codebase structure (top-level source dirs → components) enriched with ADR C4 diagrams + "Affected Components" tables. `--force` overwrites; `--out` overrides the default `.straymark/architecture/` |
 | `straymark architecture sync [path] [--out DIR] [--apply]` | EXPERIMENTAL (Loom A1.3) — append-only: detect new top-level source dirs / ADR components not yet covered by the model and append them to `model.yml` + `plan.drawio` (never clobbers human edits/geometry). Dry-run by default; `--apply` writes |
 | `straymark architecture validate [path] [--out DIR] [--output FMT]` | EXPERIMENTAL (Loom A1.3) — report model↔plan.drawio integrity signals (`undrawn`/`unmodeled`/`empty`) via `core::architecture::validate_model`. `--output text\|json\|markdown`; exits 1 when any signal is found (CI-gateable) |
@@ -300,17 +331,18 @@ Loom releases are GitHub-release-only (no crates.io while experimental). Tag for
 ### Build
 
 ```bash
-cd cli
-cargo build              # Debug
-cargo build --release    # Release
-cargo build --no-default-features  # Without TUI
+cargo build                        # Debug, whole workspace
+cargo build --release              # Release
+cargo build -p straymark-cli --no-default-features  # CLI without TUI and without analyze
 ```
 
 ### Test
 
 ```bash
-cargo test    # Full workspace suite
+cargo test --workspace
 ```
+
+CI does not run the tests. Run them locally before opening a PR that touches Rust code or `dist/` (several tests read the shipped skills and rules).
 
 **CLI integration tests** (`cli/tests/`) spawn the binary via `assert_cmd`. Use the **macro** `cargo_bin_cmd!("straymark")` (import `use assert_cmd::cargo_bin_cmd;`), **not** the function `Command::cargo_bin("straymark").unwrap()`. The function is deprecated since `assert_cmd` 2.1 (incompatible with a custom cargo build-dir) and the macro returns a `Command` directly — no `.unwrap()`.
 
@@ -319,6 +351,8 @@ cargo test    # Full workspace suite
 | Feature | Default | Description |
 |---------|---------|-------------|
 | `tui` | Yes | Terminal UI for `explore` (ratatui + crossterm + pulldown-cmark) |
+| `analyze` | Yes | Code complexity analysis (arborist-metrics) |
+| `dev-tools` | No | `gen_minimal_skills`, which regenerates the Codex and Antigravity skills |
 
 ### Key Dependencies
 
@@ -344,8 +378,8 @@ Public marketing + docs + blog site, served at https://straymark.dev. Source und
 website/
 ├── docusaurus.config.ts    # Site config: title, url, baseUrl, i18n, plugins, theme
 ├── sidebars.ts             # Docs sidebar structure
-├── package.json            # npm scripts: start/build/sync:docs/migrate:blog
-├── blog/                   # Blog posts (canonical EN). 14 posts.
+├── package.json            # npm scripts: dev/build/serve/sync:docs
+├── blog/                   # Blog posts (canonical EN)
 ├── src/                    # React components (custom landing, Hero, etc.)
 ├── static/                 # Static assets served at /, incl. CNAME
 ├── scripts/
@@ -362,8 +396,9 @@ Canonical docs live at the repo root in `docs/` (read by the `path: '../docs'` s
 
 | Script | What it does |
 |---|---|
-| `npm run start` | Dev server with hot reload (`prestart` runs `sync:docs` first). |
-| `npm run build` | Production build into `build/`. `prebuild` runs `sync:docs`. |
+| `npm run dev` | Dev server with hot reload (`predev` runs `sync:docs` and `generate:llms` first). |
+| `npm run start` | Production build, then serves it. Not the dev server. |
+| `npm run build` | Production build into `build/`. `prebuild` runs `sync:docs` and `generate:llms`; `postbuild` generates the blog feeds. |
 | `npm run serve` | Serve the production build locally for smoke-testing. |
 | `npm run sync:docs` | Mirror `docs/i18n/{locale}/` into `website/i18n/{locale}/.../current/`. Idempotent. |
 | `npm run migrate:blog` | One-off — only used during the initial Aparador → Docusaurus migration. |
@@ -391,7 +426,7 @@ For each non-default locale you need three things:
 
 1. The locale code in `locales` + a `localeConfigs[code]` entry (label shown in the dropdown).
 2. `website/i18n/{code}/code.json` — UI strings (hero, workflow, features section). Generate skeleton with `npm run write-translations -- --locale {code}` and translate the `message` fields. The `es` file is the reference shape.
-3. `website/i18n/{code}/docusaurus-plugin-content-blog/` — blog post translations + `authors.yml`. One file per canonical post (same filename).
+3. `website/i18n/{code}/docusaurus-plugin-content-docs-blog/current/` — blog post translations (the blog is a second docs instance). One file per canonical post (same filename).
 4. `docs/i18n/{code}/` — doc translations, copied automatically into `website/i18n/.../current/` by `sync:docs`. Also add the locale to `LOCALES` array in `website/scripts/sync-docs-i18n.ts`.
 5. Optionally `website/i18n/{code}/docusaurus-theme-classic/{navbar,footer}.json` for theme overrides.
 

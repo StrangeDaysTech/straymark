@@ -106,24 +106,37 @@
 
 3. **安装 pre-commit 钩子**
    ```bash
-   echo 'straymark validate --staged' > .git/hooks/pre-commit
+   printf '#!/bin/sh\nstraymark validate --staged\n' > .git/hooks/pre-commit
    chmod +x .git/hooks/pre-commit
    ```
 
-4. **安装开发工具（可选）**
+4. **接入 follow-ups merge driver**
+   ```bash
+   straymark followups install-merge-driver
+   ```
+
+   本仓库提交了一行 `.gitattributes`，将
+   `.straymark/follow-ups-backlog.md` 绑定到一个结构化的 merge driver，因为若不如此，
+   该注册表必然会在并行 PR 之间产生冲突，而“显而易见”的解决方式会悄悄回退已做出的关闭
+   （[#391](https://github.com/StrangeDaysTech/straymark/issues/391)）。
+
+   接入的另一半位于 `.git/config` 中，它从不提交——因此**每个克隆都必须运行一次该命令**。
+   如果跳过，git 会把注册表当作纯文本合并，冲突就会再次出现。
+
+5. **安装开发工具（可选）**
    ```bash
    # Markdown 检查
    npm install -g markdownlint-cli
    ```
 
-5. **创建分支**
+6. **创建分支**
    ```bash
-   git checkout -b feature/your-feature-name
+   git checkout -b feat/your-feature-name
    # 或
    git checkout -b fix/your-bug-fix
    ```
 
-6. **进行修改并验证**
+7. **进行修改并验证**
    ```bash
    straymark validate
    ```
@@ -135,6 +148,7 @@
 ### 提交前
 
 - [ ] 成功运行 `straymark validate`
+- [ ] 如果修改了 Rust 代码，请在仓库根目录运行 `cargo test`。CI 会构建代码，但不运行测试
 - [ ] 根据需要更新文档
 - [ ] 将自己添加到 CONTRIBUTORS.md（如适用）
 - [ ] 编写清晰的 PR 描述
@@ -198,7 +212,7 @@ chore(ci): update GitHub Actions workflow
 - 使用 ATX 风格标题（`#`、`##` 等）
 - 使用带语言标识符的围栏代码块
 - 使用表格展示结构化数据
-- 实际操作中尽量保持行宽在 120 字符以内
+- 在可行的情况下保持行宽在 120 字符以内
 - 使用空行分隔章节
 
 ### YAML Front-matter
@@ -251,7 +265,8 @@ StrayMark 文档：
    - `dist/dist-templates/directives/`（分发模板）
 
 4. **更新验证**
-   - 在 CLI 验证逻辑中添加新类型（`cli/src/commands/validate.rs`）
+   - 在 `core/src/document.rs` 中添加该类型
+   - 在 `cli/src/validation.rs` 中添加其规则
    - `dist/.github/workflows/docs-validation.yml`
 
 5. **记录变更**
@@ -278,26 +293,31 @@ StrayMark 文档：
 
 ## CLI 开发
 
-StrayMark CLI 使用 Rust 编写，位于 `cli/` 目录。
+Rust 代码是一个包含四个 crate 的 Cargo workspace。请在仓库根目录运行以下命令。
+
+| 目录 | Crate | 说明 |
+|---|---|---|
+| `core/` | `straymark-core` | 文档模型和知识图谱，由其他 crate 共享 |
+| `cli/` | `straymark-cli` | `straymark` 命令 |
+| `experiment-loom/` | `straymark-loom` | Loom，Web 视图（实验性） |
+| `experiment-baton/` | `straymark-baton` | Baton，路由顾问（实验性） |
 
 ### 编译
 
 ```bash
-cd cli
 cargo build
 ```
 
 ### 运行测试
 
 ```bash
-cd cli
-cargo test
+cargo test --workspace        # 全部
+cargo test -p straymark-cli   # 仅 CLI
 ```
 
 ### Release 构建
 
 ```bash
-cd cli
 cargo build --release
 ```
 
@@ -307,26 +327,30 @@ Release 二进制文件经过 LTO 优化并精简以获得最小体积。
 
 ```
 cli/src/
-├── main.rs              # 入口点 + clap CLI 定义
-├── commands/
-│   ├── mod.rs           # 子命令路由
-│   ├── init.rs          # straymark init [path]
-│   ├── update.rs        # straymark update (组合)
-│   ├── update_framework.rs # straymark update-framework
-│   ├── update_cli.rs    # straymark update-cli
-│   ├── remove.rs        # straymark remove [--full]
-│   ├── status.rs        # straymark status [path]
-│   └── about.rs         # straymark about
-├── config.rs            # 配置和校验和管理
-├── download.rs          # GitHub Releases API（前缀过滤）
-├── inject.rs            # 指令文件注入（标记）
-├── manifest.rs          # dist-manifest.yml 解析
-├── platform.rs          # 操作系统/架构检测，用于二进制下载
-├── self_update.rs       # CLI 二进制自更新逻辑
-└── utils.rs             # 辅助函数（哈希、颜色、路径）
+├── main.rs              # 入口点和命令定义
+├── commands/            # 每个命令一个文件或目录
+├── validation.rs        # `straymark validate` 的规则
+├── compliance.rs        # `straymark compliance` 的检查
+├── followups.rs         # follow-ups 注册表
+├── analysis_engine.rs   # 代码复杂度
+├── metrics_engine.rs    # 治理指标
+├── audit_engine.rs      # 审计报告
+├── config.rs            # 已安装文件的校验和
+├── download.rs          # GitHub Releases API
+├── inject.rs            # CLAUDE.md、AGENTS.md 等文件中的规则
+├── manifest.rs          # dist-manifest.yml
+├── self_update.rs       # CLI 更新
+└── tui/                 # `straymark explore`
 ```
 
-> **注意**：Framework 和 CLI 使用独立版本管理（`fw-*` 和 `cli-*` 标签）。详情参见 [CLI 参考手册](adopters/CLI-REFERENCE.md#版本管理)。
+### Skills
+
+`dist/.claude/skills/` 中的 skills 是源文件。编辑其中一个之后：
+
+1. 重新生成 Codex 和 Antigravity 版本：`cd cli && cargo run --bin gen_minimal_skills --features dev-tools`。CI 会检查它们是否一致。
+2. 将该文件原样复制到 `dist/.qoder/skills/` 和 `dist/.qwen/skills/`。
+
+> **注意**：每个组件都有自己的版本和标签（`fw-*`、`cli-*`、`loom-*`、`baton-*`）。详情参见 [CLI 参考手册](adopters/CLI-REFERENCE.md#版本管理)。
 
 ---
 
@@ -338,6 +362,14 @@ cli/src/
 2. 查看 [Discussions](https://github.com/StrangeDaysTech/straymark/discussions)
 3. 开启新的 Discussion 提问
 4. 为特定 Bug 或功能开启 Issue
+
+### 正在采用 StrayMark？
+
+如果你正在真实项目中使用 StrayMark，并希望向上游发送遥测和发现：
+
+1. 在 [Adopters 讨论类别](https://github.com/StrangeDaysTech/straymark/discussions/new?category=adopters)中**宣告采用**——这会记录你的采用情况以及你承诺分享的内容。
+2. 使用 *Adopter feedback / upstream finding* 模板将**发现提交**为 Issue，并与你的采用讨论交叉链接。
+3. 完整流程参见[采用者反馈指南](adopters/ADOPTER-FEEDBACK.md)和[采用者注册表](../../../ADOPTERS.md)。
 
 ---
 
