@@ -72,9 +72,10 @@ jobs:
           ref: ${{ needs.resolve-version.outputs.tag }}
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.target }}
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update --target ${{ matrix.target }}
+          rustup default stable
 
       - name: Install OpenSSL (Linux)
         if: matrix.os == 'ubuntu-latest'
@@ -204,7 +205,9 @@ jobs:
           ref: ${{ needs.resolve-version.outputs.tag }}
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
 
       - name: Publish straymark-core (if version not yet on crates.io)
         env:
