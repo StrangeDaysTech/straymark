@@ -39,7 +39,9 @@ jobs:
       - uses: actions/checkout@v6
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
 
       - name: Install OpenSSL (Linux)
         run: sudo apt-get update && sudo apt-get install -y libssl-dev pkg-config
@@ -59,7 +61,9 @@ jobs:
       - uses: actions/checkout@v6
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
 
       - name: Install OpenSSL (Linux)
         run: sudo apt-get update && sudo apt-get install -y libssl-dev pkg-config
