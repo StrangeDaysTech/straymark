@@ -18,6 +18,7 @@ El material atemporal — leer esto para entender *qué* es StrayMark y *por qu�
 
 | Documento | Qué cubre |
 |---|---|
+| [`PR-AND-COMMIT-DOCUMENTATION.md`](/docs/contributors/PR-AND-COMMIT-DOCUMENTATION) | Cómo escribir commits y pull requests en este repositorio. *(Solo en inglés por ahora.)* |
 | [`TRANSLATION-GUIDE.md`](/docs/contributors/TRANSLATION-GUIDE) | Reglas y convenciones para traducir la documentación de StrayMark a idiomas adicionales. Leer antes de enviar un PR que agregue o modifique un archivo de `i18n/`. *(Solo en inglés por ahora.)* |
 
 ## Propuestas históricas (archivadas)

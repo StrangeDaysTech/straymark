@@ -25,7 +25,7 @@ StrayMark es un **framework + CLI** que externaliza la disciplina cognitiva del 
 
 Proporciona:
 
-- **12 tipos de documentos estructurados** cubriendo el ciclo de vida completo del desarrollo y la IA
+- **12 tipos de documentos estructurados** que cubren el ciclo de vida completo del desarrollo y la IA, más 4 para China (opt-in)
 - **Charter** como unidad de ejecución del agente — trabajo acotado declarado ex-ante, auditado ex-post
 - **Responsabilidad de agentes IA** mediante identificación obligatoria, seguimiento de confianza y límites de autonomía
 - **Supervisión humana** a través de flujos de revisión requeridos para cambios críticos y de alto riesgo
@@ -36,13 +36,13 @@ Proporciona:
 
 > **"Ningún cambio significativo sin un rastro documentado — y un espacio de decisión acotado para el agente."**
 
-StrayMark asegura que cada cambio significativo — ya sea hecho por humano o IA — esté documentado, atribuido y sea auditable. La disciplina produce evidencia compatible con **ISO/IEC 42001**, **EU AI Act** y **NIST AI RMF** — pero la meta es la calidad de ingeniería primero; el cumplimiento es lo que cae como subproducto cuando la disciplina es real (ver Principio #4 en [`Propuesta/straymark-design-principles.md`](https://github.com/StrangeDaysTech/straymark/blob/main/Propuesta/straymark-design-principles.md)).
+StrayMark asegura que cada cambio significativo — ya sea hecho por humano o IA — esté documentado, atribuido y sea auditable. La disciplina produce evidencia compatible con **ISO/IEC 42001**, **EU AI Act** y **NIST AI RMF** — pero la meta es la calidad de ingeniería primero; el cumplimiento es lo que cae como subproducto cuando la disciplina es real (ver Principio #4 en [`DESIGN-PRINCIPLES.md`](https://github.com/StrangeDaysTech/straymark/blob/main/docs/i18n/es/contributors/DESIGN-PRINCIPLES.md)).
 
 ### ¿Por Qué Ahora?
 
 Los agentes de IA generan código rápido. No generan código coherente. Después de suficientes turnos, un agente pierde el hilo: re-introduce patrones rechazados por el equipo, acumula deuda técnica oculta y produce trabajo que compila pero no encaja con el grano del sistema. Cuanto más rápido va el agente, más difícil es ver esa deuda — hasta que una regresión, un incidente o una refactorización la sacan a la superficie.
 
-En paralelo, el piso regulatorio sube — el **EU AI Act es obligatorio desde agosto 2026** e **ISO/IEC 42001** es ahora el estándar internacional para Sistemas de Gestión de IA. Adoptar StrayMark aborda primero el problema de ingeniería; la evidencia regulatoria se produce como subproducto de la disciplina, lista cuando un auditor la pida.
+En paralelo, el piso regulatorio sube — el **EU AI Act** se aplica por etapas desde febrero de 2025, sus obligaciones de alto riesgo empiezan en diciembre de 2027, e **ISO/IEC 42001** es ahora el estándar internacional para Sistemas de Gestión de IA. Adoptar StrayMark aborda primero el problema de ingeniería; la evidencia regulatoria se produce como subproducto de la disciplina, lista cuando un auditor la pida.
 
 ### Lo que StrayMark NO Es
 
@@ -78,15 +78,15 @@ StrayMark proporciona archivos de configuración para:
 
 | Plataforma | Archivo de Configuración | Estado |
 |------------|--------------------------|--------|
-| **Universal (estándar AGENTS.md)** | `AGENTS.md` | Soportado |
-| **Claude Code** (Anthropic) | `CLAUDE.md` | Soportado |
-| **Cursor** | `.cursorrules` | Soportado |
-| **GitHub Copilot CLI** | `.github/copilot-instructions.md` | Soportado |
-| **Antigravity CLI** (`agy`, Google) | `GEMINI.md` + `.agent/skills/` | Soportado |
-| **Qwen Code** (Alibaba) *(fw-4.41.0+)* | `QWEN.md` + `.qwen/skills/` | Soportado |
-| **Codex CLI** (OpenAI) *(fw-4.19.0+)* | `AGENTS.md` + `~/.codex/skills/` | Soportado (ejecuta `straymark install-skills --agent codex`) |
-| **Qoder CLI** | `AGENTS.md` + `.qoder/skills/` | Soportado |
-| **Otras Herramientas IA** | Copiar reglas de cualquier archivo de config | Adaptable |
+| **Universal (estándar AGENTS.md)** | `AGENTS.md` | ✅ Soportado |
+| **Claude Code** (Anthropic) | `CLAUDE.md` | ✅ Soportado |
+| **Cursor** | `.cursorrules` | ✅ Soportado |
+| **GitHub Copilot CLI** | `.github/copilot-instructions.md` | ✅ Soportado |
+| **Antigravity CLI** (`agy`, Google) | `GEMINI.md` + `.agent/skills/` | ✅ Soportado |
+| **Qwen Code** (Alibaba) *(fw-4.41.0+)* | `QWEN.md` + `.qwen/skills/` | ✅ Soportado |
+| **Codex CLI** (OpenAI) *(fw-4.19.0+)* | `AGENTS.md` + `~/.codex/skills/` | ✅ Soportado (ejecuta `straymark install-skills --agent codex`) |
+| **Qoder CLI** | `AGENTS.md` + `.qoder/skills/` | ✅ Soportado |
+| **Otras Herramientas IA** | Copiar reglas de cualquier archivo de config | ✅ Adaptable |
 
 ### Metodologías Compatibles
 
@@ -144,34 +144,20 @@ La disciplina que StrayMark externaliza — alcance explícito, decisiones decla
 
 | Estándar | Cómo Ayuda StrayMark |
 |----------|---------------------|
-| **IEEE 830** (SRS) | Documentos REQ siguen formato estructurado de requisitos |
-| **ISO/IEC 25010** | Atributos de calidad documentados en ADRs |
+| **ISO/IEC/IEEE 29148:2018** | Los documentos REQ siguen un formato estructurado de requisitos con interfaces externas y trazabilidad |
+| **ISO/IEC 25010:2023** | 9 características de calidad evaluadas en ADRs y en los requisitos no funcionales de REQ |
+| **ISO/IEC/IEEE 29119-3:2021** | Los documentos TES siguen la jerarquía de documentación de pruebas (Política → Estrategia → Plan) |
 | **ISO/IEC 12207** | Cobertura de documentación del ciclo de vida |
 
-### Documentación de Arquitectura
+### Gestión y Gobernanza de IA
 
 | Estándar | Cómo Ayuda StrayMark |
 |----------|---------------------|
-| **ADR (Architecture Decision Records)** | Soporte nativo de ADR con metadatos extendidos |
-| **arc42** | ADRs complementan documentación de decisiones de arc42 |
-| **Modelo C4** | ADRs documentan decisiones en cada nivel de C4 |
-
-### Cumplimiento y Gobernanza
-
-| Regulación | Cómo Ayuda StrayMark |
-|------------|---------------------|
-| **GDPR** | Documentos ETH para evaluaciones de impacto de privacidad |
-| **SOC 2** | Documentación de cambios y registro de accesos |
-| **ISO 27001** | Documentación de decisiones de seguridad |
-| **HIPAA** | Pistas de auditoría para aplicaciones de salud |
-
-### Gobernanza de IA
-
-| Marco | Cómo Ayuda StrayMark |
-|-------|---------------------|
-| **EU AI Act** | Transparencia a través de AILOG/AIDEC; supervisión humana via ETH |
-| **NIST AI RMF** | Documentación de riesgos en registros de decisión |
-| **IEEE 7000** | Consideraciones éticas en documentos ETH |
+| **ISO/IEC 42001:2023** | Estándar vertebral — AI-GOVERNANCE-POLICY.md mapea todos los controles del Anexo A a documentos StrayMark |
+| **EU AI Act** | Clasificación de riesgo en ETH, plazos de reporte de incidentes en INC, campos regulatorios en AILOG |
+| **NIST AI RMF 1.0 / 600-1** | 12 categorías de riesgo de GenAI en ETH/AILOG, cobertura de MAP/MEASURE/MANAGE/GOVERN |
+| **ISO/IEC 23894:2023** | Gestión de riesgos de IA alineada con ETH y AI-RISK-CATALOG |
+| **GDPR** | Documentos ETH con sección de Base Legal GDPR, DPIA para evaluaciones de impacto en la privacidad |
 
 ### Cobertura Regulatoria China *(opt-in vía `regional_scope: china`)*
 
@@ -184,7 +170,30 @@ La disciplina que StrayMark externaliza — alcance explícito, decisiones decla
 | **GB/T 45652-2025** | Sección de seguridad de datos de entrenamiento en SBOM y MCARD; campo `gb45652_training_data_compliance` |
 | **CSL 2026** | Extensión de INC con `csl_severity_level`, reglas de coherencia de plazos (ventanas 1h / 4h+72h+30d) |
 
-> Activar añadiendo `china` a `regional_scope` en `.straymark/config.yml`. Ver la sección *Configuración* abajo y la guía instalada `CHINA-REGULATORY-FRAMEWORK.md` para detalles.
+> Se activa añadiendo `china` a `regional_scope` en `.straymark/config.yml`. Ver la sección *Configuración* más abajo y la guía instalada `CHINA-REGULATORY-FRAMEWORK.md` para más detalles.
+
+### Documentación de Arquitectura
+
+| Estándar | Cómo Ayuda StrayMark |
+|----------|---------------------|
+| **ADR (Architecture Decision Records)** | Soporte nativo de ADR con metadatos extendidos y reglas de inmutabilidad |
+| **arc42** | Los ADRs complementan la documentación de decisiones de arc42 |
+| **Modelo C4** | Los ADRs documentan decisiones en cada nivel de C4 (ver `C4-DIAGRAM-GUIDE.md`) |
+
+### Cumplimiento y Gobernanza
+
+| Regulación | Cómo Ayuda StrayMark |
+|------------|---------------------|
+| **GDPR** | Documentos ETH para privacidad, DPIA para el impacto en la protección de datos |
+| **SOC 2** | Documentación de cambios y registro de accesos vía AILOG |
+| **ISO 27001** | Documentación de decisiones de seguridad vía evaluaciones SEC |
+| **HIPAA** | Pistas de auditoría para aplicaciones de salud |
+
+### Observabilidad (Opcional)
+
+| Estándar | Cómo Ayuda StrayMark |
+|----------|---------------------|
+| **OpenTelemetry** | Secciones opcionales de observabilidad en REQ, TES, INC; tag `observabilidad` para cambios de instrumentación |
 
 ---
 
@@ -225,13 +234,13 @@ El CLI automáticamente:
 - Configura la estructura de directorios `.straymark/`
 - Crea `STRAYMARK.md` con las reglas de gobernanza
 - Configura las directivas de agentes IA (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `QWEN.md`, `.cursorrules`, etc.)
-- Copia workflows de CI/CD
+- Copia los skills de los agentes y el workflow de CI
 
 ### Opción 2: Configuración Manual
 
 1. **Descargar el último release**
 
-   Ve a [GitHub Releases](https://github.com/StrangeDaysTech/straymark/releases) y descarga el último release `fw-*` (ej. `fw-4.13.4`).
+   Ve a [GitHub Releases](https://github.com/StrangeDaysTech/straymark/releases) y descarga el último release `fw-*` (ej. `fw-4.45.1`).
 
 2. **Extraer en tu proyecto**
    ```bash
@@ -243,6 +252,8 @@ El CLI automáticamente:
    git add .straymark/ STRAYMARK.md
    git commit -m "chore: adoptar StrayMark para gobernanza de documentación"
    ```
+
+El ZIP no configura tus agentes de IA. Para eso, instala el CLI y ejecuta `straymark init .`.
 
 ---
 
@@ -347,13 +358,12 @@ El CLI automáticamente:
 
 2. **Habilitar hooks pre-commit (opcional)**
    ```bash
-   # Crear el hook pre-commit
-   echo '#!/bin/sh
-   straymark validate --staged' > .git/hooks/pre-commit
+   # Instalar el hook pre-commit
+   printf '#!/bin/sh\nstraymark validate --staged\n' > .git/hooks/pre-commit
    chmod +x .git/hooks/pre-commit
 
-   # O con Husky
-   npx husky add .husky/pre-commit "straymark validate --staged"
+   # O con Husky 9+
+   echo 'straymark validate --staged' > .husky/pre-commit
    ```
 
 3. **Habilitar GitHub Actions (opcional)**
@@ -400,7 +410,7 @@ Un proyecto sin `china` en `regional_scope` no se ve afectado: ningún archivo n
 Cada plataforma de IA tiene su propio archivo de configuración que:
 
 1. Identifica al agente (ej. `claude-code-v1.0`)
-2. Define cuándo documentar (>10 líneas, cambios de seguridad, etc.)
+2. Define cuándo documentar (código complejo, cambios de seguridad, etc.)
 3. Establece límites de autonomía
 4. Especifica ubicación de plantillas
 5. Requiere reporte de documentación
@@ -437,9 +447,11 @@ Para agregar un nuevo tipo de documento:
 
 4. **Actualizar validación**
 
-   Agregar el nuevo prefijo de tipo a:
-   - Reglas de validación en el CLI (`straymark validate`)
-   - `.github/workflows/docs-validation.yml`
+   Agrega el prefijo a `DOC_TYPE_PREFIXES` en `.github/workflows/docs-validation.yml`.
+
+**El CLI no conoce tu tipo.** La lista de tipos es parte del binario: `straymark new` no puede crearlo, y `validate`, `status` y `metrics` lo ignoran. Para tener soporte completo, propón el tipo upstream.
+
+`update-framework` reemplaza `docs-validation.yml` sin preguntar, así que repite el paso 4 después de cada actualización.
 
 ### Personalizar Estructura de Carpetas
 
@@ -448,18 +460,15 @@ La estructura de carpetas numerada (`00-governance`, `01-requirements`, etc.) es
 - Clara separación de responsabilidades
 - Navegación fácil
 
-Puedes renombrar carpetas, pero actualiza todas las referencias en:
-- Archivos de configuración de agente
-- Documentos de gobernanza
-- Reglas de validación del CLI
+No las renombres. `straymark new`, `status` y `repair` usan estas rutas exactas, así que una carpeta renombrada se reporta como faltante y se crea de nuevo. Puedes añadir tus propias carpetas.
 
 ---
 
 ## Verificación
 
-### Verificación con Skills (Claude Code)
+### Verificación con Skills
 
-Si usas Claude Code, verifica el cumplimiento de documentación con el skill integrado:
+Desde cualquier agente con skills (Claude Code, Codex CLI, Antigravity CLI, Qoder, Qwen Code):
 
 ```bash
 /straymark-status
@@ -495,17 +504,17 @@ straymark validate
 
 ## Auditoría Externa (Opcional)
 
-A partir de `fw-4.9.0`, cuando co-implementas Charters con un asistente IA en el loop (Claude Code, Antigravity CLI, Cursor), puedes opcionalmente correr una auditoría externa multi-modelo al cierre del Charter. Dos skills envuelven la orquestación subyacente del CLI:
+A partir de `fw-4.9.0`, cuando co-implementas Charters con un asistente de IA (Claude Code, Antigravity CLI, Cursor), puedes ejecutar opcionalmente una auditoría externa multi-modelo al cierre del Charter. Tres skills envuelven la orquestación subyacente del CLI:
 
-- **`/straymark-audit-prompt CHARTER-XX`** — escribe el audit prompt unificado en el path canónico `.straymark/audits/<id>/audit-prompt.md`. El operador abre N CLIs auditoras y corre `/straymark-audit-execute` en cada una. Sin copy/paste.
-- **`/straymark-audit-execute [CHARTER-XX]`** *(fw-4.9.0+)* — corre dentro de una CLI auditora (agy, claude-cli, copilot-cli, codex-cli). Lee el prompt, audita con tool use citando `path:línea`, escribe un report con el id del modelo en el nombre.
-- **`/straymark-audit-review CHARTER-XX`** — consolida N reports en un `review.md` de seis secciones (Resumen ejecutivo / Alcance / Evaluación por auditor / Plan de remediación P0-P4 / Descartados / Calificación de auditores) y mergea el YAML `external_audit:` en la telemetría del Charter.
+- **`/straymark-audit-prompt CHARTER-XX`** — escribe el prompt unificado de auditoría en el path canónico `.straymark/audits/<id>/audit-prompt.md`. El operador abre N CLIs auditoras y ejecuta `/straymark-audit-execute` en cada una. Sin copiar y pegar.
+- **`/straymark-audit-execute [CHARTER-XX]`** *(fw-4.9.0+)* — corre dentro de una CLI auditora (agy, claude-cli, copilot-cli, codex-cli). Lee el prompt, audita con tool use citando `path:line` y escribe un report identificado por el id de modelo del auditor.
+- **`/straymark-audit-review CHARTER-XX`** — consolida N reports en un `review.md` de siete secciones (Resumen ejecutivo / Alcance / Evaluación por auditor / Plan de remediación P0-P4 / Descartados / Calificación de auditores / Crédito) y fusiona el YAML `external_audit:` en la telemetría del Charter.
 
-El agente **proactivamente ofrecerá** la auditoría en un momento específico del workflow — cuando la implementación está lista, el drift check está limpio, y `charter close` no se ha invocado. La recomendación es SÍ/NO basada en la superficie de riesgo y complejidad del Charter (heurísticas en `.straymark/00-governance/AGENT-RULES.md` §12).
+El agente **ofrecerá de forma proactiva** la auditoría en un momento específico del flujo — cuando la implementación está lista, el chequeo de drift está limpio y `charter close` no se ha invocado. La recomendación es SÍ/NO según la superficie de riesgo y la complejidad del Charter (heurísticas en `.straymark/00-governance/AGENT-RULES.md` §12).
 
-**La auditoría externa es completamente opcional** y **nunca enforced**. El scope declarativo del Charter + drift check + disciplina AILOG ya proporcionan cierre riguroso. La auditoría agrega señal cross-modelo cuando el Charter tocó superficie de seguridad, introdujo componentes nuevos, o tiene funciones de alta complejidad en el diff. Declina libremente si el costo (2-3 auditores LLM) no se ajusta al valor de tu caso.
+**La auditoría externa es completamente opcional** y **nunca se impone**. El scope declarativo del Charter + el chequeo de drift + la disciplina AILOG ya proporcionan un cierre riguroso. La auditoría agrega señal entre modelos cuando el Charter tocó superficie de seguridad, introdujo componentes nuevos o tiene funciones de alta complejidad en el diff. Declínala con libertad si el costo (2-3 auditores LLM) no se ajusta al valor en tu caso.
 
-Para los comandos CLI subyacentes (PREPARE / CALIBRATE / FINALIZE / `--merge-into`), ver [`CLI-REFERENCE.md` § straymark charter audit](./CLI-REFERENCE.md#straymark-charter-audit).
+Para los comandos CLI subyacentes (`--prepare`, `--merge-reports`, `--merge-into`), ver [`CLI-REFERENCE.md` § straymark charter audit](./CLI-REFERENCE.md#straymark-charter-audit).
 
 ---
 
@@ -562,7 +571,7 @@ R: Tienes tres opciones:
 **P: ¿Qué pasa si mi asistente de IA no sigue las reglas?**
 
 R: Las reglas de StrayMark son instrucciones, no cumplimiento forzado. Si un asistente de IA crea documentación no conforme:
-1. El hook pre-commit detectará errores de validación
+1. El hook pre-commit (`straymark validate --staged`) detectará errores de validación
 2. CI/CD marcará problemas en PRs
 3. Puedes corregir manualmente y educar a la IA en el siguiente prompt
 
@@ -572,6 +581,11 @@ R: Las reglas de StrayMark son instrucciones, no cumplimiento forzado. Si un asi
 
 - **Referencia CLI**: [CLI-REFERENCE.md](CLI-REFERENCE.md) — referencia detallada de comandos
 - **Flujos de Trabajo**: [WORKFLOWS.md](WORKFLOWS.md) — patrones de uso diario recomendados
+- **Feedback de adoptantes**: [ADOPTER-FEEDBACK.md](ADOPTER-FEEDBACK.md) — cómo anunciar tu adopción y enviar telemetría/hallazgos upstream
 - **Issues**: [GitHub Issues](https://github.com/StrangeDaysTech/straymark/issues)
 - **Discusiones**: [GitHub Discussions](https://github.com/StrangeDaysTech/straymark/discussions)
 - **Contribuir**: Ver [CONTRIBUTING.md](https://github.com/StrangeDaysTech/straymark/blob/main/docs/i18n/es/CONTRIBUTING.md)
+
+> **¿Usas StrayMark en un proyecto real?** Considera registrarte como adoptante — ver
+> [`ADOPTERS.md`](https://github.com/StrangeDaysTech/straymark/blob/main/ADOPTERS.md). Los adoptantes
+> que devuelven telemetría y hallazgos son la vía por la que el framework evoluciona con evidencia real.

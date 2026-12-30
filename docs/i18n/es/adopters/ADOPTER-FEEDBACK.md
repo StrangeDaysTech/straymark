@@ -35,7 +35,7 @@ La retroalimentación tiene dos naturalezas distintas, así que tiene dos hogare
 |---|---|---|
 | **Dónde** | Discussions → categoría **Adopters** | **Issues** (plantilla `Adopter feedback / upstream finding`) |
 | **Cuándo** | Una vez, al adoptar | De forma continua, conforme descubres cosas |
-| **Qué** | Tu proyecto, stack, versiones, a qué te comprometes | Una brecha, fricción, bug o candidato a patrón concreto — respaldado con telemetría |
+| **Qué** | Tu proyecto, stack, versiones, qué te comprometes a enviar | Una brecha, fricción, bug o candidato a patrón concreto — respaldado con telemetría |
 | **Ciclo de vida** | Queda abierto como tu registro de adopción | Se cierra cuando se atiende |
 
 Abre primero la [discusión de Adopters](https://github.com/StrangeDaysTech/straymark/discussions/new?category=adopters);

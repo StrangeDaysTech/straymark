@@ -178,7 +178,7 @@ Remove StrayMark from the current project.
 - **Framework files you edited are deleted too.** Commit or copy them first if you want to keep the changes.
 - **Rules outside the markers stay** in `CLAUDE.md`, `AGENTS.md` and the other agent files. Delete them by hand ([issue #461](https://github.com/StrangeDaysTech/straymark/issues/461)).
 
-> **Before cli-3.51.0**, `remove` deleted whole folders. Charters, audits, the follow-ups registry and skills of your own could go with them ([issue #454](https://github.com/StrangeDaysTech/straymark/issues/454)). Update the CLI before running it.
+> **Before cli-3.51.0**, `remove` deleted some folders whole. Skills of your own, governance exceptions and guides you had added to `03-implementation/` went with them ([issue #454](https://github.com/StrangeDaysTech/straymark/issues/454)). Update the CLI before running it.
 
 **Example:**
 
@@ -315,11 +315,13 @@ Repair a broken StrayMark installation by restoring missing directories and fram
 **What it does:**
 
 1. Creates the missing directories
-2. Downloads the framework release you have installed, only if files are missing, and restores them. Since cli-3.51.0 it also finds a single missing file; before, a file was restored only when its whole folder was missing
-3. Restores `STRAYMARK.md` and the agent directives if `STRAYMARK.md` is missing
+2. If framework files are missing, downloads the **latest** framework release and restores them. Since cli-3.51.0 it also finds a single missing file; before, a file was restored only when its whole folder was missing
+3. Restores each agent file that is missing (`CLAUDE.md`, `AGENTS.md`…). Since cli-3.51.0 it also rewrites the StrayMark block when its markers are damaged, and keeps the rest of the file
 4. Updates the stored checksums for the restored files only, so `update-framework` still asks about files you edited *(cli-3.51.0+)*
 
-It does not change files that exist, whether they are yours or the framework's. To undo your edits in a framework file, delete it and run `repair`.
+It does not touch your documents or the framework files that exist. To undo your edits in a framework file, delete it and run `repair`.
+
+If your project uses an older framework version, the restored files are newer than the rest. Run `update-framework` to bring everything to the same version.
 
 **Example:**
 
@@ -376,7 +378,7 @@ Re-running the command replaces every skill of the same name in the target. It c
 
 ---
 
-### `straymark validate [path] [--fix] [--staged] [--commit-msg <FILE>] [--agent <codex>] [--include-charters] [--check-pending-reviews [--max-pending-days N]]`
+### `straymark validate [path] [--fix] [--staged] [--commit-msg <FILE>] [--agent <codex|qoder|qwen>] [--include-charters] [--check-pending-reviews [--max-pending-days N]]`
 
 Validate StrayMark documents for compliance and correctness.
 
@@ -403,6 +405,7 @@ Validate StrayMark documents for compliance and correctness.
 - Related document existence (`REF-001`). **Error since cli-3.46.0** (#419): an unresolvable `related:` reference fails validation — it is a phantom citation, not a style issue.
 - Unresolved id citations in document bodies (`REF-003`, *cli-3.46.0+, #419*): bodies of dated documents — and of Charters, under `--include-charters` — are scanned for id-shaped tokens (`AILOG-YYYY-MM-DD-NNN`, `FU-NNN`, `CHARTER-NN`, …) that resolve to no document, charter, or follow-up. **Warn-first**: legacy content and intentional phantom citations (test fixtures, examples) trip the rule, so it advises until adopters measure a baseline. FU tokens in AILOG bodies are exempt — `FOLLOWUP-UNTRACKED-ID` owns that class.
 - Untracked follow-up ids *(cli-3.41.0+, #392)*: an AILOG whose body mentions a `FU-NNN` / `FU-NNN-NNN` id outside its own `## Follow-ups` section — where the extractor cannot see it — and that id appears **nowhere in the registry**, emits a `FOLLOWUP-UNTRACKED-ID` warning. The question is "could the extractor ever have seen this?", so three shapes stay quiet *(cli-3.41.1+)*: ids the registry knows as entries; ids the registry mentions in any other form — an author-id alias inside an entry title (`### FU-335 — FU-058-022 — …`), a `Notes` back-reference, an entry closed and pruned by triage; and ids the document itself declares in its own `## Follow-ups`, wherever the prose mention sits. **Warn-only**, skipped entirely when the project has no registry.
+- Declared work classification *(fw-4.38.0+, Baton #332)*: `work_verb` and `design_provenance` in Charters (with `--include-charters`), and `Work verb` and `Design provenance` in follow-ups, are checked against the vocabulary: `design | implement | audit | operate` and `new | upstream`. **Warning only**: a value outside it never blocks, and a missing field reports nothing.
 
 When `regional_scope` includes `china`, twelve additional rules activate (`CROSS-004` to `CROSS-011`, `TYPE-003` to `TYPE-006`) covering TC260 review escalation, PIPIA linkage from documents with `pipl_sensitive_data: true`, CACFILE / AILABEL cross-references, CSL severity-to-deadline coherence, and PIPIA 3-year retention. Without `china` in scope, these rules are skipped.
 
@@ -427,7 +430,7 @@ When `regional_scope` includes `china`, twelve additional rules activate (`CROSS
 | `GUARD-001` | warning | An AILOG with `trigger:` does not say what prevents the problem from coming back |
 | `FOLLOWUP-DUPLICATE-ID` | error | Two entries of the registry share an id |
 | `FOLLOWUP-UNTRACKED-ID`, `FOLLOWUP-WORK-VERB`, `FOLLOWUP-DESIGN-PROVENANCE` | warning | An id the registry does not know, or a value outside the vocabulary |
-| `host-marker-health` | warning | The StrayMark markers in `CLAUDE.md`, `AGENTS.md` or another agent file are damaged. `repair` fixes them |
+| `host-marker-health` | warning | The StrayMark markers in `CLAUDE.md`, `AGENTS.md` or another agent file are damaged. `repair` fixes them *(cli-3.51.0+)* |
 | `REVIEW-PENDING` | warning | Only with `--check-pending-reviews` |
 | `CHARTER-*`, `TELEMETRY-*` | error or warning | Only with `--include-charters` |
 
@@ -436,13 +439,19 @@ When `regional_scope` includes `china`, twelve additional rules activate (`CROSS
 ```bash
 $ straymark validate
   StrayMark Validate
-  All 15 document(s) passed validation
-  0 error(s), 0 warning(s) in 15 document(s)
+  /home/user/my-project
+
+  ✓ All 15 document(s) passed validation
 
 $ straymark validate --fix
   StrayMark Validate
-  Auto-fixing 2 issue(s)...
-  ✓ Fixed 2 issue(s)
+  /home/user/my-project
+
+  ✓ Fixed: AILOG-2026-12-29-001-implement-jwt-authentication.md
+
+  → 1 file(s) fixed automatically
+
+  ✓ All 15 document(s) passed validation
 ```
 
 ---
@@ -651,7 +660,7 @@ $ straymark charter status 2
 
 Record the post-execution telemetry and bump the Charter's status to `closed`. Telemetry is written to `.straymark/charters/CHARTER-NN.telemetry.yaml` (lateral file, **not** embedded in Charter frontmatter — frontmatter is declarative ex-ante; telemetry is voluminous ex-post). The shape is validated against `.straymark/schemas/charter-telemetry.schema.v0.json`.
 
-Two modes:
+Three ways to run it:
 
 | Mode | Flag combination | When to use |
 |---|---|---|
@@ -854,7 +863,7 @@ Two steps, each invokable independently:
 - `--calibrate` — emits a warning and exits with error. The v0 calibrate step is replaced by the `/straymark-audit-review` skill, which reconciles N reports inline with filesystem access (no separate paste-based prompt).
 - `--finalize` — deprecated alias for `--merge-reports` with backwards-compat behavior. Emits a warning and routes through the new path.
 
-### Auditor isolation — audit artifacts are excluded from the diff *(cli-3.38.0+)*
+##### Auditor isolation — audit artifacts are excluded from the diff *(cli-3.38.0+)*
 
 `--prepare` embeds the git diff of the audited range in the prompt. Because the flow tells reports and reviews to live under `.straymark/audits/`, a commit that lands them puts **the previous round's reports and consolidated review inside the very diff the next round is asked to audit**. The auditor then reads its siblings' opinions before forming its own — and N reports that inherited one framing are one data point wearing N hats, not N data points. Cross-model convergence is only signal when each auditor reached it independently.
 
@@ -870,7 +879,7 @@ Since **cli-3.38.0** the embedded diff excludes `.straymark/audits/**` by defaul
 
 > **Why prevention, not detection.** The `/straymark-audit-review` skill has a contamination guard that flags reports showing signs of having read their siblings. That guard stays — but it can only flag a contaminated report, never un-contaminate it, and a flagged report is a wasted audit. A prompt or README rule saying "do not read these" is not isolation either: a model can rationalize prior reports as useful context. The cheapest place to enforce independence is the moment the prompt is built. (Reported by the Sentinel adopter across a 4-round cycle where 1,092 of 1,581 embedded diff lines were prior-round audit prose — issue #372.)
 
-### Heterogeneity recommendation (not enforced in v0)
+##### Heterogeneity recommendation (not enforced)
 
 The auditor pair should be of **different model families**: one Anthropic + one Google + one OpenAI, in any combination, never two of the same family. Cross-family heterogeneity is what makes convergence on findings high-signal — same-family auditors share blind spots.
 
@@ -878,7 +887,7 @@ v1 supports **N≥2 auditors** (no longer fixed to 2). Operators may opt in to 3
 
 The calibrator role moves from a paste-based template (v0) to the in-conversation main agent via the `/straymark-audit-review` skill — its task is definitional (reconcile already-produced verdicts), so heterogeneity from the implementer is NOT required.
 
-### Canonical layout produced (v1)
+##### Canonical layout produced (v1)
 
 ```
 .straymark/audits/CHARTER-NN/
@@ -1191,7 +1200,7 @@ straymark followups install-merge-driver
 
 Writes both halves: the `.gitattributes` binding (committable, so teammates inherit it) and `merge.straymark-followups.driver` in the clone's git config. Idempotent; leaves an existing binding or a differently-configured driver untouched and reports it. `straymark init` offers the same thing as a prompt, or takes `--merge-driver` / `--no-merge-driver` for unattended installs.
 
-> **Every clone needs it, and skipping it is not free.** `.git/config` is never committed, so a teammate who pulls the `.gitattributes` line without running the command does **not** get a normal conflict — git aborts the merge with `fatal: custom merge driver straymark-followups lacks command line`.
+> **Every clone needs it.** `.git/config` is never committed. A teammate who pulls the `.gitattributes` line without running the command gets a normal text conflict, and resolving it by hand can revert closures. If git says `fatal: custom merge driver straymark-followups lacks command line`, the driver is half configured in `.git/config`: run the command again.
 
 The equivalent by hand:
 
@@ -1800,7 +1809,7 @@ The three audit skills are **wrappers** around the CLI commands and discipline. 
 
 Adopters using StrayMark without an AI assistant in the loop can drive the same workflow directly via `straymark charter audit` (`--prepare` / `--merge-reports [--merge-into <path>]`). The audit prompt at `.straymark/audits/<id>/audit-prompt.md` works equally well pasted into a chat-based LLM if no auditor-side CLI is available — the skill just automates the file exchange.
 
-### Audit checkpoint *(fw-4.9.0+)*
+### Audit checkpoint *(fw-4.8.0+)*
 
 `.straymark/00-governance/AGENT-RULES.md` §12 codifies a workflow checkpoint where the agent proactively offers the audit at one specific moment — when the Charter implementation is done, drift is clean, and `charter close` has not yet been invoked. The recommendation is YES/NO based on heuristics (security surface, new components, AILOG risks, complexity). External audit is **fully optional**; the checkpoint is **soft** — never blocks `charter close`, never enforced (permanent v0+v1 design decision).
 

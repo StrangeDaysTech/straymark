@@ -18,6 +18,7 @@
 
 | 文档 | 涵盖什么 |
 |---|---|
+| [`PR-AND-COMMIT-DOCUMENTATION.md`](/docs/contributors/PR-AND-COMMIT-DOCUMENTATION) | 如何在本仓库中撰写提交和 Pull Request。*（目前仅英文版。）* |
 | [`TRANSLATION-GUIDE.md`](/docs/contributors/TRANSLATION-GUIDE) | 将 StrayMark 文档翻译为其他语言的规则与约定。在提交新增或修改 `i18n/` 文件的 PR 之前请先阅读。*（目前仅英文版。）* |
 
 ## 历史提案（已归档）
@@ -33,7 +34,7 @@
 | `2026-05-03-audit-skills-rollout.md` | 2026-05-03 | audit skill 的运营性铺开计划（gating 标准、遥测、分阶段发布）。 |
 | `2026-05-04-audit-cli-flow.md` | 2026-05-04 | 在首次实际遇到一个跨多次提交的 L 级 Charter（Sentinel CHARTER-07）之后，对外部审计流程的重新设计。在 `cli-3.10+` 中实施。 |
 
-当前代码库的 ADR（架构决策记录）位于 GitHub 上的 [`.straymark/02-design/decisions/`](https://github.com/StrangeDaysTech/straymark/tree/main/.straymark/02-design/decisions) —— 即受治理树，因为 StrayMark 自我采用。AI 决策（AIDEC）位于 [`.straymark/07-ai-audit/decisions/`](https://github.com/StrangeDaysTech/straymark/tree/main/.straymark/07-ai-audit/decisions)。
+当前代码库的 ADR（架构决策记录）位于 GitHub 上的 [`.straymark/02-design/decisions/`](https://github.com/StrangeDaysTech/straymark/tree/main/.straymark/02-design/decisions)——即受治理的目录树，因为 StrayMark 自我采用。AI 决策（AIDEC）位于 [`.straymark/07-ai-audit/decisions/`](https://github.com/StrangeDaysTech/straymark/tree/main/.straymark/07-ai-audit/decisions)。
 
 ---
 

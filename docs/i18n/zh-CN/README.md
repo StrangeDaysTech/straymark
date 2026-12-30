@@ -96,7 +96,7 @@ StrayMark 的产品决策基于十二条明确的原则。它们按层级排序�
 
 ### 📋 结构化文档
 
-十二种文档类型，覆盖完整的开发生命周期：
+十六种文档类型，覆盖完整的开发生命周期（十二种核心类型 + 四种按选项启用的中国专属类型）：
 
 | 类型 | 用途 | 示例 |
 |------|------|------|
@@ -112,6 +112,12 @@ StrayMark 的产品决策基于十二条明确的原则。它们按层级排序�
 | **MCARD** | 模型/系统卡片 | AI 模型文档 |
 | **SBOM** | 软件物料清单 | AI 组件清单 |
 | **DPIA** | 数据保护影响评估 | 隐私影响分析 |
+| **PIPIA** ⚪ | 个人信息保护影响评估（中国——PIPL 第 55-56 条） | 敏感个人信息、跨境传输 |
+| **CACFILE** ⚪ | CAC 算法备案（中国） | 算法登记、双重备案 |
+| **TC260RA** ⚪ | TC260 风险评估（中国） | 依据《人工智能安全治理框架 v2.0》的五级风险分级 |
+| **AILABEL** ⚪ | GB 45438 内容标识方案（中国） | 生成式 AI 的显式 + 隐式标识 |
+
+⚪ 仅当 `.straymark/config.yml` 中启用 `regional_scope: china` 时可用——见下文 [合规性](#合规性)。
 
 ### 🤖 AI Agent 支持
 
@@ -143,15 +149,16 @@ StrayMark 的产品决策基于十二条明确的原则。它们按层级排序�
 
 将纪律转化为可执行反馈的内置命令：
 
-- **`straymark charter <new|list|status|close|drift|batch-complete|audit|refresh-suggest|amend>`** — 事前声明、事后审计的有界工作单元。`close` 记录执行后遥测；`drift` 以 AILOG-aware 抑制方式检测文件-与-commit 的偏差，并（cli-3.13.0+）对 AILOG `## Batch Ledger` 中的 `### Batch N (pending)` 条目进行门控；`batch-complete`（cli-3.13.0+）将批次标记为已在多批次章程（3+ 批次或 >1 天）的台账中完成；`audit` 编排多模型外部审查（三步骤 prepare/calibrate/finalize，仅编排——不调用 LLM API）；`refresh-suggest`（cli-3.14.0+）当多 Charter 模块的 `r_n_plus_one_emergent_count` 滚动均值超过阈值时，输出预声明 SpecKit 刷新的启发式建议；`amend`（cli-3.14.0+）为关闭后审计驱动的 Batch N.4 修订做脚手架，在原 execute 分支上落地而不开启新 Charter。对于 IDE 驱动的工作流，内联 skills `/straymark-audit-prompt` 和 `/straymark-audit-review` 封装 CLI，在对话中展示 prompts 并将 findings 合并到遥测中。
-- **`straymark followups <list|status|drift|recount|promote>`** *(cli-3.19.0+；`recount` cli-3.20.0+)* — 一等的后续事项积压注册表（`.straymark/follow-ups-backlog.md`，schema v1 实验性）：`drift --apply` 按 AILOG 从 AILOG 中提取 `§Follow-ups` / `R<N> (new)` 条目（带闭合标记的 bullet 落为 `suspected-closed`），计数器由 CLI 拥有并在每次写入时重新计算，`recount` 在手动分诊会话后调和计数器，`promote` 将条目提升为带完整溯源的 TDE 文档。详见 `STRAYMARK.md §16` 与 `FOLLOW-UPS-BACKLOG-PATTERN.md`。
+- **`straymark charter <new|list|status|close|drift|batch-complete|audit|refresh-suggest|amend>`** — 事前声明、事后审计的有界工作单元。`close` 记录执行后遥测；`drift` 以 AILOG-aware 抑制方式检测文件-与-commit 的偏差，并（cli-3.13.0+）对 AILOG `## Batch Ledger` 中的 `### Batch N (pending)` 条目进行门控；`batch-complete`（cli-3.13.0+）在台账中把多批次 Charter（3+ 批次或 >1 天）的某个批次标记为已完成；`audit` 分两步编排多模型外部审计：准备 prompt 与合并报告（仅编排——不调用 LLM API）；`refresh-suggest`（cli-3.14.0+）当多 Charter 模块的 `r_n_plus_one_emergent_count` 滚动均值超过阈值时，输出预声明 SpecKit 刷新的启发式建议；`amend`（cli-3.14.0+）为关闭后审计驱动的 Batch N.4 修订做脚手架，在原 execute 分支上落地而不开启新 Charter。对于 IDE 驱动的工作流，Skills `/straymark-audit-prompt`、`/straymark-audit-execute` 和 `/straymark-audit-review` 覆盖整个周期。
+- **`straymark followups <list|status|drift|new|declare|note|set-status|verify|promote|recount|merge-driver|install-merge-driver>`** *(cli-3.19.0+)* — 一等的后续事项积压注册表（`.straymark/follow-ups-backlog.md`，schema v1 实验性）：`drift --apply` 从 AILOG 中提取 `§Follow-ups` / `R<N> (new)` 条目（带闭合标记的 bullet 落为 `suspected-closed`），计数器由 CLI 拥有并在每次写入时重新计算，`new` 在你声明 Charter 时登记一个后续事项，`set-status` 和 `note` 安全地更新条目，`promote` 将条目提升为带完整溯源的 TDE 文档。详见 `STRAYMARK.md §16` 与 `FOLLOW-UPS-BACKLOG-PATTERN.md`。
 - **`straymark approve <doc-id>`** — 记录一次正式的人工审批（一次性写入 `reviewed_by` / `reviewed_at` / `review_outcome` 与 `## Approval` body 章节；闭合 DOCUMENTATION-POLICY §3.5 中规范化的缺口）
-- **`straymark validate`** — 25+ 条文档正确性验证规则（其中 12 条针对中国法规、按 scope 启用）；`--include-charters` 可同时检查 `.straymark/charters/`；`--check-pending-reviews` 列出审批积压（仅警告）
+- **`straymark validate`** — 40+ 条文档正确性验证规则（其中 12 条针对中国法规、按 scope 启用）；`--include-charters` 可同时检查 `.straymark/charters/`；`--check-pending-reviews` 列出审批积压（仅警告）
 - **`straymark metrics`** — 治理 KPI、审查率、风险分布、趋势
 - **`straymark analyze`** — 代码复杂度分析（认知复杂度 + 圈复杂度），由 [arborist-metrics](https://github.com/StrangeDaysTech/arborist-metrics/) 驱动——我们开源的 Rust 多语言代码度量库，同样由 StrangeDaysTech S.A.S. de C.V. 开发
 - **`straymark audit`** — 审计跟踪报告，含时间线、可追溯性映射和 HTML 导出
-- **`straymark compliance`** — 作为已记录工作的副作用产出法规合规评分（EU AI Act、ISO 42001、NIST AI RMF；六项中国框架通过 `--region china` 按选项启用）
-- **`straymark explore`** — 用于浏览项目文档图谱的交互式 TUI，包含章程视图（生命周期状态、来源 AILOG/spec、文件位置）
+- **`straymark compliance`** — 作为已记录工作的副作用产出法规合规评分（EU AI Act、ISO 42001、NIST AI RMF；六项中国框架通过 `--region china` 或项目的 `regional_scope` 启用）
+- **`straymark explore`** — 用于浏览项目文档图谱的交互式 TUI，包含 Charter 视图（生命周期状态、来源 AILOG/spec、文件位置）
+- **`straymark architecture`** 与 **`straymark loom serve`** *（实验性）* — 你的架构的模型，以及文档与组件的本地 Web 视图
 - **Pre-commit 钩子** + **GitHub Actions** 用于 CI/CD 验证
 
 ---
@@ -190,6 +197,15 @@ StrayMark 外化的纪律——明确的范围、声明的决策、命名的风�
 ### 中国法规支持
 
 StrayMark 现在以 **opt-in**（自愿启用）的方式覆盖六项中国 AI / 数据法规：**TC260《人工智能安全治理框架 v2.0》**（五级风险分级）、**《个人信息保护法》(PIPL)** 及其配套的 **PIPIA**（个人信息保护影响评估，留存 ≥ 3 年）、**强制性国家标准 GB 45438-2025**《网络安全技术 人工智能生成合成内容标识方法》（显式 + 隐式标识）、**CAC 算法备案**（包括省级 + 国家级双重备案）、**GB/T 45652-2025** 预训练与微调数据安全，以及自 2026-01-01 生效的 **《网络安全法》修订** 与《国家网络安全事件报告管理办法》（1 小时 / 4 小时 + 72 小时评估 + 30 天事后审查的报告窗口）。
+
+| 标准 | StrayMark 集成 |
+|------|---------------|
+| **TC260《人工智能安全治理框架 v2.0》** | 五级风险分级（TC260RA） |
+| **PIPL——《个人信息保护法》** | 个人信息保护影响评估（PIPIA），留存 ≥ 3 年 |
+| **GB 45438-2025** *（强制性）* | AI 生成内容标识——显式 + 隐式（AILABEL） |
+| **CAC 算法备案** | 算法登记、双重备案流程（CACFILE） |
+| **GB/T 45652-2025** | 预训练与微调数据安全（SBOM/MCARD） |
+| **CSL 2026** | 在 INC 上记录网络安全事件报告（1h / 4h+72h+30d 窗口） |
 
 #### 启用方式
 
@@ -259,7 +275,7 @@ StrayMark 为每个组件使用独立的版本标签：
 
 | 组件 | 标签前缀 | 示例 | 包含内容 |
 |------|----------|------|----------|
-| Framework | `fw-` | `fw-4.45.1` | 模板（12 种类型）、治理文档、指令、Charter 模板 + schema |
+| Framework | `fw-` | `fw-4.45.1` | 模板（12 种类型 + 4 种中国专属类型）、治理文档、指令、Charter 模板 + schema |
 | CLI | `cli-` | `cli-3.50.0` | `straymark` 二进制文件 |
 | Loom（实验性） | `loom-` | `loom-0.7.2` | `straymark-loom` 可视化服务器，由 `straymark loom serve` 按需下载 |
 
@@ -274,17 +290,22 @@ StrayMark 为每个组件使用独立的版本标签：
 | `straymark update-framework` | 仅更新框架 |
 | `straymark update-cli` | 更新 CLI 二进制文件 |
 | `straymark remove [--full]` | 从项目中移除 StrayMark |
-| `straymark status [path]` | 显示安装状态和文档统计 |
+| `straymark status [path]` | 显示安装状态和文档统计（`--where`：架构视图，实验性） |
 | `straymark repair [path]` | 恢复缺失的目录和框架文件 |
+| `straymark install-skills --agent <name>` | 将 Skills 复制到你的用户目录。仅 Codex CLI 必须使用 |
+| `straymark new [path]` | 从模板创建文档 |
 | `straymark validate [path]` | 验证文档的合规性和正确性（`--include-charters` 同时校验 Charter；`--check-pending-reviews` 列出审批积压） |
-| `straymark charter <子命令>` | 管理章程：`new`、`list`、`status`、`close`（记录遥测）、`drift`（带 AILOG-awareness 的偏差检测） |
-| `straymark followups <子命令>` *(cli-3.19.0+)* | 管理后续事项积压注册表：`list`（可过滤的条目）、`status`（带 CLI 拥有、即时重新计算的计数器的概览）、`drift`（检测/提取未处理的 AILOG —— v0 bash 脚本的原生替代，带抗噪声的 `suspected-closed` 提取）、`promote`（FU → TDE，带 `promoted_from_followup` 溯源） |
+| `straymark charter <subcommand>` | 管理 Charter：`new`、`list`、`status`、`close`（记录遥测）、`drift`（带 AILOG-awareness 的文件-与-commit 偏差检测 + Batch Ledger 门控）、`batch-complete`（在 AILOG `## Batch Ledger` 中把多批次 Charter 的某个批次标记为已完成）、`audit`（多模型外部审计，仅编排）、`refresh-suggest`（面向多 Charter 模块的预声明 SpecKit 刷新启发式建议，fw-4.16.0+）、`amend`（为关闭后的 Batch N.4 修订做脚手架，fw-4.16.0+） |
+| `straymark followups <subcommand>` *(cli-3.19.0+)* | 管理后续事项积压注册表：`list`（可过滤的条目）、`status`（带 CLI 拥有、即时重新计算的计数器的概览）、`drift`（检测/提取未处理的 AILOG——v0 bash 脚本的原生替代，带抗噪声的 `suspected-closed` 提取）、`new` 与 `declare`、`note`、`set-status` 和 `verify`（更新条目）、`promote`（FU → TDE，带 `promoted_from_followup` 溯源）、`recount`、`install-merge-driver` |
 | `straymark approve <doc-id>` | 在 `review_required: true` 的文档上记录一次正式的人工审批（frontmatter + 规范的 body 章节） |
-| `straymark compliance [path]` | 检查法规合规（EU AI Act、ISO 42001、NIST） |
+| `straymark compliance [path]` | 检查法规合规（EU AI Act、ISO 42001、NIST；六项中国框架按选项启用） |
 | `straymark metrics [path]` | 显示治理指标和文档统计 |
-| `straymark analyze [path]` | 分析代码复杂度（认知复杂度 + 圈复杂度指标） |
+| `straymark analyze [path]...` | 分析代码复杂度（认知复杂度 + 圈复杂度指标） |
+| `straymark analyze declared-vs-wired [path]` | 查找已声明但没有实现的符号 |
 | `straymark audit [path]` | 生成带时间线和可追溯性的审计跟踪报告 |
 | `straymark explore [path]` | 在终端中交互式浏览文档（TUI） |
+| `straymark architecture <generate\|sync\|validate>` | 创建并维护架构模型（实验性） |
+| `straymark loom serve [path]` | 打开 Loom 本地 Web 视图（实验性） |
 | `straymark about` | 显示版本和许可证信息 |
 
 参见 [CLI 参考手册](adopters/CLI-REFERENCE.md) 了解详细用法。
@@ -294,7 +315,7 @@ StrayMark 为每个组件使用独立的版本标签：
 ```bash
 # 从 GitHub 下载最新的框架发布 ZIP
 # 前往 https://github.com/StrangeDaysTech/straymark/releases
-# 下载最新的 fw-* 发布（例如 fw-4.19.0）
+# 下载最新的 fw-* 发布（例如 fw-4.45.1）
 
 # 解压并复制到你的项目
 unzip straymark-fw-*.zip -d your-project/
@@ -305,7 +326,9 @@ git add .straymark/ STRAYMARK.md
 git commit -m "chore: adopt StrayMark"
 ```
 
-**参见 [ADOPTION-GUIDE.md](adopters/ADOPTION-GUIDE.md) 了解详细说明、迁移策略和团队推广计划。**
+该 ZIP 不会配置你的 AI Agent。要完成配置，请安装 CLI 并运行 `straymark init .`。
+
+📖 **参见 [ADOPTION-GUIDE.md](adopters/ADOPTION-GUIDE.md) 了解详细说明、迁移策略和团队推广计划。**
 
 ---
 
@@ -316,7 +339,7 @@ StrayMark 文档按受众组织：
 | 路径 | 适用对象 | 从这里开始 |
 |------|----------|------------|
 | [**采用者**](adopters/) | 在项目中采用 StrayMark 的团队 | [ADOPTION-GUIDE.md](adopters/ADOPTION-GUIDE.md) |
-| [**贡献者**](../../../docs/contributors/) | 为 StrayMark 贡献代码的开发者 | [TRANSLATION-GUIDE.md](../../../docs/contributors/TRANSLATION-GUIDE.md) |
+| [**贡献者**](contributors/) | 为 StrayMark 贡献代码的开发者 | [TRANSLATION-GUIDE.md](../../../docs/contributors/TRANSLATION-GUIDE.md) |
 
 **采用者**：按照[采用指南](adopters/ADOPTION-GUIDE.md)获取分步说明，查看 [CLI 参考手册](adopters/CLI-REFERENCE.md)了解命令详情，阅读[工作流指南](adopters/WORKFLOWS.md)了解日常使用模式。
 
@@ -338,7 +361,7 @@ StrayMark 文档按受众组织：
 
 ```
 .straymark/
-├── 00-governance/           # 策略和规则
+├── 00-governance/           # 策略和规则（中国指南 ⚪）
 ├── 01-requirements/         # REQ 文档
 ├── 02-design/decisions/     # ADR 文档
 ├── 03-implementation/       # 实施指南（含 Git 策略）
@@ -348,10 +371,22 @@ StrayMark 文档按受众组织：
 ├── 07-ai-audit/
 │   ├── agent-logs/          # AILOG 文档
 │   ├── decisions/           # AIDEC 文档
-│   └── ethical-reviews/     # ETH、DPIA 文档
+│   ├── ethical-reviews/     # ETH、DPIA、PIPIA ⚪
+│   ├── regulatory-filings/  # CACFILE ⚪
+│   └── risk-assessments/    # TC260RA ⚪
 ├── 08-security/             # SEC 文档
 ├── 09-ai-models/            # MCARD 文档
-└── templates/               # 文档模板
+│   └── labeling/            # AILABEL ⚪
+├── audit-prompts/           # 外部审计用的 prompt
+├── audits/                  # 审计 prompt 与报告（运行过审计后出现）
+├── charters/                # Charter 及其遥测
+├── schemas/                 # JSON Schema
+├── templates/               # 文档模板
+├── config.yml               # 语言、区域范围、阈值
+├── follow-ups-backlog.md    # 后续事项注册表（开始使用后出现）
+└── QUICK-REFERENCE.md
+
+⚪ 适用于 regional_scope: china。这些目录随每种类型的第一份文档出现
 ```
 
 ### 命名规范
@@ -436,7 +471,7 @@ concerns:
 
 ```bash
 # 安装 pre-commit 钩子
-echo 'straymark validate --staged' > .git/hooks/pre-commit
+printf '#!/bin/sh\nstraymark validate --staged\n' > .git/hooks/pre-commit
 chmod +x .git/hooks/pre-commit
 ```
 
@@ -475,11 +510,18 @@ StrayMark 包含面向 AI Agent 的 Skills，支持**主动创建文档**。
 | `/straymark-adr` | 快速创建 ADR | ✅ | ✅ | ✅ |
 | `/straymark-sec` | 创建安全评估 | ✅ | ✅ | ✅ |
 | `/straymark-mcard` | 创建模型/系统卡片 | ✅ | ✅ | ✅ |
-| `/straymark-architecture` *(fw-4.29.0+，实验性)* | 生成 + 由 agent 精炼架构模型（重新分配层、连接 links、同步 DrawIO、validate） | ✅ | ✅ | ✅ |
+| `/straymark-charter-new` *(fw-4.12.0+)* | 声明一个 Charter | ✅ | ✅ | ✅ |
+| `/straymark-followups` *(fw-4.22.0+)* | 维护后续事项注册表 | ✅ | ✅ | ✅ |
+| `/straymark-audit-prompt` *(fw-4.9.0+)* | 准备 Charter 的外部审计 | ✅ | ✅ | ✅ |
+| `/straymark-audit-execute` *(fw-4.9.0+)* | 从另一个 Agent 审计 Charter | ✅ | ✅ | ✅ |
+| `/straymark-audit-review` *(fw-4.9.0+)* | 核查报告并合并 findings | ✅ | ✅ | ✅ |
+| `/straymark-architecture` *(fw-4.29.0+，实验性)* | 生成 + 由 Agent 精炼架构模型（重新分配层、连接 links、同步 DrawIO、validate） | ✅ | ✅ | ✅ |
 | `/straymark-architecture-sync` *(fw-4.29.0+，实验性)* | 随代码增长保持架构模型最新（仅追加） | ✅ | ✅ | ✅ |
 | `/straymark-loom` *(fw-4.29.0+，实验性)* | 驱动 Loom 服务器生命周期（up / down / status），无需终端 | ✅ | ✅ | ✅ |
 
-> **Codex CLI 用户** *(fw-4.19.0+)*：Codex 从 `~/.codex/skills/`（用户级）读取 skills，而不是从项目树读取。`straymark init` 之后（以及后续每次 `straymark update` 之后），运行一次 `straymark install-skills --agent codex` 从项目的 `.codex/skills/` 填充该目录。
+Qoder CLI 和 Qwen Code 获得相同的 Skills。
+
+> **Codex CLI 用户** *(fw-4.19.0+)*：Codex 从 `~/.codex/skills/`（用户级）读取 skills，而不是从项目树读取。`straymark init` 之后（以及后续每次 `straymark update` 之后），运行 `straymark install-skills --agent codex`，从项目的 `.codex/skills/` 填充该目录。
 
 ### 使用示例
 
@@ -555,7 +597,9 @@ your-project/
 | `.qoder/skills/` | Qoder CLI | Qoder 终端编码 Agent | `skill-name/SKILL.md`（完整 frontmatter，与 Claude 相同）— 从项目树读取；`straymark install-skills --agent qoder` 可选地同时填充 `~/.qoder/skills/` |
 | `.qwen/skills/` *(fw-4.41.0+)* | Qwen Code | Alibaba 终端编码 Agent | `skill-name/SKILL.md`（完整 frontmatter，与 Claude 相同）— 从项目树读取；`straymark install-skills --agent qwen` 可选地同时填充 `~/.qwen/skills/` |
 
-> **注意**：`.agent/` 是 Antigravity 按约定发现的**定制化根目录**；其余目录遵循各厂商自身的布局。
+> **注意**：`.agent/` 是 Antigravity 按约定发现的工作区**定制化根目录**；其余目录遵循各厂商自身的布局。
+>
+> **用户级与项目级。** 只有 Codex *必须*使用 `install-skills`：它仅从 `$CODEX_HOME/skills/` 解析 Skills。Claude、Antigravity、Qoder 和 Qwen Code 都会发现项目范围的 Skills 目录，因此对 Qoder 和 Qwen 而言，用户级安装只是一种便利——它让 StrayMark 的 Skills 在每个项目中都可用，而不仅限于安装了框架的项目。
 
 所有 Skill 实现**功能完全一致**——仅格式不同以匹配各 Agent 的要求。
 
@@ -591,8 +635,6 @@ your-project/
 | GitHub Actions | ✅ 内置工作流 |
 | GitLab CI | 🔧 可从 GitHub Actions 适配 |
 | Azure DevOps | 🔧 可从 GitHub Actions 适配 |
-
----
 
 ---
 

@@ -25,24 +25,24 @@ StrayMark 是一个**框架 + CLI**，将资深软件工程工作的认知纪律
 
 它提供：
 
-- **12 种结构化文档类型**，覆盖完整的开发和 AI 生命周期
+- **12 种结构化文档类型**，覆盖完整的开发和 AI 生命周期，另有 4 种中国专属类型（opt-in）
 - **Charter** 作为 Agent 执行的单位——事前声明、事后审计的有界工作
 - **AI Agent 问责制**，通过强制身份标识、置信度跟踪和自主权限制
 - **人工监督**，通过对关键和高风险变更的必需审查工作流
 - **可追溯性**，连接需求 → 设计 → 实现 → 测试 → 事件
-- **法规证据** — 作为副作用，所产出的文物清晰映射到 EU AI Act、ISO 42001、NIST AI RMF 以及（按选项启用的）PIPL/TC260/GB-45438/CAC
+- **法规证据** — 作为副作用，所产出的产物清晰映射到 EU AI Act、ISO 42001、NIST AI RMF 以及（按选项启用的）PIPL/TC260/GB-45438/CAC
 
 ### 核心原则
 
 > **"没有记录痕迹的重大变更不应发生——并且 Agent 的决策空间应受约束。"**
 
-StrayMark 确保每一个有意义的变更——无论是人工还是 AI 做出的——都被记录、归属和可审计。这一纪律产出兼容 **ISO/IEC 42001**、**EU AI Act** 和 **NIST AI RMF** 的证据——但目标首先是工程质量；当纪律真正落地时，合规便是自然而然的副产品（参见 [`Propuesta/straymark-design-principles.md`](https://github.com/StrangeDaysTech/straymark/blob/main/Propuesta/straymark-design-principles.md) 中的原则 #4）。
+StrayMark 确保每一个有意义的变更——无论是人工还是 AI 做出的——都被记录、归属和可审计。这一纪律产出兼容 **ISO/IEC 42001**、**EU AI Act** 和 **NIST AI RMF** 的证据——但目标首先是工程质量；当纪律真正落地时，合规便是自然而然的副产品（参见 [`DESIGN-PRINCIPLES.md`](https://github.com/StrangeDaysTech/straymark/blob/main/docs/i18n/zh-CN/contributors/DESIGN-PRINCIPLES.md) 中的原则 #4）。
 
 ### 为什么是现在？
 
 AI Agent 写代码很快。但写出的代码并不连贯。经过足够多的轮次后，Agent 会失去主线：重新引入团队已经否决的模式、积累隐藏的技术债务、产出可以编译但与系统肌理不匹配的工作。Agent 越快，这些债务越难被察觉——直到一次回归、一次事故或一次重构把它们暴露出来。
 
-与此并行，法规底线也在抬升——**EU AI Act 将于 2026 年 8 月起强制执行**，**ISO/IEC 42001** 现已成为 AI 管理系统的国际标准。采用 StrayMark 首先解决的是工程问题；法规证据作为这种纪律的副产品被产出，在审计师询问时即可呈现。
+与此并行，法规底线也在抬升——**EU AI Act** 自 2025 年 2 月起分阶段适用，其高风险义务将于 2027 年 12 月开始生效；**ISO/IEC 42001** 现已成为 AI 管理系统的国际标准。采用 StrayMark 首先解决的是工程问题；法规证据作为这种纪律的副产品被产出，在审计师询问时即可呈现。
 
 ### StrayMark 不是什么
 
@@ -138,7 +138,7 @@ StrayMark 适用于任何开发方法论：
 
 ## 标准合规
 
-StrayMark 外化的纪律——明确的范围、声明的决策、命名的风险、记录的备选方案——作为副作用，会产出与主流工程及 AI 治理框架清晰映射的证据。下表描述了 StrayMark 的文物*如何*与各项标准对齐；目标是工程工作，对齐则是其副产品：
+StrayMark 外化的纪律——明确的范围、声明的决策、命名的风险、记录的备选方案——作为副作用，会产出与主流工程及 AI 治理框架清晰映射的证据。下表描述了 StrayMark 的产物*如何*与各项标准对齐；目标是工程工作，对齐则是其副产品：
 
 ### 软件工程标准
 
@@ -146,7 +146,7 @@ StrayMark 外化的纪律——明确的范围、声明的决策、命名的风�
 |------|-------------------|
 | **ISO/IEC/IEEE 29148:2018** | REQ 文档遵循结构化需求格式，包含外部接口和可追溯性 |
 | **ISO/IEC 25010:2023** | 在 ADR 和 REQ 非功能性需求中评估 9 个质量特性 |
-| **ISO/IEC/IEEE 29119-3:2021** | TES 文档遵循测试文档层次结构（策略 → 策略 → 计划） |
+| **ISO/IEC/IEEE 29119-3:2021** | TES 文档遵循测试文档层次结构（方针 → 策略 → 计划） |
 | **ISO/IEC 12207** | 生命周期文档覆盖 |
 
 ### AI 管理与治理
@@ -159,16 +159,16 @@ StrayMark 外化的纪律——明确的范围、声明的决策、命名的风�
 | **ISO/IEC 23894:2023** | AI 风险管理与 ETH 和 AI-RISK-CATALOG 对齐 |
 | **GDPR** | ETH 文档含 GDPR 法律依据部分，DPIA 用于隐私影响评估 |
 
-### 中国法规覆盖 *(通过 `regional_scope: china` opt-in)*
+### 中国法规覆盖 *（通过 `regional_scope: china` opt-in）*
 
 | 标准 | StrayMark 如何帮助 |
 |------|-------------------|
-| **TC260 人工智能安全治理框架 v2.0** | 五级风险分级(TC260RA),ETH/MCARD/AILOG/SEC 上的 `tc260_*` 字段 |
-| **PIPL — 个人信息保护法** | PIPIA 模板含第55-56条节,`pipl_*` 字段,留存 ≥ 3 年(`TYPE-003`) |
-| **GB 45438-2025** *(强制)* | AILABEL 模板覆盖生成式内容的显式 + 隐式标识 |
-| **CAC 算法备案** | CACFILE 模板跟踪单一/双重备案;通过 `cac_filing_required` 从 MCARD 交叉检查 |
-| **GB/T 45652-2025** | SBOM 与 MCARD 的训练数据安全部分;`gb45652_training_data_compliance` 字段 |
-| **CSL 2026** | INC 扩展含 `csl_severity_level`、时限一致性规则(1h / 4h+72h+30d 窗口) |
+| **TC260 人工智能安全治理框架 v2.0** | 五级风险分级（TC260RA），ETH/MCARD/AILOG/SEC 上的 `tc260_*` 字段 |
+| **PIPL — 个人信息保护法** | PIPIA 模板含 PIPL 第 55-56 条对应章节，`pipl_*` 字段，留存 ≥ 3 年（`TYPE-003`） |
+| **GB 45438-2025** *（强制）* | AILABEL 模板覆盖生成式内容的显式 + 隐式标识 |
+| **CAC 算法备案** | CACFILE 模板跟踪单一/双重备案；通过 `cac_filing_required` 从 MCARD 交叉检查 |
+| **GB/T 45652-2025** | SBOM 与 MCARD 的训练数据安全部分；`gb45652_training_data_compliance` 字段 |
+| **CSL 2026** | INC 扩展含 `csl_severity_level`、时限一致性规则（1h / 4h+72h+30d 窗口） |
 
 > 在 `.straymark/config.yml` 的 `regional_scope` 中加入 `china` 即可启用。详见下方 *配置* 章节及安装在 `.straymark/00-governance/` 下的 `CHINA-REGULATORY-FRAMEWORK.md` 指南。
 
@@ -178,7 +178,7 @@ StrayMark 外化的纪律——明确的范围、声明的决策、命名的风�
 |------|-------------------|
 | **ADR (Architecture Decision Records)** | 原生 ADR 支持，含扩展元数据和不可变规则 |
 | **arc42** | ADR 补充 arc42 决策文档 |
-| **C4 Model** | ADR 在 C4 每个层级记录决策 |
+| **C4 Model** | ADR 在 C4 每个层级记录决策（见 `C4-DIAGRAM-GUIDE.md`） |
 
 ### 合规与治理
 
@@ -234,13 +234,13 @@ CLI 自动完成：
 - 设置 `.straymark/` 目录结构
 - 创建包含治理规则的 `STRAYMARK.md`
 - 配置 AI Agent 指令（`AGENTS.md`、`CLAUDE.md`、`GEMINI.md`、`QWEN.md`、`.cursorrules` 等）
-- 复制 CI/CD 工作流
+- 复制 Agent skills 和 CI 工作流
 
 ### 选项 2：手动设置
 
 1. **下载最新版本**
 
-   前往 [GitHub Releases](https://github.com/StrangeDaysTech/straymark/releases)，下载最新的 `fw-*` 版本 ZIP（例如 `fw-4.13.4`）。
+   前往 [GitHub Releases](https://github.com/StrangeDaysTech/straymark/releases)，下载最新的 `fw-*` 版本 ZIP（例如 `fw-4.45.1`）。
 
 2. **解压到你的项目**
    ```bash
@@ -252,6 +252,8 @@ CLI 自动完成：
    git add .straymark/ STRAYMARK.md
    git commit -m "chore: adopt StrayMark for documentation governance"
    ```
+
+该 ZIP 不会配置你的 AI Agent。要完成配置，请安装 CLI 并运行 `straymark init .`。
 
 ---
 
@@ -357,11 +359,11 @@ CLI 自动完成：
 2. **启用 pre-commit 钩子（可选）**
    ```bash
    # 安装 pre-commit 钩子
-   echo 'straymark validate --staged' > .git/hooks/pre-commit
+   printf '#!/bin/sh\nstraymark validate --staged\n' > .git/hooks/pre-commit
    chmod +x .git/hooks/pre-commit
 
-   # 或使用 Husky
-   npx husky add .husky/pre-commit "straymark validate --staged"
+   # 或使用 Husky 9+
+   echo 'straymark validate --staged' > .husky/pre-commit
    ```
 
 3. **启用 GitHub Actions（可选）**
@@ -381,34 +383,34 @@ CLI 自动完成：
 
 ## 配置
 
-### 区域法规范围(Regional Regulatory Scope)
+### 区域法规范围
 
-`.straymark/config.yml` 控制 `straymark compliance` 评估哪些合规框架,以及 `straymark new` 暴露哪些文档类型:
+`.straymark/config.yml` 控制 `straymark compliance` 评估哪些合规框架，以及 `straymark new` 提供哪些文档类型：
 
 ```yaml
 regional_scope:
-  - global   # NIST AI RMF + ISO/IEC 42001(始终建议)
+  - global   # NIST AI RMF + ISO/IEC 42001（始终建议）
   - eu       # EU AI Act + GDPR
   - china    # TC260 v2.0、PIPL/PIPIA、GB 45438、CAC、GB/T 45652、CSL 2026
 ```
 
-**省略时的默认值**:`[global, eu]` — 保持 `fw-4.3.0` 之前所有 StrayMark 版本的行为。
+**省略时的默认值**：`[global, eu]`——保持 `fw-4.3.0` 之前所有 StrayMark 版本的行为。
 
-将 `china` 加入列表时:
+将 `china` 加入列表时：
 
-- 通过 `straymark new` 可使用 4 种中国专属文档类型:`PIPIA`、`CACFILE`、`TC260RA`、`AILABEL`。
-- `straymark compliance` 运行 6 个新的合规检查器(也可通过 `--region china` / `--standard china-*`)。
-- 启用 12 条范围感知的验证规则(`CROSS-004` 至 `CROSS-011`、`TYPE-003` 至 `TYPE-006`)。
-- 在 `.straymark/00-governance/` 下提供 5 份新的治理指南(`CHINA-REGULATORY-FRAMEWORK.md`,以及 TC260、PIPL/PIPIA、CAC 备案、GB 45438 标识的逐项指南)— 全部提供 EN、ES、zh-CN 三种语言。
+- 通过 `straymark new` 可使用 4 种中国专属文档类型：`PIPIA`、`CACFILE`、`TC260RA`、`AILABEL`。
+- `straymark compliance` 运行 6 个新的合规检查器（也可通过 `--region china` / `--standard china-*`）。
+- 启用 12 条范围感知的验证规则（`CROSS-004` 至 `CROSS-011`、`TYPE-003` 至 `TYPE-006`）。
+- 在 `.straymark/00-governance/` 下提供 5 份新的治理指南（`CHINA-REGULATORY-FRAMEWORK.md`，以及 TC260、PIPL/PIPIA、CAC 备案、GB 45438 标识的逐项指南）——全部提供 EN、ES、zh-CN 三种语言。
 
-`regional_scope` 中不含 `china` 的项目不受任何影响:无新增文件、无新提示、无新规则。后续添加 `china` 完全可逆。
+`regional_scope` 中不含 `china` 的项目不受任何影响：无新增文件、无新提示、无新规则。后续添加 `china` 完全可逆。
 
 ### 自定义 Agent 标识符
 
 每个 AI 平台都有自己的配置文件，用于：
 
 1. 标识 Agent（例如 `claude-code-v1.0`）
-2. 定义何时需要文档（>10 行、安全变更等）
+2. 定义何时需要文档（复杂代码、安全变更等）
 3. 设置自主权限制
 4. 指定模板位置
 5. 要求文档报告
@@ -445,9 +447,11 @@ agent: acme-corp-claude-v1   # 组织特定
 
 4. **更新验证**
 
-   在以下位置添加新类型：
-   - CLI 验证逻辑（`straymark validate`）
-   - `.github/workflows/docs-validation.yml`
+   在 `.github/workflows/docs-validation.yml` 的 `DOC_TYPE_PREFIXES` 中添加该前缀。
+
+**CLI 并不认识你的类型。** 类型列表是二进制文件的一部分：`straymark new` 无法创建它，`validate`、`status` 和 `metrics` 会忽略它。如需完整支持，请向上游提议该类型。
+
+`update-framework` 会不经询问直接替换 `docs-validation.yml`，因此每次更新后都要重复步骤 4。
 
 ### 自定义文件夹结构
 
@@ -456,17 +460,15 @@ agent: acme-corp-claude-v1   # 组织特定
 - 清晰的关注点分离
 - 便于导航
 
-你可以重命名文件夹，但需更新以下位置的所有引用：
-- Agent 配置文件
-- 治理文档
+请不要重命名它们。`straymark new`、`status` 和 `repair` 使用这些确切的路径，因此被重命名的文件夹会被报告为缺失并重新创建。你可以添加自己的文件夹。
 
 ---
 
 ## 验证
 
-### 使用 Skills 验证（Claude Code）
+### 使用 Skills 验证
 
-如果使用 Claude Code，可以用内置 Skill 验证文档合规性：
+在任何支持 Skills 的 Agent 中（Claude Code、Codex CLI、Antigravity CLI、Qoder、Qwen Code）：
 
 ```bash
 /straymark-status
@@ -502,17 +504,17 @@ straymark validate
 
 ## 外部审计（可选）
 
-自 `fw-4.9.0` 起，当你与 AI 助手在循环中协作实现 Charter 时（Claude Code、Antigravity CLI、Cursor），你可以在 Charter 关闭时可选地运行外部多模型审计。两个 skills 封装底层 CLI 编排：
+自 `fw-4.9.0` 起，当你在 AI 助手参与下协作实现 Charter 时（Claude Code、Antigravity CLI、Cursor），你可以选择在 Charter 关闭时运行外部多模型审计。三个 Skills 封装底层 CLI 编排：
 
 - **`/straymark-audit-prompt CHARTER-XX`** — 在规范路径 `.straymark/audits/<id>/audit-prompt.md` 处写入统一审计 prompt。操作员打开 N 个审计员 CLI 并在每个中运行 `/straymark-audit-execute`。无需复制/粘贴。
-- **`/straymark-audit-execute [CHARTER-XX]`** *(fw-4.9.0+)* — 在审计员 CLI 中运行（agy、claude-cli、copilot-cli、codex-cli）。读取 prompt，使用 tool use 进行审计并引用 `path:line`，写入以审计员模型 ID 为键的 report。
-- **`/straymark-audit-review CHARTER-XX`** — 将 N 个 reports 合并为六节 `review.md`（执行摘要 / 范围 / 按审计员评估 / 修复计划 P0-P4 / 丢弃 / 审计员评分）并将 `external_audit:` YAML 合并到 Charter 遥测。
+- **`/straymark-audit-execute [CHARTER-XX]`** *(fw-4.9.0+)* — 在审计员 CLI 中运行（agy、claude-cli、copilot-cli、codex-cli）。读取 prompt，使用 tool use 进行审计并引用 `path:line`，写入以审计员模型 id 为键的报告。
+- **`/straymark-audit-review CHARTER-XX`** — 将 N 份报告合并为七节的 `review.md`（执行摘要 / 范围 / 按审计员评估 / 修复计划 P0-P4 / 丢弃 / 审计员评分 / 致谢）并将 `external_audit:` YAML 合并到 Charter 遥测。
 
-Agent 会在工作流的特定时刻**主动提议**审计 — 当实现完成、drift check 干净，且 `charter close` 尚未调用时。推荐基于 Charter 的风险面和复杂度给出 是/否（启发式见 `.straymark/00-governance/AGENT-RULES.md` §12）。
+Agent 会在工作流的特定时刻**主动提议**审计——当实现完成、drift 检查干净，且尚未调用 `charter close` 时。建议根据 Charter 的风险面和复杂度给出“是/否”（启发式见 `.straymark/00-governance/AGENT-RULES.md` §12）。
 
-**外部审计完全可选**且**永不强制**。Charter 的声明性范围 + drift check + AILOG 纪律已为关闭提供严格支撑。审计在 Charter 触及安全面、引入新组件或 diff 中存在高复杂度函数时增加跨模型信号。如果你的情况下成本（2-3 个 LLM 审计员）与价值不匹配，可以自由拒绝。
+**外部审计完全可选**且**永不强制**。Charter 的声明性范围 + drift 检查 + AILOG 纪律已为关闭提供严格支撑。审计在 Charter 触及安全面、引入新组件或 diff 中存在高复杂度函数时增加跨模型信号。如果你的情况下成本（2-3 个 LLM 审计员）与价值不匹配，可以自由拒绝。
 
-底层 CLI 命令（PREPARE / CALIBRATE / FINALIZE / `--merge-into`）见 [`CLI-REFERENCE.md` § straymark charter audit](./CLI-REFERENCE.md#straymark-charter-audit)。
+底层 CLI 命令（`--prepare`、`--merge-reports`、`--merge-into`）见 [`CLI-REFERENCE.md` § straymark charter audit](./CLI-REFERENCE.md#straymark-charter-audit)。
 
 ---
 
@@ -579,6 +581,11 @@ Agent 会在工作流的特定时刻**主动提议**审计 — 当实现完成�
 
 - **CLI 参考手册**: [CLI-REFERENCE.md](CLI-REFERENCE.md) — 详细的命令参考
 - **工作流**: [WORKFLOWS.md](WORKFLOWS.md) — 推荐的日常使用模式
+- **采用者反馈**: [ADOPTER-FEEDBACK.md](ADOPTER-FEEDBACK.md) — 如何宣布你的采用，并向上游发送遥测/发现
 - **Issues**: [GitHub Issues](https://github.com/StrangeDaysTech/straymark/issues)
 - **讨论**: [GitHub Discussions](https://github.com/StrangeDaysTech/straymark/discussions)
 - **贡献**: 参见 [CONTRIBUTING.md](https://github.com/StrangeDaysTech/straymark/blob/main/docs/i18n/zh-CN/CONTRIBUTING.md)
+
+> **在真实项目中使用 StrayMark？** 欢迎登记成为采用者——参见
+> [`ADOPTERS.md`](https://github.com/StrangeDaysTech/straymark/blob/main/ADOPTERS.md)。正是回馈遥测和
+> 发现的采用者，让框架能够基于真实证据演进。

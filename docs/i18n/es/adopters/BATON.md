@@ -20,7 +20,7 @@ Desde la decisión **#332**, la clasificación es **por declaración**: el autor
 
 La validación prospectiva (gate #3 para graduar Baton) necesita tráfico real de gobernanza. Tu parte es pequeña:
 
-1. **Declara la clase de trabajo** en unidades nuevas, exactamente como documenta la [Referencia de CLI](./CLI-REFERENCE.md#straymark-validate):
+1. **Declara la clase de trabajo** en unidades nuevas, exactamente como documenta la [Referencia de CLI](./CLI-REFERENCE.md#straymark-followups-declare-fu-nnn---work-verb-v---design-provenance-p---path-dir-cli-3490):
    - Frontmatter del Charter: `work_verb: design | implement | audit | operate` y, solo cuando importa para `implement`, `design_provenance: new | upstream`.
    - Entradas del backlog de follow-ups: los mismos campos opcionales, escritos con `straymark followups declare FU-NNN --work-verb …` o `followups new --work-verb …` *(cli-3.49.0+)* — nunca editando el registro a mano.
 2. **Trabaja como siempre.** Nada más de tu cadencia cambia; los campos son advisory y la ausencia es silenciosa.
@@ -32,7 +32,7 @@ El kit completo — vocabulario, reglas de determinación, protocolo de calibrac
 
 Baton se distribuye **solo como assets de GitHub Releases** (sin crates.io), igual que Loom:
 
-1. Abre el [release `baton-*`](https://github.com/StrangeDaysTech/straymark/releases) — solo se conserva el más reciente.
+1. Abre el [release `baton-*`](https://github.com/StrangeDaysTech/straymark/releases) con la versión más alta. Los cinco más nuevos siguen disponibles.
 2. Descarga el asset para tu plataforma:
 
    | Plataforma | Asset |
@@ -64,7 +64,7 @@ straymark-baton route . --dry-run   # consejo de enrutamiento por tier; nunca ej
 
 - **Baton es N=1+ (dogfood de Sentinel).** Espera asperezas; repórtalas por el canal de Adopter Feedback.
 - El consejo de enrutamiento es **consejo**: nunca bloquea, muta, ni decide por ti.
-- Durante el Track C, los releases se reemplazan entre sí (solo sobrevive el `baton-*` más reciente) — re-descarga cuando aparezca uno nuevo.
+- Baton no se actualiza solo. Descárgalo de nuevo cuando aparezca un release nuevo.
 
 ---
 
@@ -76,6 +76,6 @@ straymark-baton route . --dry-run   # consejo de enrutamiento por tier; nunca ej
 
 ---
 
-*StrayMark — Because every change tells a story.*
+*StrayMark — Porque cada cambio cuenta una historia.*
 
 [Strange Days Tech](https://strangedays.tech)

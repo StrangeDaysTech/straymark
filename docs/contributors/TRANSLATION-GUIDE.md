@@ -61,9 +61,9 @@ The AI agent will then use Spanish templates when creating documentation.
 | Category | Files | Location |
 |----------|-------|----------|
 | **Main Documentation** | README.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md | `docs/i18n/{lang}/` |
-| **Adopter Documentation** | ADOPTION-GUIDE.md, CLI-REFERENCE.md, WORKFLOWS.md | `docs/i18n/{lang}/adopters/` |
-| **Templates** | TEMPLATE-*.md (8 files) | `.straymark/templates/i18n/{lang}/` |
-| **Governance** | PRINCIPLES.md, DOCUMENTATION-POLICY.md, AGENT-RULES.md, GIT-BRANCHING-STRATEGY.md, QUICK-REFERENCE.md | `.straymark/00-governance/i18n/{lang}/` |
+| **Adopter Documentation** | ADOPTER-FEEDBACK.md, ADOPTION-GUIDE.md, BATON.md, CLI-REFERENCE.md, LOOM.md, WORKFLOWS.md | `docs/i18n/{lang}/adopters/` |
+| **Templates** | TEMPLATE-*.md (16 files) | `.straymark/templates/i18n/{lang}/` |
+| **Governance** | Every guide in `.straymark/00-governance/` | `.straymark/00-governance/i18n/{lang}/` |
 
 ### Files NOT to Translate
 
