@@ -233,12 +233,13 @@ Based on the gathered information, determine:
 Read `.straymark/config.yml` to determine language:
 
 ```yaml
-language: en  # or es
+language: en  # or es, zh-CN
 ```
 
 Use template path based on language:
 - `en` (default): `.straymark/templates/TEMPLATE-MCARD.md`
 - `es`: `.straymark/templates/i18n/es/TEMPLATE-MCARD.md`
+- `zh-CN`: `.straymark/templates/i18n/zh-CN/TEMPLATE-MCARD.md`
 
 ### 11. Generate Document ID
 
@@ -248,9 +249,11 @@ Determine the next sequence number:
 # Get current date
 date +%Y-%m-%d
 
-# Find existing MCARD documents for today
-ls .straymark/09-ai-models/MCARD-$(date +%Y-%m-%d)-*.md 2>/dev/null | wc -l
+# MCARD documents of today, subfolders included
+find .straymark/09-ai-models -name "MCARD-$(date +%Y-%m-%d)-*.md" 2>/dev/null
 ```
+
+The next number is the highest `NNN` listed + 1, as 3 digits (001 if nothing is listed). Don't count the files: a gap would repeat a number.
 
 ID format: `MCARD-YYYY-MM-DD-NNN`
 

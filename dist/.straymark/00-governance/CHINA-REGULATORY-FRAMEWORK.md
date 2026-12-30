@@ -19,7 +19,7 @@ regional_scope:
 
 When `china` is in scope:
 - `straymark new` exposes the four China-specific document types (PIPIA, CACFILE, TC260RA, AILABEL).
-- `straymark compliance --all` includes the six Chinese checkers.
+- `straymark compliance` includes the six Chinese checkers. (`--all` runs them in any project, whatever its scope.)
 - `straymark validate` enforces CROSS-004…CROSS-011 and TYPE-003…TYPE-006.
 
 A project without `china` in scope is unaffected.
@@ -72,7 +72,7 @@ When `china` is in `regional_scope`, the following compliance checks are exposed
 | `china-tc260` | TC260-001 / 002 / 003 | At least one TC260RA exists; high-risk levels require human review; the three grading criteria are populated |
 | `china-pipl` | PIPL-001 / 002 / 003 / 004 | PIPIA exists when `pipl_applicable` or sensitive_data; cross-border transfer documented; retention ≥ 3 years |
 | `china-gb45438` | GB45438-001 / 002 / 003 | AILABEL exists when an MCARD declares generative content; explicit + implicit labeling strategies declared; metadata fields populated |
-| `china-cac` | CAC-001 / 002 / 003 | CACFILE exists when `cac_filing_required: true`; status not stuck in `pending` for > 90 days; filing number populated when status is `*_approved` |
+| `china-cac` | CAC-001 / 002 / 003 | CACFILE exists when `cac_filing_required: true`; every CACFILE has a `cac_filing_status`; filing number populated when status is `*_approved` |
 | `china-gb45652` | GB45652-001 / 002 | SBOM declares per-row training data compliance; MCARD describes data security controls |
 | `china-csl` | CSL-001 / 002 / 003 | INC has `csl_severity_level`; deadline hours coherent with severity (1h ↔ particularly_serious, 4h ↔ relatively_major); 30-day post-mortem documented for ≥ relatively_major |
 

@@ -30,4 +30,4 @@ This pair illustrates the loop the framework is built to capture:
 
 ## Anonymization
 
-Sentinel-specific identifiers (module names, internal issue numbers, PR refs, infrastructure hostnames, reviewer emails, dates) have been replaced with generic placeholders. Technical reasoning, the Decision section structure, the Risk numbering, and the Verification commands are preserved verbatim per the example-anonymization rules in `Propuesta/straymark-cli-roadmap.md` §3.1.
+Sentinel-specific identifiers (module names, internal issue numbers, PR refs, infrastructure hostnames, reviewer emails, dates) have been replaced with generic placeholders. Technical reasoning, the Decision section structure, the Risk numbering, and the Verification commands are preserved verbatim.

@@ -10,7 +10,7 @@
 
 **v1 — 在 N=2 个独立域中已验证。** 两个轴,有意分开报告以免混淆:
 
-- **独立域:2 个。** `StrangeDaysTech/sentinel`(Go 后端,CHARTER-19 → CHARTER-27,2026-05-22)与 `StrangeDaysTech/lnxdrive`(Rust Linux 云同步守护进程 + GTK 桌面,2026-05,[发现 #209](https://github.com/StrangeDaysTech/straymark/issues/209))。一个 Rust 桌面应用验证首先在 Go 后端中看到的模式,正是 [N-status 门](../../../ADOPTERS.md)所要求的强 cross-domain 信号。
+- **独立域:2 个。** `StrangeDaysTech/sentinel`(Go 后端,CHARTER-19 → CHARTER-27,2026-05-22)与 `StrangeDaysTech/lnxdrive`(Rust Linux 云同步守护进程 + GTK 桌面,2026-05,[发现 #209](https://github.com/StrangeDaysTech/straymark/issues/209))。一个 Rust 桌面应用验证首先在 Go 后端中看到的模式,正是 [N-status 门](https://github.com/StrangeDaysTech/straymark/blob/main/ADOPTERS.md)所要求的强 cross-domain 信号。
 - **出现次数:3 次。** Sentinel 浮现了原始子类(1–4);LNXDrive 浮现了一个性质上全新的出现 — 一次*已交付缓解措施的 cross-component 回归*(下方子类 5)。
 
 CLI 结晶的 N=2 门(反映自 [`FOLLOW-UPS-BACKLOG-PATTERN.md`](FOLLOW-UPS-BACKLOG-PATTERN.md))**现已跨越**。约定 + 命名反模式仍是可移植的核心;机械化检查升级为 `straymark analyze declared-vs-wired` 子命令(由配置驱动的 set-difference,v0 范围在 cli-3.17.x+ 中交付 — 见[未决问题](#未决问题))。Adopter 仍可使用专门的 polish Charter 与(可选的)项目本地 CI 守卫在本地复制此发现。
@@ -86,7 +86,7 @@ polish Charter 的手动 smoke(`./binary && curl <已记录的-recipe>`)重新�
 1. **声明一个 polish Charter**,其范围明确为:(a) 对 Etapa HEAD 构建的 `./binary` end-to-end 执行已记录的操作员 runbook;(b) 针对 Etapa 引入的制品验证以上四个子类。将该 Charter 预算为 **L**(而非 XS/S/M)— 来自参考实现的经验证据是每次首次 polish 会话浮现 ~10 个 gap。
 2. **预期会产生紧随其后的 Charter**,而非剩余的范围蔓延。polish Charter 浮现的每个 gap 都获得一个专门的 follow-on Charter(例如:server boot 修复、auth middleware 修复、fake provider 实现、instrument 记录调用接线)。polish Charter 不吸收它们 — 它对它们做 triage。
 3. **原子化地更新操作员 runbook**,以记录文档 gap(§boot 中缺失的 env vars、与实现不匹配的 smoke 形状、fake adapter 中所声称但不存在的行为)。runbook 是测试规范;如果它错了,二进制与文档都会失去对齐。
-4. **在 Etapa 关闭时,提交一份回顾**([`AIDEC`](../../../docs/contributors/WHAT-IS-A-CHARTER.md) 或等价物),按根因对浮现的 gap 分类:环境依赖腐烂、文档漂移、或"声明了表层但未接线"。更清晰的切分对预测哪些 CI 守卫(若有)能在 PR 时刻捕获每一类至关重要。
+4. **在 Etapa 关闭时,提交一份回顾**(`AIDEC` 或等价物),按根因对浮现的 gap 分类:环境依赖腐烂、文档漂移、或"声明了表层但未接线"。更清晰的切分对预测哪些 CI 守卫(若有)能在 PR 时刻捕获每一类至关重要。
 5. **可选地落地 CI 守卫**,针对 Etapa 中最常见的子类。参考实现落地了三个:full-chain boot test(捕获 runtime 变体的子类 3+4)、declared-vs-wired analyzer(静态地捕获子类 1+2;动态地捕获子类 3+4)、以及操作员 runbook smoke test(捕获 runbook 漂移)。analyzer 最具可移植性;boot test 的形态是 project-specific。
 
 对于后续 Etapa 上的 adopter:相同流程,并预测随着项目本地 CI 守卫成熟、工程师内化四个子类,每次 polish Charter 的 gap 数量会下降。

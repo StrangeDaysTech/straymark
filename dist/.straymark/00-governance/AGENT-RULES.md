@@ -30,7 +30,7 @@ confidence: high | medium | low
 
 | Situation | Type | Notes |
 |-----------|------|-------|
-| Code complexity above threshold | AILOG | Run `straymark analyze <changed-files> --output json`. If `summary.above_threshold > 0`, create AILOG (default threshold: 8). **Fallback**: if CLI unavailable, apply >20 lines of business logic heuristic |
+| Code complexity above threshold | AILOG | Run `straymark analyze <changed-files> --output json` (CLI 3.51.0+; earlier versions report nothing for a single file). Leave out deleted files. If `summary.above_threshold > 0`, create AILOG (default threshold: 8). **Fallback**: if CLI unavailable, apply >20 lines of business logic heuristic |
 | Decision between 2+ technical alternatives | AIDEC | Document alternatives |
 | Changes in auth/authorization/PII | AILOG + ETH | `risk_level: high`, ETH requires approval |
 | Changes in public API or DB schema | AILOG | `risk_level: medium+`, consider ADR |
@@ -172,6 +172,12 @@ Before creating a document, load the corresponding template:
 | MCARD | `.straymark/09-ai-models/` |
 | SBOM | `.straymark/07-ai-audit/` |
 | DPIA | `.straymark/07-ai-audit/ethical-reviews/` |
+| PIPIA | `.straymark/07-ai-audit/ethical-reviews/` |
+| CACFILE | `.straymark/07-ai-audit/regulatory-filings/` |
+| TC260RA | `.straymark/07-ai-audit/risk-assessments/` |
+| AILABEL | `.straymark/09-ai-models/labeling/` |
+
+The last four exist only when `regional_scope` in `.straymark/config.yml` includes `china`.
 
 ### Tags and Related
 
@@ -309,7 +315,7 @@ When co-implementing a Charter, the agent **proactively offers** an external mul
 Emit the checkpoint **once per Charter** when **all four** triggers are simultaneously true:
 
 1. The Charter is in status `in-progress` or `declared` (not `closed`).
-2. All tasks in the Charter's `## Tasks` section are marked `[x]` complete (or the agent just completed the last one).
+2. All tasks in the Charter's `## Tasks` section are done (or the agent just completed the last one).
 3. `straymark charter drift <CHARTER-ID>` exits 0 (no unaccounted drift).
 4. The developer has **not** invoked `straymark charter close <CHARTER-ID>` yet, nor mentioned intent to close.
 
@@ -375,7 +381,7 @@ These are heuristics, not rigid rules — you are close to the context, refine t
 ### Rules of engagement
 
 - The checkpoint is **never** repeated within the same Charter once the developer responds.
-- The checkpoint **does not** block any subsequent action. If the developer ignores it and runs `charter close`, close proceeds normally — there is no enforcement and there will not be (this is a permanent v0+v1 design decision; see `Propuesta/straymark-audit-skills.md` §2.2).
+- The checkpoint **does not** block any subsequent action. If the developer ignores it and runs `charter close`, close proceeds normally — there is no enforcement and there will not be (this is a permanent v0+v1 design decision; see [`2026-05-03-audit-skills-design.md`](https://github.com/StrangeDaysTech/straymark/blob/main/docs/decisions/proposals/2026-05-03-audit-skills-design.md) §2.2).
 - The checkpoint is **not** counted in any quality metric. There is no "% Charters audited" KPI in `straymark metrics` — by design, to avoid creating an incentive to inflate the audit count.
 - If the developer accepts the audit, the workflow proceeds via three skills in sequence: `/straymark-audit-prompt` (writes the unified prompt at the canonical path) → `/straymark-audit-execute` × N (one per auditor-side CLI the operator opens — these run in those CLIs, not in the main agent) → `/straymark-audit-review` (consolidates N reports inline into `.straymark/audits/<id>/review.md` and merges the YAML into telemetry). Operators never copy/paste prompts or reports — file exchange happens via canonical paths under `.straymark/audits/`.
 - **Audit a stable state (#345).** Generate the prompt only when the state under audit is stable — the PR's CI is green, the working tree is clean, and commits are pushed. `charter audit --prepare` embeds the git diff at generation time, so if in-flight CI later forces a fix the prompt goes stale and auditors review a revision that no longer exists. Sequence: **PR → CI green → `--prepare` → launch auditors.** The CLI warns (does not block) on a dirty tree or unpushed commits.

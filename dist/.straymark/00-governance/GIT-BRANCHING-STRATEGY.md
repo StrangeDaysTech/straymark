@@ -1,7 +1,7 @@
 # Git Branching Strategy
 
 > **Reference document for Git workflow in this project.**
-> For quick rules, see CLAUDE.md or GEMINI.md section on Git Operations.
+> For quick rules, see STRAYMARK.md §5 (Git Operations).
 
 ---
 

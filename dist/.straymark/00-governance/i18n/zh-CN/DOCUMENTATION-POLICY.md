@@ -9,12 +9,12 @@ StrayMark 将资深软件工程工作的认知纪律——明确的范围、声�
 作为产出这些文物的副作用，项目会积累与主流 AI 治理框架清晰映射的证据：
 
 - **ISO/IEC 42001:2023** — AI 管理系统的核心标准
-- **EU AI Act**（2026年8月生效）— 风险分类、透明度、事件报告
+- **EU AI Act**（2024年8月起生效；高风险义务自2027年12月起适用）— 风险分类、透明度、事件报告
 - **NIST AI RMF 1.0 + AI 600-1** — AI 风险管理功能和生成式 AI 配置文件
 - **ISO/IEC 23894:2023** — AI 风险管理框架
 - **GDPR** — 数据保护和隐私影响评估
 
-本策略首先是为工程工作而写；当工作以纪律方式被记录时，合规便是自然而然的副产品。完整标准参考请见第 8 节，产品层面的论据则见上游仓库的 `Propuesta/straymark-design-principles.md`。
+本策略首先是为工程工作而写；当工作以纪律方式被记录时，合规便是自然而然的副产品。完整标准参考请见第 8 节，产品层面的论据则见上游仓库的 [`DESIGN-PRINCIPLES.md`](https://github.com/StrangeDaysTech/straymark/blob/main/docs/contributors/DESIGN-PRINCIPLES.md)。
 
 ---
 
@@ -72,7 +72,7 @@ related:
 
 | 字段 | 说明 |
 |------|------|
-| `id` | 唯一标识符（与文件名相同，不含 .md） |
+| `id` | 唯一标识符：`TYPE-YYYY-MM-DD-NNN`，即文件名的开头部分 |
 | `title` | 描述性标题 |
 | `status` | 当前文档状态 |
 | `created` | 创建日期 |
@@ -280,6 +280,12 @@ review_outcome: approved                # approved | revisions_requested | rejec
 | `MCARD` | 模型/系统卡 | `09-ai-models/` | `draft` | 是（始终） |
 | `SBOM` | 软件物料清单 | `07-ai-audit/` | `accepted` | 否 |
 | `DPIA` | 数据保护影响评估 | `07-ai-audit/ethical-reviews/` | `draft` | 是（始终） |
+| `PIPIA` | 个人信息保护影响评估 | `07-ai-audit/ethical-reviews/` | `draft` | 是（始终） |
+| `CACFILE` | 网信办算法备案 | `07-ai-audit/regulatory-filings/` | `draft` | 是（始终） |
+| `TC260RA` | TC260 风险评估 | `07-ai-audit/risk-assessments/` | `draft` | 是（始终） |
+| `AILABEL` | AI 内容标识方案 | `09-ai-models/labeling/` | `draft` | 是（始终） |
+
+最后四种仅在 `.straymark/config.yml` 的 `regional_scope` 包含 `china` 时可用。
 
 ---
 
@@ -302,7 +308,7 @@ review_outcome: approved                # approved | revisions_requested | rejec
 | ISO/IEC 25010:2023 | 2023 | 软件质量模型 — TEMPLATE-REQ.md, TEMPLATE-ADR.md |
 | ISO/IEC/IEEE 29119-3:2021 | 2021 | 软件测试文档 — TEMPLATE-TES.md |
 | ISO/IEC 42001:2023 | 2023 | AI 管理系统 — AI-GOVERNANCE-POLICY.md（核心标准） |
-| EU AI Act | 2024（2026年8月生效） | AI 法规 — ETH, INC, AILOG 监管字段 |
+| EU AI Act | 2024/1689（高风险义务自2027年12月起适用，经 2026/1744 修订） | AI 法规 — ETH, INC, AILOG 监管字段 |
 | NIST AI RMF 1.0 | 2023 | AI 风险管理 — ETH, AILOG 风险类别 |
 | NIST AI 600-1 | 2024 | 生成式 AI 配置文件 — ETH/AILOG 中的 12 个风险类别 |
 | ISO/IEC 23894:2023 | 2023 | AI 风险管理 — AI-RISK-CATALOG |

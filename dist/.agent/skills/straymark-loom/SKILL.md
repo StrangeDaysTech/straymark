@@ -7,7 +7,7 @@ description: Drive the Loom visualization server lifecycle from the agent window
 
 Own the Loom server process lifecycle so a terminal-free operator stays in the chat window. Loom is StrayMark's loopback-only, read-only development dashboard (Knowledge Graph + Architecture Map). This skill starts it, stops it, and reports its status — the operator just gets a URL to click.
 
-> ⚠️ **EXPERIMENTAL.** Loom is an opt-in Loom v0 experiment — loopback-only, read-only, not part of the supported Framework/CLI contract. The binary is downloaded on demand from the `loom-*` GitHub releases and cached in `~/.straymark/bin/` on first use. See `docs/adopters/LOOM.md`.
+> ⚠️ **EXPERIMENTAL.** Loom is an opt-in Loom v0 experiment — loopback-only, read-only, not part of the supported Framework/CLI contract. The binary is downloaded on demand from the `loom-*` GitHub releases and cached in `~/.straymark/bin/` on first use. See [`LOOM.md`](https://straymark.dev/docs/adopters/LOOM).
 
 ## When to use this skill
 

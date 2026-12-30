@@ -41,6 +41,12 @@ Check these directories for each document type:
 | MCARD | `MCARD-` | `.straymark/09-ai-models/` |
 | SBOM | `SBOM-` | `.straymark/07-ai-audit/` |
 | DPIA | `DPIA-` | `.straymark/07-ai-audit/ethical-reviews/` |
+| PIPIA | `PIPIA-` | `.straymark/07-ai-audit/ethical-reviews/` |
+| CACFILE | `CACFILE-` | `.straymark/07-ai-audit/regulatory-filings/` |
+| TC260RA | `TC260RA-` | `.straymark/07-ai-audit/risk-assessments/` |
+| AILABEL | `AILABEL-` | `.straymark/09-ai-models/labeling/` |
+
+The last four exist only when `regional_scope` in `.straymark/config.yml` includes `china`.
 
 Also enumerate **Charters** (bounded units of work — distinct from doc types; see STRAYMARK.md §15):
 
@@ -71,21 +77,22 @@ Run complexity analysis on modified source files:
 
 ```bash
 # Analyze complexity of changed files (primary method for AILOG trigger)
-straymark analyze --output json 2>/dev/null
+# Pass the files found above: without a path it analyzes the whole project.
+# Leave out deleted files, a path that does not exist is an error.
+straymark analyze <changed-files> --output json
 # If CLI unavailable, fall back to line count heuristic in step 3
 ```
 
 ### 3. Analyze Documentation Gaps
 
-For each modified source file, check if there's a corresponding StrayMark document:
+For each modified source file, check if there's a corresponding StrayMark document. These are the triggers of `AGENT-RULES.md` §2, which is the authority:
 - Complex code (`straymark analyze` reports `summary.above_threshold > 0`; **fallback** if CLI unavailable: >20 lines of business logic) should have an AILOG
-- Security-related files (auth, crypto, secrets) should have a SEC assessment
-- Architecture/structural changes should have an ADR
-- AI/ML model changes should have a MCARD
-- Dependency changes (`package.json`, `Cargo.toml`, `go.mod`, etc.) should have an SBOM
-- Changes involving personal data processing should have a DPIA
-- Test files should have a TES record
-- Bug fixes or incidents should have an INC record
+- Changes in auth, authorization or personal data should have an AILOG (`risk_level: high`) and an ETH draft
+- Changes in a public API or the database schema should have an AILOG, and maybe an ADR
+- Changes in ML models or AI prompts should have an AILOG with human review
+- Security-critical dependency changes should have an AILOG with human review
+- OpenTelemetry instrumentation changes should have an AILOG tagged `observabilidad`
+- A choice between technical alternatives should have an AIDEC
 - Multi-session implementation blocks (>1 day, >5 tasks, multi-phase) should have an open or closed **Charter** at `.straymark/charters/`
 
 ### 4. Display Results

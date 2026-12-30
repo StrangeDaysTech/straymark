@@ -30,7 +30,7 @@ Los KPIs cumplen tres funciones dentro del sistema de gestión de IA:
 | **Descripción** | Porcentaje de cambios relacionados con IA que tienen documentación StrayMark asociada (AILOG, AIDEC, ETH, etc.). |
 | **Objetivo** | > 80% |
 | **Valor Actual** | [Valor medido] |
-| **Método de Medición** | `straymark metrics` — ratio de cambios documentados respecto al total de commits relacionados con IA |
+| **Método de Medición** | Manual: cambios de IA con documento, divididos por todos los cambios de IA. `straymark metrics` da el número de documentos, no este ratio |
 | **Frecuencia** | Mensual |
 | **Responsable** | [Líder del Equipo de Desarrollo] |
 | **Referencia ISO 42001** | Cláusula 9.1 (Seguimiento, medición, análisis y evaluación) |
@@ -81,7 +81,7 @@ Los KPIs cumplen tres funciones dentro del sistema de gestión de IA:
 | **Descripción** | Ratio de entradas de riesgo alto y crítico respecto al total de entradas en el AI-RISK-CATALOG. |
 | **Objetivo** | < 20% alto/crítico |
 | **Valor Actual** | [Valor medido] |
-| **Método de Medición** | `straymark metrics` — conteo de riesgos con puntuación >= 10 dividido por el total de riesgos |
+| **Método de Medición** | Manual, a partir de AI-RISK-CATALOG: riesgos con puntuación >= 10 divididos por el total. `straymark metrics` cuenta documentos por `risk_level`, que es otra cifra |
 | **Frecuencia** | Trimestral |
 | **Responsable** | [Gestor de Riesgos] |
 | **Referencia ISO 42001** | Cláusula 6 (Planificación — Acciones para abordar riesgos y oportunidades) |
@@ -115,7 +115,7 @@ Los KPIs cumplen tres funciones dentro del sistema de gestión de IA:
 | **Descripción** | Porcentaje general de cumplimiento regulatorio medido por el motor de validación de cumplimiento de StrayMark. |
 | **Objetivo** | > 75% |
 | **Valor Actual** | [Valor medido] |
-| **Método de Medición** | `straymark compliance --all` — porcentaje de reglas aprobadas en todas las regulaciones aplicables |
+| **Método de Medición** | `straymark compliance` — informa un porcentaje por estándar; promedia los que te apliquen |
 | **Frecuencia** | Trimestral |
 | **Responsable** | [Líder de Gobernanza de IA] |
 | **Referencia ISO 42001** | Cláusula 9.2 (Auditoría interna) |
@@ -142,7 +142,7 @@ Los KPIs cumplen tres funciones dentro del sistema de gestión de IA:
 | Actividad | Frecuencia | Responsable | Resultado |
 |----------|-----------|-------------|--------|
 | Ejecutar `straymark metrics` | Mensual | [Líder del Equipo de Desarrollo] | Valores de KPIs actualizados |
-| Ejecutar `straymark compliance --all` | Trimestral | [Líder de Gobernanza de IA] | Puntuación de cumplimiento |
+| Ejecutar `straymark compliance` | Trimestral | [Líder de Gobernanza de IA] | Puntuación de cumplimiento |
 | Actualizar Panel Resumen de KPIs | Mensual | [Líder de Gobernanza de IA] | Este documento (Sección 3) |
 | Revisar KPIs en revisión por la dirección | Trimestral | [Dirección] | MANAGEMENT-REVIEW-TEMPLATE |
 | Reevaluar objetivos | Anual | [Líder de Gobernanza de IA] | Objetivos actualizados en este documento |

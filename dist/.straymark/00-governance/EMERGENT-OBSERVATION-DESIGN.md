@@ -33,9 +33,9 @@ The framework does **not** delegate cross-document linkage to agent intuition or
 Concrete instances that the agent encounters during routine reading:
 
 - **Frontmatter linkage fields** that resolve to other StrayMark documents:
-  - `originating_charter:` in AILOG / AIDEC frontmatter ([`AGENT-RULES.md` §5](AGENT-RULES.md), [`SPECKIT-CHARTER-BRIDGE.md` Charter↔AILOG section](SPECKIT-CHARTER-BRIDGE.md))
+  - `execution_ailogs:` in Charter frontmatter: the AILOGs written while executing it ([`SPECKIT-CHARTER-BRIDGE.md`](SPECKIT-CHARTER-BRIDGE.md) §Frontmatter linkage)
   - `originating_spec:` in Charter frontmatter ([`SPECKIT-CHARTER-BRIDGE.md`](SPECKIT-CHARTER-BRIDGE.md) §Frontmatter linkage)
-  - `originating_ailogs:` in Charter frontmatter (aggregation inverse)
+  - `originating_ailogs:` in Charter frontmatter: the AILOGs the Charter was born from
   - `amends:` in amendment AILOG frontmatter ([`CHARTER-CHAIN-EVOLUTION.md`](CHARTER-CHAIN-EVOLUTION.md) Pattern 2)
   - `promoted_from_followup:` in TDE frontmatter ([`FOLLOW-UPS-BACKLOG-PATTERN.md`](FOLLOW-UPS-BACKLOG-PATTERN.md))
   - `related:`, `supersedes:`, `superseded_by:` ([`DOCUMENTATION-POLICY.md`](DOCUMENTATION-POLICY.md))

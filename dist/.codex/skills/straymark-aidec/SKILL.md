@@ -46,15 +46,18 @@ git status --porcelain          # includes untracked files
 ### 3. Determine Sequence Number
 
 ```bash
-# Count existing AIDECs for today
-ls .straymark/07-ai-audit/decisions/AIDEC-$(date +%Y-%m-%d)-*.md 2>/dev/null | wc -l
+# AIDEC documents of today, subfolders included
+find .straymark/07-ai-audit/decisions -name "AIDEC-$(date +%Y-%m-%d)-*.md" 2>/dev/null
 ```
+
+The next number is the highest `NNN` listed + 1, as 3 digits (001 if nothing is listed). Don't count the files: a gap would repeat a number.
 
 ### 4. Check Language and Load Template
 
 Read `.straymark/config.yml` for language setting:
 - `en` (default): `.straymark/templates/TEMPLATE-AIDEC.md`
 - `es`: `.straymark/templates/i18n/es/TEMPLATE-AIDEC.md`
+- `zh-CN`: `.straymark/templates/i18n/zh-CN/TEMPLATE-AIDEC.md`
 
 ### 5. Create Document
 

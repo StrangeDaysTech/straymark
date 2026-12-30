@@ -98,7 +98,7 @@ Mark these as "Missed by all auditors" in the remediation plan.
 
 **Calibrator identity — the operator sets it, never self-perception.** The `calibrator:` and `**Reviewer:**` fields name the **backend model** performing this consolidation. Take it from the optional 2nd argument `<CALIBRATOR-SLUG>` or from what the operator states in chat. The CLI you run inside (Qwen Code, Claude Code, Antigravity CLI, …) is a **router, not the model**: writing its product name (`qwen-code`, `agy`, …) instead of the operator-selected backend model is a defect. Fallback only if the operator provided nothing: ask before writing. **Guard:** before finishing, re-read the written `review.md` and confirm `calibrator:` and `**Reviewer:**` both equal the operator-provided slug — not the CLI product name — and fix them if not.
 
-Write the consolidated analysis to `.straymark/audits/<CHARTER-ID>/review.md` with this structure (six sections, lifted from Sentinel's pre-StrayMark audit-review skill):
+Write the consolidated analysis to `.straymark/audits/<CHARTER-ID>/review.md` with this structure (seven sections, lifted from Sentinel's pre-StrayMark audit-review skill):
 
 ```markdown
 ---
@@ -106,7 +106,7 @@ audit_role: calibrator-reconciler
 calibrator: <calibrator-slug>
 charter_id: <CHARTER-ID>
 git_range: "<range from prompt>"
-prompt_used: ../audit-prompt.md
+prompt_used: audit-prompt.md
 calibrated_at: <today YYYY-MM-DD>
 auditors_reconciled:
   - report-<auditor-1-slug>.md
@@ -116,8 +116,8 @@ findings_consolidated: <N>
 findings_by_status:
   agreed: <N>
   disputed: <N>
-  unique_<auditor-1-slug>: <N>
-  unique_<auditor-2-slug>: <N>
+  unique_primary: <N>      # only the first auditor listed above found it
+  unique_secondary: <N>    # only the second one; with 3+ auditors, add the rest here
   rejected: <N>
 ---
 
@@ -216,7 +216,11 @@ The CLI appends the `external_audit:` array to the telemetry YAML. If the teleme
 straymark charter audit <CHARTER-ID> --merge-reports
 ```
 
-The YAML block prints to stdout. Capture it and write it to `.straymark/audits/<CHARTER-ID>/external-audit-pending.yaml` so the operator can paste it into the telemetry when running `straymark charter close <CHARTER-ID>`. Tell the operator: "When you run `straymark charter close <CHARTER-ID>`, paste the `external_audit:` block from `.straymark/audits/<CHARTER-ID>/external-audit-pending.yaml` when prompted."
+The YAML block prints to stdout. Save it to `.straymark/audits/<CHARTER-ID>/external-audit-pending.yaml` as a record. `straymark charter close` does not ask for it: the findings go into the telemetry afterwards. Tell the operator:
+
+> Close the Charter with `straymark charter close <CHARTER-ID>`. Then run Branch A, which adds the findings to the telemetry file that `close` creates.
+
+If the Charter was closed with `--from-template`, the telemetry carries an example `external_audit:` block and Branch A refuses to merge. Delete that block first.
 
 ### 7. Notify the operator with a summary
 
@@ -258,4 +262,4 @@ Run `git diff` to review the changes before commit.
 
 ## Credit
 
-The six-section structure of `review.md` and the verdict vocabulary (VALID / PARTIALLY VALID / MISATTRIBUTED / FALSE POSITIVE / DUPLICATE) are lifted from the `audit-review/SKILL.md` skill mature pre-StrayMark in Sentinel, contributed via [issue #102](https://github.com/StrangeDaysTech/straymark/issues/102) by José Villaseñor Montfort (StrangeDaysTech). The four-criterion weighted auditor rating (Scope precision 25% / Technical depth 25% / Bug detection 30% / False positive rate 20%) is the same. Project-specific hardcodes parameterized.
+The structure of `review.md` and the verdict vocabulary (VALID / PARTIALLY VALID / MISATTRIBUTED / FALSE POSITIVE / DUPLICATE) are lifted from the `audit-review/SKILL.md` skill mature pre-StrayMark in Sentinel, contributed via [issue #102](https://github.com/StrangeDaysTech/straymark/issues/102) by José Villaseñor Montfort (StrangeDaysTech). The four-criterion weighted auditor rating (Scope precision 25% / Technical depth 25% / Bug detection 30% / False positive rate 20%) is the same. Project-specific hardcodes parameterized.

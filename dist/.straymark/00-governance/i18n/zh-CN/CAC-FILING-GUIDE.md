@@ -67,7 +67,7 @@ CACFILE 模板捕获标准输入。最常请求的资料:
 | `rejected` | 备案被拒绝;在 *备案轨迹* 中记录原因 |
 | `not_required` | 初步评估认定服务不在范围 |
 
-合规检查 **CAC-002** 标记 `pending` 超过 90 天的备案为部分通过。**CROSS-006** 要求状态为 `*_approved` 时 `cac_filing_number` 不为空。
+合规检查 **CAC-002** 验证每个 CACFILE 都填写了 `cac_filing_status`。它不计算备案处于 `pending` 的时长，请自行跟踪。**CROSS-006** 要求状态为 `*_approved` 时 `cac_filing_number` 不为空。
 
 ---
 

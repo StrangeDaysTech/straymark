@@ -19,7 +19,7 @@ regional_scope:
 
 Cuando `china` está en alcance:
 - `straymark new` expone los 4 tipos de documento específicos de China (PIPIA, CACFILE, TC260RA, AILABEL).
-- `straymark compliance --all` incluye los 6 checkers chinos.
+- `straymark compliance` incluye los 6 checkers chinos. (`--all` los ejecuta en cualquier proyecto, sea cual sea su alcance.)
 - `straymark validate` aplica CROSS-004…CROSS-011 y TYPE-003…TYPE-006.
 
 Un proyecto sin `china` en el alcance no se ve afectado.
@@ -70,7 +70,7 @@ Un proyecto sin `china` en el alcance no se ve afectado.
 | `china-tc260` | TC260-001/002/003 | Existe ≥1 TC260RA; niveles altos exigen review; tres criterios completos |
 | `china-pipl` | PIPL-001…004 | PIPIA presente cuando `pipl_applicable`; cross-border documentado; retención ≥ 3 años |
 | `china-gb45438` | GB45438-001/002/003 | AILABEL presente; estrategia explícita + implícita; metadatos completos |
-| `china-cac` | CAC-001/002/003 | CACFILE presente; estado no estancado en `pending` > 90 días; filing_number cuando `*_approved` |
+| `china-cac` | CAC-001/002/003 | CACFILE presente; cada CACFILE tiene `cac_filing_status`; filing_number cuando `*_approved` |
 | `china-gb45652` | GB45652-001/002 | SBOM declara compliance; MCARD describe controles |
 | `china-csl` | CSL-001/002/003 | INC con `csl_severity_level`; horas coherentes con severidad; post-mortem 30d |
 

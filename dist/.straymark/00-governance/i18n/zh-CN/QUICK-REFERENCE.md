@@ -13,13 +13,14 @@
 **文件**：`.straymark/config.yml`
 
 ```yaml
-language: en  # Options: en, es (default: en)
+language: en  # 可选：en、es、zh-CN（默认：en）
 ```
 
 | 语言 | 模板路径 |
 |------|----------|
 | `en` | `.straymark/templates/TEMPLATE-*.md` |
 | `es` | `.straymark/templates/i18n/es/TEMPLATE-*.md` |
+| `zh-CN` | `.straymark/templates/i18n/zh-CN/TEMPLATE-*.md` |
 
 ---
 

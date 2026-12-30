@@ -12,13 +12,14 @@
 **File**: `.straymark/config.yml`
 
 ```yaml
-language: en  # Options: en, es (default: en)
+language: en  # Options: en, es, zh-CN (default: en)
 ```
 
 | Language | Template Path |
 |----------|---------------|
 | `en` | `.straymark/templates/TEMPLATE-*.md` |
 | `es` | `.straymark/templates/i18n/es/TEMPLATE-*.md` |
+| `zh-CN` | `.straymark/templates/i18n/zh-CN/TEMPLATE-*.md` |
 
 ---
 
@@ -44,6 +45,14 @@ language: en  # Options: en, es (default: en)
 | `TES` | Test Plan | `04-testing/` | Propose |
 | `INC` | Incident Post-mortem | `05-operations/incidents/` | Contribute |
 | `TDE` | Technical Debt | `06-evolution/technical-debt/` | Identify |
+| `SEC` | Security Assessment | `08-security/` | Draft only |
+| `MCARD` | Model/System Card | `09-ai-models/` | Draft only |
+| `SBOM` | AI Software Bill of Materials | `07-ai-audit/` | Create freely |
+| `DPIA` | Data Protection Impact Assessment | `07-ai-audit/ethical-reviews/` | Draft only |
+
+With `china` in `regional_scope`: `PIPIA`, `CACFILE`, `TC260RA` and `AILABEL`, all draft only.
+
+**Charters** (`.straymark/charters/NN-slug.md`) are units of work, not a document type: `straymark charter new`.
 
 ---
 
@@ -51,12 +60,13 @@ language: en  # Options: en, es (default: en)
 
 | Situation | Action |
 |-----------|--------|
-| >10 lines business logic | AILOG |
+| Complex code (`straymark analyze <changed-files>`; fallback: >20 lines) | AILOG |
 | Decision between alternatives | AIDEC |
-| Security/authentication | AILOG + `risk_level: high` |
-| Personal data (PII) | AILOG + ETH |
+| Auth, authorization or personal data (PII) | AILOG (`risk_level: high`) + ETH |
 | External integration | AILOG |
 | API/DB change | AILOG |
+| ML model or prompt change | AILOG + human review |
+| Work of more than a day or 5 tasks | Charter |
 
 **DO NOT document**: whitespace, typos, credentials.
 
@@ -102,10 +112,13 @@ Mark `review_required: true` when:
 ├── 04-testing/              ← TES
 ├── 05-operations/incidents/ ← INC
 ├── 06-evolution/technical-debt/ ← TDE
-├── 07-ai-audit/
+├── 07-ai-audit/             ← SBOM
 │   ├── agent-logs/          ← AILOG
 │   ├── decisions/           ← AIDEC
-│   └── ethical-reviews/     ← ETH
+│   └── ethical-reviews/     ← ETH, DPIA
+├── 08-security/             ← SEC
+├── 09-ai-models/            ← MCARD
+├── charters/                ← Charters
 └── templates/               ← Templates
 ```
 
@@ -153,6 +166,11 @@ Mark `review_required: true` when:
 | `/straymark-ailog` | Quick AILOG creation |
 | `/straymark-aidec` | Quick AIDEC creation |
 | `/straymark-adr` | Quick ADR creation |
+| `/straymark-sec`, `/straymark-mcard` | Guided SEC and MCARD |
+| `/straymark-charter-new` | Declare a Charter |
+| `/straymark-followups` | Pending work registry |
+| `/straymark-audit-prompt`, `-execute`, `-review` | External audit of a Charter |
+| `/straymark-architecture`, `-architecture-sync`, `/straymark-loom` | Architecture model and visualization (experimental) |
 
 ---
 
@@ -168,4 +186,4 @@ Mark `review_required: true` when:
 
 ---
 
-*StrayMark fw-4.18.0 | [GitHub](https://github.com/StrangeDaysTech/straymark) | [Strange Days Tech](https://strangedays.tech)*
+*StrayMark | [GitHub](https://github.com/StrangeDaysTech/straymark) | [Strange Days Tech](https://strangedays.tech)*

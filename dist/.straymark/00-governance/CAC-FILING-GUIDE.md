@@ -67,7 +67,7 @@ The CACFILE template captures the canonical inputs. The most commonly requested 
 | `rejected` | Filing rejected; document reasons in *Filing Trail* |
 | `not_required` | Initial assessment concluded the service is out of scope |
 
-Validation rule **CAC-002** (compliance check) flags filings that have been `pending` for more than 90 days as a partial pass. **CROSS-006** requires `cac_filing_number` to be populated whenever status is any `*_approved` value.
+Compliance check **CAC-002** verifies that every CACFILE has a `cac_filing_status`. It does not measure how long a filing has been `pending`, so track that yourself. **CROSS-006** requires `cac_filing_number` to be populated whenever status is any `*_approved` value.
 
 ---
 

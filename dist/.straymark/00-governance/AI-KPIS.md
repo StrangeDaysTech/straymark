@@ -30,7 +30,7 @@ KPIs serve three functions within the AI management system:
 | **Description** | Percentage of AI-related changes that have associated StrayMark documentation (AILOG, AIDEC, ETH, etc.). |
 | **Target** | > 80% |
 | **Current Value** | [Measured value] |
-| **Measurement Method** | `straymark metrics` — ratio of documented changes to total AI-related commits |
+| **Measurement Method** | Manual: AI-related changes with a document, divided by all AI-related changes. `straymark metrics` gives the number of documents, not this ratio |
 | **Frequency** | Monthly |
 | **Owner** | [Development Team Lead] |
 | **ISO 42001 Reference** | Clause 9.1 (Monitoring, measurement, analysis, and evaluation) |
@@ -81,7 +81,7 @@ KPIs serve three functions within the AI management system:
 | **Description** | Ratio of high and critical risk entries to total entries in the AI-RISK-CATALOG. |
 | **Target** | < 20% high/critical |
 | **Current Value** | [Measured value] |
-| **Measurement Method** | `straymark metrics` — count of risks with score >= 10 divided by total risks |
+| **Measurement Method** | Manual, from AI-RISK-CATALOG: risks with score >= 10 divided by total risks. `straymark metrics` counts documents by `risk_level`, which is a different figure |
 | **Frequency** | Quarterly |
 | **Owner** | [Risk Manager] |
 | **ISO 42001 Reference** | Clause 6 (Planning — Actions to address risks and opportunities) |
@@ -115,7 +115,7 @@ KPIs serve three functions within the AI management system:
 | **Description** | Overall regulatory compliance percentage as measured by StrayMark's compliance validation engine. |
 | **Target** | > 75% |
 | **Current Value** | [Measured value] |
-| **Measurement Method** | `straymark compliance --all` — percentage of passing rules across all applicable regulations |
+| **Measurement Method** | `straymark compliance` — it reports one percentage per standard; average the ones that apply to you |
 | **Frequency** | Quarterly |
 | **Owner** | [AI Governance Lead] |
 | **ISO 42001 Reference** | Clause 9.2 (Internal audit) |
@@ -142,7 +142,7 @@ KPIs serve three functions within the AI management system:
 | Activity | Frequency | Responsible | Output |
 |----------|-----------|-------------|--------|
 | Run `straymark metrics` | Monthly | [Development Team Lead] | Updated KPI values |
-| Run `straymark compliance --all` | Quarterly | [AI Governance Lead] | Compliance score |
+| Run `straymark compliance` | Quarterly | [AI Governance Lead] | Compliance score |
 | Update KPI Summary Dashboard | Monthly | [AI Governance Lead] | This document (Section 3) |
 | Review KPIs in management review | Quarterly | [Management] | MANAGEMENT-REVIEW-TEMPLATE |
 | Reassess targets | Annually | [AI Governance Lead] | Updated targets in this document |

@@ -1,7 +1,7 @@
 # Estrategia de Ramas en Git
 
 > **Documento de referencia para el flujo de trabajo en Git de este proyecto.**
-> Para las reglas rápidas, consulta la sección de Operaciones Git en CLAUDE.md o GEMINI.md.
+> Para las reglas rápidas, consulta STRAYMARK.md §5 (Git Operations).
 
 ---
 

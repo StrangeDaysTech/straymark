@@ -33,9 +33,9 @@ El framework **no** delega el linkeo entre documentos a la intuición del agente
 Instancias concretas que el agente encuentra durante lectura rutinaria:
 
 - **Campos de linkeo en frontmatter** que resuelven a otros documentos StrayMark:
-  - `originating_charter:` en frontmatter de AILOG / AIDEC ([`AGENT-RULES.md` §5](AGENT-RULES.md), [`SPECKIT-CHARTER-BRIDGE.md` sección Charter↔AILOG](SPECKIT-CHARTER-BRIDGE.md))
+  - `execution_ailogs:` en frontmatter de Charter: los AILOGs escritos al ejecutarlo ([`SPECKIT-CHARTER-BRIDGE.md`](SPECKIT-CHARTER-BRIDGE.md) §Frontmatter linkage)
   - `originating_spec:` en frontmatter de Charter ([`SPECKIT-CHARTER-BRIDGE.md`](SPECKIT-CHARTER-BRIDGE.md) §Frontmatter linkage)
-  - `originating_ailogs:` en frontmatter de Charter (inverso de agregación)
+  - `originating_ailogs:` en frontmatter de Charter: los AILOGs de los que nació
   - `amends:` en frontmatter de AILOG de enmienda ([`CHARTER-CHAIN-EVOLUTION.md`](CHARTER-CHAIN-EVOLUTION.md) Pattern 2)
   - `promoted_from_followup:` en frontmatter de TDE ([`FOLLOW-UPS-BACKLOG-PATTERN.md`](FOLLOW-UPS-BACKLOG-PATTERN.md))
   - `related:`, `supersedes:`, `superseded_by:` ([`DOCUMENTATION-POLICY.md`](DOCUMENTATION-POLICY.md))
@@ -168,7 +168,7 @@ Este propio documento instancia el paso 3.b para el meta — el output de acepta
 - [`SPECKIT-CHARTER-BRIDGE.md`](SPECKIT-CHARTER-BRIDGE.md) — Charter como la capa bridge donde el linkeo de la Propiedad 1 es más denso.
 - [`FOLLOW-UPS-BACKLOG-PATTERN.md`](FOLLOW-UPS-BACKLOG-PATTERN.md) — detección de drift en la superficie per-AILOG ↔ registro.
 - [`DOCUMENTATION-POLICY.md`](DOCUMENTATION-POLICY.md) — canon de frontmatter y campo `related:`.
-- [`../../STRAYMARK.md`](../../STRAYMARK.md) §15 — Charter como la unidad bounded donde las aplicaciones convergen.
+- [`../../STRAYMARK.md`](../../../../STRAYMARK.md) §15 — Charter como la unidad bounded donde las aplicaciones convergen.
 
 ---
 

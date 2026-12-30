@@ -15,7 +15,7 @@ When invoked, follow these steps:
 
 If the user specified a document type (e.g., `/straymark-new ailog`), skip to step 4 using that type.
 
-Valid types: `ailog`, `aidec`, `adr`, `eth`, `req`, `tes`, `inc`, `tde`, `sec`, `mcard`, `sbom`, `dpia`
+Valid types: `ailog`, `aidec`, `adr`, `eth`, `req`, `tes`, `inc`, `tde`, `sec`, `mcard`, `sbom`, `dpia`. With `china` in `regional_scope` (`.straymark/config.yml`), also `pipia`, `cacfile`, `tc260ra`, `ailabel`
 
 > **Charter is not a `straymark new` type.** Charters are bounded units of work (filename `NN-slug.md`, sequential prefix) and have their own command. If the user asks for a Charter (`/straymark-new charter`, *"create a Charter"*, *"declare a Charter"*), redirect to `/straymark-charter-new`.
 
@@ -42,7 +42,9 @@ git status --porcelain          # includes untracked files
 git diff --cached --numstat ; git diff --numstat
 
 # Check code complexity (primary method for AILOG trigger)
-straymark analyze --output json 2>/dev/null
+# Pass the changed files: without a path it analyzes the whole project.
+# Leave out deleted files, a path that does not exist is an error.
+straymark analyze <changed-files> --output json
 # If CLI unavailable, fall back to line count heuristic in step 3
 ```
 
@@ -55,9 +57,9 @@ Based on the analysis, suggest a document type:
 | Complex code (`straymark analyze` `above_threshold > 0`; fallback: >20 lines) | AILOG |
 | Multiple implementation alternatives discussed | AIDEC |
 | Structural/architectural changes, new modules | ADR |
-| Files with `auth`, `user`, `privacy`, `gdpr` | ETH (draft) |
+| Changes in auth, authorization or personal data | AILOG (`risk_level: high`) + ETH (draft) |
 | Test files (`*.test.*`, `*.spec.*`) | TES |
-| Bug fixes, hotfixes | INC |
+| Production incident or outage | INC |
 | `TODO`, `FIXME`, `HACK` comments added | TDE (code-smell trigger) |
 | Transversal debt — heritage from prior Charter, applies to multiple modules, requires dedicated Charter, or needs human prioritization | TDE (architectural trigger — distinct from per-Charter `R<N>`; see AGENT-RULES.md §3) |
 | Requirements or spec files | REQ |
@@ -95,12 +97,13 @@ Wait for user confirmation before proceeding.
 Read `.straymark/config.yml` to determine language:
 
 ```yaml
-language: en  # or es
+language: en  # or es, zh-CN
 ```
 
 Use template path based on language:
 - `en` (default): `.straymark/templates/TEMPLATE-[TYPE].md`
 - `es`: `.straymark/templates/i18n/es/TEMPLATE-[TYPE].md`
+- `zh-CN`: `.straymark/templates/i18n/zh-CN/TEMPLATE-[TYPE].md`
 
 ### 6. Generate Document ID
 
@@ -110,7 +113,7 @@ Determine the next sequence number:
 # Find existing documents of this type for today — search RECURSIVELY so nested
 # locations (e.g. AILOG/AIDEC/ETH under .straymark/07-ai-audit/...) are not missed.
 # A one-level glob like `.straymark/*/` returns 0 for those and causes ID collisions.
-find .straymark -type f -name "[TYPE]-$(date +%Y-%m-%d)-*.md" 2>/dev/null | wc -l
+find .straymark -type f -name "[TYPE]-$(date +%Y-%m-%d)-*.md" 2>/dev/null
 ```
 
 ID format: `[TYPE]-YYYY-MM-DD-NNN`. The next sequence number is the highest existing
@@ -141,6 +144,12 @@ Use the type→directory table in step 7 to resolve where `[TYPE]` documents liv
 | MCARD | `.straymark/09-ai-models/` |
 | SBOM | `.straymark/07-ai-audit/` |
 | DPIA | `.straymark/07-ai-audit/ethical-reviews/` |
+| PIPIA | `.straymark/07-ai-audit/ethical-reviews/` |
+| CACFILE | `.straymark/07-ai-audit/regulatory-filings/` |
+| TC260RA | `.straymark/07-ai-audit/risk-assessments/` |
+| AILABEL | `.straymark/09-ai-models/labeling/` |
+
+The last four exist only when `regional_scope` in `.straymark/config.yml` includes `china`.
 
 ### 7.5. Apply Automatic Review Rules
 

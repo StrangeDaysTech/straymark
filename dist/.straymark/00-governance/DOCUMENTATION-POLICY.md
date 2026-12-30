@@ -9,12 +9,12 @@ StrayMark externalizes the cognitive discipline of senior software engineering �
 As a side effect of producing those artifacts, the project accumulates evidence that maps cleanly onto the major AI governance frameworks:
 
 - **ISO/IEC 42001:2023** — vertebral standard for AI Management Systems
-- **EU AI Act** (effective August 2026) — risk classification, transparency, incident reporting
+- **EU AI Act** (in force since August 2024; high-risk obligations from December 2027) — risk classification, transparency, incident reporting
 - **NIST AI RMF 1.0 + AI 600-1** — AI risk management functions and generative AI profiles
 - **ISO/IEC 23894:2023** — AI risk management framework
 - **GDPR** — data protection and privacy impact assessments
 
-The policy is written for the engineering work first; compliance is what falls out when the work is documented with discipline. See Section 8 for the complete standards reference and the upstream repo's `Propuesta/straymark-design-principles.md` for the product-level rationale.
+The policy is written for the engineering work first; compliance is what falls out when the work is documented with discipline. See Section 8 for the complete standards reference and the upstream repo's [`DESIGN-PRINCIPLES.md`](https://github.com/StrangeDaysTech/straymark/blob/main/docs/contributors/DESIGN-PRINCIPLES.md) for the product-level rationale.
 
 ---
 
@@ -72,7 +72,7 @@ related:
 
 | Field | Description |
 |-------|-------------|
-| `id` | Unique identifier (same as filename without .md) |
+| `id` | Unique identifier: `TYPE-YYYY-MM-DD-NNN`, the start of the filename |
 | `title` | Descriptive title |
 | `status` | Current document status |
 | `created` | Creation date |
@@ -100,7 +100,7 @@ related:
 | `api_changes` | List of API endpoints affected | In ADR documents when the decision modifies public APIs |
 | `reviewed_by` | Identity of the human reviewer (email, GitHub handle, or DID) | Set by the reviewer when formally approving a `review_required: true` document |
 | `reviewed_at` | Date of the formal approval (`YYYY-MM-DD`, must be ≥ `created`) | Set with `reviewed_by` |
-| `review_outcome` | Closure signal: `approved \| revisions_requested \| rejected` | Set with `reviewed_by`. Presence is the canonical "human has reviewed" signal — see §4.5 below |
+| `review_outcome` | Closure signal: `approved \| revisions_requested \| rejected` | Set with `reviewed_by`. Presence is the canonical "human has reviewed" signal — see §3.5 below |
 
 ### Tags Convention
 
@@ -280,6 +280,12 @@ For documents that require multiple reviewers (e.g., ETH with both legal and eng
 | `MCARD` | Model/System Card | `09-ai-models/` | `draft` | Yes (always) |
 | `SBOM` | Software Bill of Materials | `07-ai-audit/` | `accepted` | No |
 | `DPIA` | Data Protection Impact Assessment | `07-ai-audit/ethical-reviews/` | `draft` | Yes (always) |
+| `PIPIA` | Personal Information Protection Impact Assessment | `07-ai-audit/ethical-reviews/` | `draft` | Yes (always) |
+| `CACFILE` | CAC Algorithm Filing | `07-ai-audit/regulatory-filings/` | `draft` | Yes (always) |
+| `TC260RA` | TC260 Risk Assessment | `07-ai-audit/risk-assessments/` | `draft` | Yes (always) |
+| `AILABEL` | AI Content Labeling Plan | `09-ai-models/labeling/` | `draft` | Yes (always) |
+
+The last four exist only when `regional_scope` in `.straymark/config.yml` includes `china`.
 
 ---
 
@@ -302,7 +308,7 @@ See also [ADR-2025-01-20-001] for architectural context.
 | ISO/IEC 25010:2023 | 2023 | Software quality model — TEMPLATE-REQ.md, TEMPLATE-ADR.md |
 | ISO/IEC/IEEE 29119-3:2021 | 2021 | Software testing documentation — TEMPLATE-TES.md |
 | ISO/IEC 42001:2023 | 2023 | AI Management System — AI-GOVERNANCE-POLICY.md (vertebral standard) |
-| EU AI Act | 2024 (effective Aug 2026) | AI regulation — ETH, INC, AILOG regulatory fields |
+| EU AI Act | 2024/1689 (high-risk obligations from Dec 2027, amended by 2026/1744) | AI regulation — ETH, INC, AILOG regulatory fields |
 | NIST AI RMF 1.0 | 2023 | AI risk management — ETH, AILOG risk categories |
 | NIST AI 600-1 | 2024 | Generative AI profile — 12 risk categories in ETH/AILOG |
 | ISO/IEC 23894:2023 | 2023 | AI risk management — AI-RISK-CATALOG |

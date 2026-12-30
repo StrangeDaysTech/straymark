@@ -16,7 +16,7 @@ Por **PIPL Art. 55**, debe realizarse un PIPIA antes de:
 4. **Transferir información personal** fuera de China continental.
 5. Otras actividades con **impacto significativo** sobre los individuos.
 
-Si aplica cualquiera, setee `pipl_applicable: true` en la ETH / MCARD / AILOG correspondiente y cree un PIPIA. La regla **CROSS-005** aplica el enlace.
+Si aplica cualquiera, setee `pipl_applicable: true` en la ETH / MCARD / AILOG correspondiente y cree un PIPIA. Si los datos son sensibles, setee también `pipl_sensitive_data: true`: la regla **CROSS-005** exige entonces un `PIPIA-…` en `related`. `pipl_applicable` por sí solo no activa esa regla.
 
 ---
 

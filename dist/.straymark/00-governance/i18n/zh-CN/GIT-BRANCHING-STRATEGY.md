@@ -1,7 +1,7 @@
 # Git 分支策略
 
 > **本项目 Git 工作流的参考文档。**
-> 快速规则请参阅 CLAUDE.md 或 GEMINI.md 中的 Git 操作部分。
+> 快速规则请参阅 STRAYMARK.md §5（Git Operations）。
 
 ---
 
