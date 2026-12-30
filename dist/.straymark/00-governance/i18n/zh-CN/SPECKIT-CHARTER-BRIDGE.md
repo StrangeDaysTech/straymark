@@ -16,7 +16,7 @@
 |------|------|------|--------|
 | **1. 规范** | `specs/NNN-feature/{spec,plan,tasks,research,quickstart}.md` | feature 是什么、为什么存在、技术层面将如何实施。SpecKit 通过 `/speckit-specify` → `/speckit-plan` → `/speckit-tasks` 产出。 | 操作者（含 Agent 协助）。 |
 | **2. 有界执行单元** | `.straymark/charters/NN-slug.md` | 一次可发布切片的合约。将事前范围（文件、风险、任务子集）与事后遥测（drift、audit、教训）配对。 | 操作者声明 Charter；Agent 在其内执行。 |
-| **3. 实施轨迹** | `.straymark/07-ai-audit/agent-logs/AILOG-*.md`（以及视情况而定的 AIDEC、ADR） | 实际工作内容、原因与置信度的逐日记录。每个 AILOG 通过 `originating_charter:` 引用 Charter（或 Charter 通过 `originating_ailogs:` 聚合 AILOG）。 | Agent 在工作时创建；操作者审核。 |
+| **3. 实施轨迹** | `.straymark/07-ai-audit/agent-logs/AILOG-*.md`（以及视情况而定的 AIDEC、ADR） | 实际工作内容、原因与置信度的逐日记录。Charter 在 `execution_ailogs:` 中列出每一个。 | Agent 在工作时创建；操作者审核。 |
 
 **桥接就是 Charter。** 规范层级太高，不利于 drift 检查（"你交付了规范吗？"在有用的时间窗内无法回答）；AILOG 层级太低，不利于以其为单位发布（"你交付了这个 AILOG 吗？"是错误的单位）。Charter 处于恰当的粒度：你可以在数日内（而非数月内）做审计的稳定范围合约。
 
@@ -83,7 +83,7 @@ User Story 太细。一个 2-3 个任务的 US 应位于 Charter *内部*，而�
                 └────────────────────────────────────────┘
                     ↓
 /speckit-implement  → 任务被执行
-                    → AILOG 被创建（`originating_charter:` → Charter）
+                    → AILOG 被创建，并逐一加入 Charter 的 `execution_ailogs:`
                     ↓
 straymark charter drift CHARTER-NN  → 文件 vs commit 检查
 straymark charter audit CHARTER-NN  → 外部审计（可选）
@@ -106,17 +106,16 @@ originating_spec: specs/001-peek-mvp-foundation/spec.md
 
 反向（spec → Charter）依靠惯例——如果你的 `plan.md` 模板有 "Phase 5: Implementation Tracking" 章节，就在那里列出当前活动的 Charter。SpecKit 目前没有为此提供 schema 槽位；这是新兴的惯例。
 
-执行期间创建的 AILOG 应引用该 Charter：
+执行期间创建的 AILOG 写入 Charter 的 `execution_ailogs:`：
 
 ```yaml
-id: AILOG-2026-05-08-005
-title: T013, T016-T026 — US1 P1 MVP core + TUI + peek bin
-agent: claude-code-v4.7
-confidence: high
-risk_level: medium
-review_required: false
-originating_charter: CHARTER-02-peek-mvp-foundation
+charter_id: CHARTER-02-peek-mvp-foundation
+status: in-progress
+originating_spec: specs/001-peek-mvp-foundation/spec.md
+execution_ailogs: [AILOG-2026-05-08-005]
 ```
+
+`charter drift`、`charter batch-complete` 和 `charter audit` 读取的正是这个字段。此处不要使用 `originating_ailogs:`：它表示 Charter 源自这些 AILOG，且不能与 `originating_spec:` 同时使用。你也可以在 AILOG 中写 `originating_charter:` 供人阅读，但没有任何命令会读取它。
 
 ## 生命周期映射
 
@@ -210,7 +209,7 @@ SpecKit 的 Constitution Check 通常在 `/speckit-plan` 时只运行一次。�
 
 **没有就绪的审计员 CLI 时，不要运行 `straymark charter audit`。** 审计仅为编排——`straymark` 不调用 LLM API。如果没有 N 个审计员 CLI 就绪，跳过该步骤；不进行外部审计直接关闭 Charter。
 
-**不要在 drift 检查 + telemetry yaml 之前把状态改为 `closed`。** `straymark charter close` 原子化地完成两者；手动关闭跳过了不变量。
+**不要在 drift 检查 + telemetry yaml 之前把状态改为 `closed`。** `straymark charter close` 会记录 telemetry 并更改状态，但不会执行 drift 检查：请先运行 `straymark charter drift`。手动关闭会使 Charter 没有 telemetry。
 
 **不要在 spec 执行中途重新运行 `/speckit-tasks`。** 再生 `tasks.md` 会摧毁形成历史轨迹的 `[X]` 完成标记与 `*CHARTER-NN:* …` 标注。安全路径见上方"多 Charter 执行期间的 spec 维护"章节（仅针对目标阶段手工编辑）。
 

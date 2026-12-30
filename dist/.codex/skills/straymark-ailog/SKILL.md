@@ -50,17 +50,18 @@ git status --porcelain          # includes untracked files
 ### 3. Determine Sequence Number
 
 ```bash
-# Count existing AILOGs for today
-ls .straymark/07-ai-audit/agent-logs/AILOG-$(date +%Y-%m-%d)-*.md 2>/dev/null | wc -l
+# AILOG documents of today, subfolders included
+find .straymark/07-ai-audit/agent-logs -name "AILOG-$(date +%Y-%m-%d)-*.md" 2>/dev/null
 ```
 
-Next number = count + 1, formatted as 3 digits (001, 002, etc.)
+The next number is the highest `NNN` listed + 1, as 3 digits (001 if nothing is listed). Don't count the files: a gap would repeat a number.
 
 ### 4. Check Language and Load Template
 
 Read `.straymark/config.yml` for language setting:
 - `en` (default): `.straymark/templates/TEMPLATE-AILOG.md`
 - `es`: `.straymark/templates/i18n/es/TEMPLATE-AILOG.md`
+- `zh-CN`: `.straymark/templates/i18n/zh-CN/TEMPLATE-AILOG.md`
 
 ### 5. Create Document
 

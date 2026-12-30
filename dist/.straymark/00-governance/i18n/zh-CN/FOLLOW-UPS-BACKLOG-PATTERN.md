@@ -180,7 +180,7 @@ straymark followups promote FU-NNN
 
 该命令将 v0 中需手动执行的三步流程自动化:
 
-1. 创建 TDE 文档(与 `straymark new --type tde` 相同的机制),从 FU 条目预填 `impact`、`effort`、`type` 与正文上下文。
+1. 创建 TDE 文档(与 `straymark new -t tde` 相同的机制),从 FU 条目填入标题与摘要。`impact`、`effort` 和 `type` 由你设置。
 2. 在 TDE 的 frontmatter 中添加 `promoted_from_followup: FU-NNN` 以便溯源。
 3. 在 FU 条目中,设置 `Status: promoted`、`Destination: TDE-YYYY-MM-DD-NNN`,以及 `Promoted to: TDE-YYYY-MM-DD-NNN`;并重新计算 frontmatter 计数器。
 

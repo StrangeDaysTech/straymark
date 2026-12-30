@@ -13,13 +13,14 @@
 **File**: `.straymark/config.yml`
 
 ```yaml
-language: en  # Options: en, es (default: en)
+language: en  # Options: en, es, zh-CN (default: en)
 ```
 
 | Language | Templates Path |
 |----------|---------------|
 | `en` | `.straymark/templates/TEMPLATE-*.md` |
 | `es` | `.straymark/templates/i18n/es/TEMPLATE-*.md` |
+| `zh-CN` | `.straymark/templates/i18n/zh-CN/TEMPLATE-*.md` |
 
 ---
 

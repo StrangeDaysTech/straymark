@@ -67,7 +67,7 @@ La plantilla CACFILE captura los inputs canónicos. Los artefactos más comúnme
 | `rejected` | Registro rechazado; documentar razones en *Filing Trail* |
 | `not_required` | Evaluación inicial concluyó que el servicio está fuera de alcance |
 
-La verificación de compliance **CAC-002** marca filings que llevan más de 90 días en `pending` como aprobación parcial. **CROSS-006** requiere que `cac_filing_number` esté poblado cuando el estado es cualquier `*_approved`.
+La verificación de compliance **CAC-002** comprueba que cada CACFILE tenga `cac_filing_status`. No mide cuánto tiempo lleva en `pending`, así que dale seguimiento por tu cuenta. **CROSS-006** requiere que `cac_filing_number` esté poblado cuando el estado es cualquier `*_approved`.
 
 ---
 

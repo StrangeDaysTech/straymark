@@ -30,7 +30,7 @@ confidence: high | medium | low
 
 | 场景 | 类型 | 备注 |
 |------|------|------|
-| 代码复杂度超过阈值 | AILOG | 运行 `straymark analyze <changed-files> --output json`。如果 `summary.above_threshold > 0`，创建 AILOG（默认阈值：8）。**后备方案**：如果 CLI 不可用，应用 >20 行业务逻辑启发式规则 |
+| 代码复杂度超过阈值 | AILOG | 运行 `straymark analyze <changed-files> --output json`（CLI 3.51.0+；更早的版本对单个文件不报告任何结果）。请排除已删除的文件。如果 `summary.above_threshold > 0`，创建 AILOG（默认阈值：8）。**后备方案**：如果 CLI 不可用，应用 >20 行业务逻辑启发式规则 |
 | 在 2 个以上技术方案之间做决策 | AIDEC | 记录备选方案 |
 | 身份认证/授权/PII 相关变更 | AILOG + ETH | `risk_level: high`，ETH 需要审批 |
 | 公共 API 或数据库 Schema 变更 | AILOG | `risk_level: medium+`，考虑 ADR |
@@ -172,6 +172,12 @@ confidence: high | medium | low
 | MCARD | `.straymark/09-ai-models/` |
 | SBOM | `.straymark/07-ai-audit/` |
 | DPIA | `.straymark/07-ai-audit/ethical-reviews/` |
+| PIPIA | `.straymark/07-ai-audit/ethical-reviews/` |
+| CACFILE | `.straymark/07-ai-audit/regulatory-filings/` |
+| TC260RA | `.straymark/07-ai-audit/risk-assessments/` |
+| AILABEL | `.straymark/09-ai-models/labeling/` |
+
+最后四种仅在 `.straymark/config.yml` 的 `regional_scope` 包含 `china` 时可用。
 
 ### 标签和关联
 
@@ -309,7 +315,7 @@ confidence: high | medium | low
 当**四个**触发条件同时为真时，**每个 Charter 仅发出一次**检查点：
 
 1. Charter 处于 `in-progress` 或 `declared` 状态（非 `closed`）。
-2. Charter 的 `## Tasks` 节中所有任务被标记为 `[x]` 已完成（或 Agent 刚完成最后一个）。
+2. Charter 的 `## Tasks` 节中所有任务均已完成（或 Agent 刚完成最后一个）。
 3. `straymark charter drift <CHARTER-ID>` 退出码为 0（无未计入的漂移）。
 4. Developer **尚未**调用 `straymark charter close <CHARTER-ID>`，也未提及关闭意图。
 
@@ -370,7 +376,7 @@ confidence: high | medium | low
 ### 行为规则
 
 - 检查点在同一 Charter 内一旦 developer 回复就**永不**重复。
-- 检查点**不**阻塞任何后续操作。如果 developer 忽略它并运行 `charter close`，close 正常进行——没有强制执行，将来也不会有（这是 v0+v1 永久设计决策；见 `Propuesta/straymark-audit-skills.md` §2.2）。
+- 检查点**不**阻塞任何后续操作。如果 developer 忽略它并运行 `charter close`，close 正常进行——没有强制执行，将来也不会有（这是 v0+v1 永久设计决策；见 [`2026-05-03-audit-skills-design.md`](https://github.com/StrangeDaysTech/straymark/blob/main/docs/decisions/proposals/2026-05-03-audit-skills-design.md) §2.2）。
 - 检查点**不**计入任何质量度量。`straymark metrics` 中没有"已审计 Charter 百分比"KPI——按设计，避免产生虚胖审计计数的激励。
 - 如果 developer 接受审计，工作流通过三个 skills 依次推进：`/straymark-audit-prompt`（在规范路径写入统一 prompt）→ `/straymark-audit-execute` × N（每个操作员打开的审计员 CLI 一个 — 这些运行在那些 CLI 中，不在主代理中）→ `/straymark-audit-review`（在 `.straymark/audits/<id>/review.md` 中内联合并 N 个 reports 并将 YAML 合并到遥测）。操作员从不复制/粘贴 prompts 或 reports — 文件交换通过 `.straymark/audits/` 下的规范路径进行。
 - **审计一个稳定状态（#345）。** 仅在受审状态稳定时生成 prompt — PR 的 CI 为绿、工作树干净且 commits 已推送。`charter audit --prepare` 在生成时嵌入 git diff，因此若进行中的 CI 之后强制修复，prompt 会过时，审计员会审查一个不再存在的修订版。顺序：**PR → CI 绿 → `--prepare` → 启动审计员。** 当工作树脏或有未推送 commits 时 CLI 会警告（不阻断）。

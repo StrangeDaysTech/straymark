@@ -28,7 +28,7 @@ As a side effect of doing the engineering work this way, the artifacts produced 
 - **GB/T 45652-2025** — pre-training & fine-tuning data security
 - **CSL 2026** — cybersecurity incident reporting (1h / 4h+72h+30d windows)
 
-> See `AI-GOVERNANCE-POLICY.md` for the ISO 42001 Annex A control mapping and `CHINA-REGULATORY-FRAMEWORK.md` for the China coverage matrix. The product-level rationale lives in [`Propuesta/straymark-design-principles.md`](https://github.com/StrangeDaysTech/straymark/blob/main/Propuesta/straymark-design-principles.md).
+> See `AI-GOVERNANCE-POLICY.md` for the ISO 42001 Annex A control mapping and `CHINA-REGULATORY-FRAMEWORK.md` for the China coverage matrix. The product-level rationale lives in [`docs/contributors/DESIGN-PRINCIPLES.md`](https://github.com/StrangeDaysTech/straymark/blob/main/docs/contributors/DESIGN-PRINCIPLES.md).
 
 ---
 
@@ -138,7 +138,7 @@ gh pr create --title "fix: description" --body "..."
 
 | Situation | Action |
 |-----------|--------|
-| Code complexity above threshold | Create AILOG — run `straymark analyze <files> --output json`; fallback: >20 lines |
+| Code complexity above threshold | Create AILOG — run `straymark analyze <changed-files> --output json` and look at `summary.above_threshold`; fallback: >20 lines |
 | Decision between technical alternatives | Create AIDEC |
 | Changes in auth/authorization/PII | Create AILOG (`risk_level: high`) + ETH draft |
 | Changes in public API or DB schema | Create AILOG + consider ADR |
@@ -355,6 +355,10 @@ related:
 | `MCARD` | Model/System Card | `.straymark/09-ai-models/` |
 | `SBOM` | Software Bill of Materials | `.straymark/07-ai-audit/` |
 | `DPIA` | Data Protection Impact Assessment | `.straymark/07-ai-audit/ethical-reviews/` |
+| `PIPIA` *(China)* | Personal Information Protection Impact Assessment | `.straymark/07-ai-audit/ethical-reviews/` |
+| `CACFILE` *(China)* | CAC Algorithm Filing | `.straymark/07-ai-audit/regulatory-filings/` |
+| `TC260RA` *(China)* | TC260 Risk Assessment | `.straymark/07-ai-audit/risk-assessments/` |
+| `AILABEL` *(China)* | AI Content Labeling Plan | `.straymark/09-ai-models/labeling/` |
 | `Charter` | Bounded unit of work (filename `NN-slug.md`, not `TYPE-YYYY-…`) | `.straymark/charters/` |
 
 An AILOG carrying `trigger:` is a **remediation document** (§15.B): it must close every finding in `guard_closure:` — either the mechanical `guard` that now prevents recurrence, or a specific `unguardable:` rationale. GUARD-001 (warn-first, fw-4.44.0+) nags when the field is missing, ambiguous, or generic.
@@ -414,7 +418,7 @@ Trigger row in section 6 names the heuristic; expanded:
 
 ### How Charters relate to existing artifacts
 
-- A Charter **does not replace** AILOGs. AILOGs document individual blocks of code work; the Charter wraps them as a unit. `originating_ailogs:` in the Charter frontmatter declares which AILOGs the Charter contains.
+- A Charter **does not replace** AILOGs. AILOGs document individual blocks of code work; the Charter wraps them as a unit. Two fields in the Charter frontmatter link them. `execution_ailogs:` lists the AILOGs written while executing it. `originating_ailogs:` lists the ones the Charter was born from, and cannot be combined with `originating_spec:`. `charter drift`, `charter batch-complete` and `charter audit` read both.
 - A Charter **does not replace** ADRs. ADRs document architectural decisions; a Charter may reference them in `originating_spec` or in body sections.
 - A Charter **bridges SpecKit features** (`specs/NNN-feature/spec.md`) and execution. See `.straymark/00-governance/SPECKIT-CHARTER-BRIDGE.md` for granularity heuristics and creation timing.
 
@@ -488,8 +492,8 @@ Follow-ups originate not only from planning (ex-ante) but from **execution reali
 | Stage | What happens | CLI |
 |-------|--------------|-----|
 | **Extraction** | New AILOG with `§Follow-ups` / `R<N> (new)` content → entries auto-extracted into `## Bucket: ready` (or `suspected-closed` when the AILOG text marks them resolved in-Charter). | `straymark followups drift --apply` |
-| **Triage** | Operator reclassifies bucket/trigger/destination, fills `Severity`/`Labels`, confirms or reopens `suspected-closed` entries. Typically once per stage close (~1h per 4-8 Charters at reference-adopter scale). | (manual edit + `followups list`; then `followups recount` to reconcile the CLI-owned counters) |
-| **Consumption** | Entries feed Charter planning; when a Charter addresses an entry, mark `in-progress` → `closed` with provenance in `Notes`. | (manual edit + `followups recount`) |
+| **Triage** | Operator reclassifies bucket/trigger/destination, fills `Severity`/`Labels`, confirms or reopens `suspected-closed` entries. Typically once per stage close (~1h per 4-8 Charters at reference-adopter scale). | `straymark followups list`, `set-status`, `note`. Bucket, severity and labels are edited by hand; run `straymark followups recount` after that |
+| **Consumption** | Entries feed Charter planning; when a Charter addresses an entry, mark `in-progress` → `closed` with provenance in `Notes`. | `straymark followups set-status FU-NNN <status>` + `straymark followups note FU-NNN "…"` |
 | **Promotion** | Entries meeting the transversal-debt criteria (AGENT-RULES.md §3) are elevated to a TDE document with full traceability. | `straymark followups promote FU-NNN` |
 
 ### How it relates to existing artifacts

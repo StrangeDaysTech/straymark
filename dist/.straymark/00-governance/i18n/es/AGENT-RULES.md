@@ -30,7 +30,7 @@ confidence: high | medium | low
 
 | Situación | Tipo | Notas |
 |-----------|------|-------|
-| Complejidad de código sobre el umbral | AILOG | Ejecutar `straymark analyze <archivos-modificados> --output json`. Si `summary.above_threshold > 0`, crear AILOG (umbral por defecto: 8). **Alternativa**: si el CLI no está disponible, usar heurística de >20 líneas de lógica de negocio |
+| Complejidad de código sobre el umbral | AILOG | Ejecutar `straymark analyze <archivos-modificados> --output json` (CLI 3.51.0+; las anteriores no informan nada con un solo archivo). Omitir los archivos borrados. Si `summary.above_threshold > 0`, crear AILOG (umbral por defecto: 8). **Alternativa**: si el CLI no está disponible, usar heurística de >20 líneas de lógica de negocio |
 | Decisión entre 2+ alternativas técnicas | AIDEC | Documentar alternativas |
 | Cambios en auth/autorización/PII | AILOG + ETH | `risk_level: high`, ETH requiere aprobación |
 | Cambios en API pública o esquema de BD | AILOG | `risk_level: medium+`, considerar ADR |
@@ -172,6 +172,12 @@ Antes de crear un documento, cargar la plantilla correspondiente:
 | MCARD | `.straymark/09-ai-models/` |
 | SBOM | `.straymark/07-ai-audit/` |
 | DPIA | `.straymark/07-ai-audit/ethical-reviews/` |
+| PIPIA | `.straymark/07-ai-audit/ethical-reviews/` |
+| CACFILE | `.straymark/07-ai-audit/regulatory-filings/` |
+| TC260RA | `.straymark/07-ai-audit/risk-assessments/` |
+| AILABEL | `.straymark/09-ai-models/labeling/` |
+
+Los cuatro últimos solo existen si `regional_scope` incluye `china` en `.straymark/config.yml`.
 
 ### Tags y Related
 
@@ -309,7 +315,7 @@ Cuando estés co-implementando un Charter, el agente **proactivamente ofrece** u
 Emite el checkpoint **una sola vez por Charter** cuando los **cuatro** triggers se cumplen simultáneamente:
 
 1. El Charter está en status `in-progress` o `declared` (no `closed`).
-2. Todas las tasks de la sección `## Tasks` del Charter están marcadas `[x]` completadas (o el agente acaba de completar la última).
+2. Todas las tasks de la sección `## Tasks` del Charter están hechas (o el agente acaba de completar la última).
 3. `straymark charter drift <CHARTER-ID>` retorna exit 0 (sin drift no contabilizado).
 4. El developer **no** ha invocado `straymark charter close <CHARTER-ID>` aún, ni ha mencionado intención de cerrar.
 
@@ -375,7 +381,7 @@ Son heurísticas, no reglas rígidas — estás cerca del contexto, afínalas co
 ### Reglas de engagement
 
 - El checkpoint **nunca** se repite dentro del mismo Charter una vez que el developer responde.
-- El checkpoint **no** bloquea ninguna acción posterior. Si el developer lo ignora y corre `charter close`, close procede normalmente — no hay enforcement y no lo habrá (decisión de diseño v0+v1 permanente; ver `Propuesta/straymark-audit-skills.md` §2.2).
+- El checkpoint **no** bloquea ninguna acción posterior. Si el developer lo ignora y corre `charter close`, close procede normalmente — no hay enforcement y no lo habrá (decisión de diseño v0+v1 permanente; ver [`2026-05-03-audit-skills-design.md`](https://github.com/StrangeDaysTech/straymark/blob/main/docs/decisions/proposals/2026-05-03-audit-skills-design.md) §2.2).
 - El checkpoint **no** se cuenta en ninguna métrica de calidad. No hay KPI "% Charters auditados" en `straymark metrics` — por diseño, para evitar incentivos a inflar el conteo.
 - Si el developer acepta la auditoría, el workflow procede vía tres skills en secuencia: `/straymark-audit-prompt` (escribe el prompt unificado en el path canónico) → `/straymark-audit-execute` × N (una por CLI auditora que abra el operador — estas corren en esas CLIs, no en el agente principal) → `/straymark-audit-review` (consolida N reports inline en `.straymark/audits/<id>/review.md` y mergea el YAML en la telemetría). Los operadores nunca copian/pegan prompts ni reports — el intercambio de archivos sucede vía paths canónicos bajo `.straymark/audits/`.
 - **Audita un estado estable (#345).** Genera el prompt solo cuando el estado auditado es estable — la CI del PR en verde, el árbol de trabajo limpio y los commits pusheados. `charter audit --prepare` embebe el git diff al momento de generarlo, así que si la CI en vuelo luego fuerza un fix, el prompt queda obsoleto y los auditores revisan una revisión que ya no existe. Secuencia: **PR → CI verde → `--prepare` → lanzar auditores.** El CLI avisa (no bloquea) si el árbol está sucio o hay commits sin pushear.

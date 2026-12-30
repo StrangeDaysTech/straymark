@@ -102,7 +102,7 @@
 
 | Objetivo | Meta | Medición | Plazo | Responsable |
 |----------|------|----------|-------|-------------|
-| Cobertura de documentación | [ej., 100% de cambios significativos documentados] | `straymark metrics` | [Fecha] | [Responsable] |
+| Cobertura de documentación | [ej., 100% de cambios significativos documentados] | Manual (ver AI-KPIS.md) | [Fecha] | [Responsable] |
 | Cumplimiento de revisiones | [ej., Todos los docs de alto riesgo revisados en 5 días] | `straymark metrics` | [Fecha] | [Responsable] |
 | Cobertura de evaluación de riesgos | [ej., ETH para todos los cambios de alto riesgo] | `straymark compliance` | [Fecha] | [Responsable] |
 
@@ -215,9 +215,9 @@ Según AGENT-RULES.md, la documentación es requerida cuando:
 
 | KPI | Meta | Método de Medición | Frecuencia |
 |-----|------|-------------------|-----------|
-| Cobertura de documentación | [Meta %] | `straymark metrics` | [Frecuencia] |
+| Cobertura de documentación | [Meta %] | Manual (ver AI-KPIS.md) | [Frecuencia] |
 | Tasa de finalización de revisiones | [Meta %] | `straymark metrics` | [Frecuencia] |
-| Tiempo medio de documentación | [Meta días] | `straymark metrics` | [Frecuencia] |
+| Tiempo medio de documentación | [Meta días] | Seguimiento manual | [Frecuencia] |
 | Tiempo de revisión de docs de alto riesgo | [Meta días] | Seguimiento manual | [Frecuencia] |
 | Documentación de incidentes | [Meta %] | Conteo de INC vs incidentes | [Frecuencia] |
 

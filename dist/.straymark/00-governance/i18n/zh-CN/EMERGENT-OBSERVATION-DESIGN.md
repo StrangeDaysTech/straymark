@@ -33,9 +33,9 @@
 智能体在常规阅读中遇到的具体实例：
 
 - **解析到其他 StrayMark 文档的 frontmatter 链接字段**：
-  - AILOG / AIDEC frontmatter 中的 `originating_charter:`（[`AGENT-RULES.md` §5](AGENT-RULES.md)、[`SPECKIT-CHARTER-BRIDGE.md` Charter↔AILOG 章节](SPECKIT-CHARTER-BRIDGE.md)）
+  - Charter frontmatter 中的 `execution_ailogs:`：执行该 Charter 时编写的 AILOG（[`SPECKIT-CHARTER-BRIDGE.md`](SPECKIT-CHARTER-BRIDGE.md) §Frontmatter linkage）
   - Charter frontmatter 中的 `originating_spec:`（[`SPECKIT-CHARTER-BRIDGE.md`](SPECKIT-CHARTER-BRIDGE.md) §Frontmatter linkage）
-  - Charter frontmatter 中的 `originating_ailogs:`（聚合反向）
+  - Charter frontmatter 中的 `originating_ailogs:`：该 Charter 所源自的 AILOG
   - 修订 AILOG frontmatter 中的 `amends:`（[`CHARTER-CHAIN-EVOLUTION.md`](CHARTER-CHAIN-EVOLUTION.md) Pattern 2）
   - TDE frontmatter 中的 `promoted_from_followup:`（[`FOLLOW-UPS-BACKLOG-PATTERN.md`](FOLLOW-UPS-BACKLOG-PATTERN.md)）
   - `related:`、`supersedes:`、`superseded_by:`（[`DOCUMENTATION-POLICY.md`](DOCUMENTATION-POLICY.md)）
@@ -168,7 +168,7 @@
 - [`SPECKIT-CHARTER-BRIDGE.md`](SPECKIT-CHARTER-BRIDGE.md) —— Charter 作为属性 1 链接最密集的桥接层。
 - [`FOLLOW-UPS-BACKLOG-PATTERN.md`](FOLLOW-UPS-BACKLOG-PATTERN.md) —— 每 AILOG ↔ 注册表表面的漂移检测。
 - [`DOCUMENTATION-POLICY.md`](DOCUMENTATION-POLICY.md) —— frontmatter 和 `related:` 字段规范。
-- [`../../STRAYMARK.md`](../../STRAYMARK.md) §15 —— 应用汇聚的有界单元 Charter。
+- [`../../STRAYMARK.md`](../../../../STRAYMARK.md) §15 —— 应用汇聚的有界单元 Charter。
 
 ---
 

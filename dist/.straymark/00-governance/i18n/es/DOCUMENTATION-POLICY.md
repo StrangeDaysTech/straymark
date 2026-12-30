@@ -9,12 +9,12 @@ StrayMark externaliza la disciplina cognitiva del trabajo de ingeniería de soft
 Como efecto secundario de producir esos artefactos, el proyecto acumula evidencia que mapea limpiamente a los principales marcos de gobernanza de IA:
 
 - **ISO/IEC 42001:2023** — estándar vertebral para Sistemas de Gestión de IA
-- **EU AI Act** (efectivo agosto 2026) — clasificación de riesgo, transparencia, reporte de incidentes
+- **EU AI Act** (en vigor desde agosto de 2024; obligaciones de alto riesgo desde diciembre de 2027) — clasificación de riesgo, transparencia, reporte de incidentes
 - **NIST AI RMF 1.0 + AI 600-1** — funciones de gestión de riesgos de IA y perfiles de IA generativa
 - **ISO/IEC 23894:2023** — marco de gestión de riesgos de IA
 - **GDPR** — evaluaciones de impacto en protección de datos y privacidad
 
-La política está escrita primero para el trabajo de ingeniería; el cumplimiento es lo que cae como subproducto cuando el trabajo se documenta con disciplina. Ver Sección 8 para la referencia completa de estándares y `Propuesta/straymark-design-principles.md` (en el repositorio upstream) para el racional a nivel de producto.
+La política está escrita primero para el trabajo de ingeniería; el cumplimiento es lo que cae como subproducto cuando el trabajo se documenta con disciplina. Ver Sección 8 para la referencia completa de estándares y [`DESIGN-PRINCIPLES.md`](https://github.com/StrangeDaysTech/straymark/blob/main/docs/contributors/DESIGN-PRINCIPLES.md) (en el repositorio upstream) para el racional a nivel de producto.
 
 ---
 
@@ -72,7 +72,7 @@ related:
 
 | Campo | Descripción |
 |-------|-------------|
-| `id` | Identificador único (igual que el nombre del archivo sin .md) |
+| `id` | Identificador único: `TIPO-AAAA-MM-DD-NNN`, el comienzo del nombre del archivo |
 | `title` | Título descriptivo |
 | `status` | Estado actual del documento |
 | `created` | Fecha de creación |
@@ -281,6 +281,12 @@ Para documentos que requieren múltiples revisores (p. ej., ETH con sign-off de 
 | `MCARD` | Tarjeta de Modelo/Sistema | `09-ai-models/` | `draft` | Sí (siempre) |
 | `SBOM` | Lista de Materiales de Software | `07-ai-audit/` | `accepted` | No |
 | `DPIA` | Evaluación de Impacto en Protección de Datos | `07-ai-audit/ethical-reviews/` | `draft` | Sí (siempre) |
+| `PIPIA` | Evaluación de Impacto de Protección de Información Personal | `07-ai-audit/ethical-reviews/` | `draft` | Sí (siempre) |
+| `CACFILE` | Registro de Algoritmo CAC | `07-ai-audit/regulatory-filings/` | `draft` | Sí (siempre) |
+| `TC260RA` | Evaluación de Riesgos TC260 | `07-ai-audit/risk-assessments/` | `draft` | Sí (siempre) |
+| `AILABEL` | Plan de Etiquetado de Contenido de IA | `09-ai-models/labeling/` | `draft` | Sí (siempre) |
+
+Los cuatro últimos solo existen si `regional_scope` incluye `china` en `.straymark/config.yml`.
 
 ---
 
@@ -303,7 +309,7 @@ Ver también [ADR-2025-01-20-001] para contexto arquitectónico.
 | ISO/IEC 25010:2023 | 2023 | Modelo de calidad de software — TEMPLATE-REQ.md, TEMPLATE-ADR.md |
 | ISO/IEC/IEEE 29119-3:2021 | 2021 | Documentación de pruebas de software — TEMPLATE-TES.md |
 | ISO/IEC 42001:2023 | 2023 | Sistema de Gestión de IA — AI-GOVERNANCE-POLICY.md (estándar vertebral) |
-| EU AI Act | 2024 (vigente ago 2026) | Regulación de IA — ETH, INC, campos regulatorios de AILOG |
+| EU AI Act | 2024/1689 (obligaciones de alto riesgo desde dic 2027, modificado por 2026/1744) | Regulación de IA — ETH, INC, campos regulatorios de AILOG |
 | NIST AI RMF 1.0 | 2023 | Gestión de riesgos de IA — ETH, categorías de riesgo de AILOG |
 | NIST AI 600-1 | 2024 | Perfil de IA generativa — 12 categorías de riesgo en ETH/AILOG |
 | ISO/IEC 23894:2023 | 2023 | Gestión de riesgos de IA — AI-RISK-CATALOG |

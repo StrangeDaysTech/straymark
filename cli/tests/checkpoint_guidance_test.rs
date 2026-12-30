@@ -92,12 +92,12 @@ fn agent_rules_zh_has_audit_checkpoint_section() {
 fn audit_checkpoint_section_three_langs_share_load_bearing_anchors() {
     // Anchors that must appear identically across translations because
     // they reference language-agnostic identifiers (skill names, file
-    // paths, propuesta sections).
+    // paths, the published design document).
     let anchors = [
         "/straymark-audit-prompt",
         "/straymark-audit-review",
         "complexity.threshold",
-        "Propuesta/straymark-audit-skills.md",
+        "docs/decisions/proposals/2026-05-03-audit-skills-design.md",
     ];
     for lang in ["en", "es", "zh-CN"] {
         let body = read(lang);

@@ -39,7 +39,7 @@ ls .straymark/audits/*/audit-prompt.md .straymark/audits/*/*/audit-prompt.md 2>/
 For each found `.straymark/audits/<CHARTER-ID>/audit-prompt.md`, check whether a report from this model already exists at `.straymark/audits/<CHARTER-ID>/report-<slug>.md`. The set of "pending" prompts is the ones WITHOUT a corresponding report.
 
 - **Exactly one pending** → proceed with that CHARTER-ID, announcing the choice to the operator.
-- **Multiple pending** → list them numerically with their Charter titles (read the title from the resolved prompt's `# Auditoría de Charter — CHARTER-NN` heading) and ask the operator to pick one.
+- **Multiple pending** → list them numerically with their Charter titles (read the title from the first heading of the resolved prompt, `# Charter audit — CHARTER-NN` or its translation) and ask the operator to pick one.
 - **None pending** → message: "No pending audit prompts for this model under `.straymark/audits/`. Either the operator has not run `/straymark-audit-prompt` in the main agent yet, or all the prompts already have a report from this model. Verify with the operator."
 
 ### 2. Determine the auditor identity — the operator sets it, never self-perception
@@ -73,7 +73,7 @@ Slug rules (applied to the provided string):
 cat .straymark/audits/<CHARTER-ID>/audit-prompt.md
 ```
 
-The prompt is self-contained: it includes the Charter content, originating AILOGs, git diff, and the discipline rules (REGLA ABSOLUTA — SOLO LECTURA, evidence-citation discipline, severity calibration). Read it carefully before auditing.
+The prompt is self-contained: it includes the Charter content, originating AILOGs, git diff, and the discipline rules (ABSOLUTE RULE — READ-ONLY, evidence-citation discipline, severity calibration). Read it carefully before auditing.
 
 ### 4. Audit with tool use
 
@@ -118,10 +118,10 @@ evidence_citations: <N>           # how many path:line citations the body contai
 audit_quality: high | medium | low
 ---
 
-# (body following the format declared in the prompt's "Formato de salida" section)
+# (body following the format declared in the prompt's "Output format" section)
 ```
 
-**Guard — verify the identity before you finish (mandatory).** Re-open the file you just wrote and confirm that BOTH the frontmatter `auditor:` field AND the report's `# Auditoría: <CHARTER-ID> por <X>` header equal the operator-provided slug exactly. If either shows anything else — especially the CLI product name you are running in (`qwen-code`, `agy`, …) — rewrite them. The filename `report-<slug>.md`, the `auditor:` field, and the header must all carry the same operator-provided slug.
+**Guard — verify the identity before you finish (mandatory).** Re-open the file you just wrote and confirm that BOTH the frontmatter `auditor:` field AND the report's `# Audit: <CHARTER-ID> by <X>` header (translated if the prompt is not in English) equal the operator-provided slug exactly. If either shows anything else — especially the CLI product name you are running in (`qwen-code`, `agy`, …) — rewrite them. The filename `report-<slug>.md`, the `auditor:` field, and the header must all carry the same operator-provided slug.
 
 ### 6. Notify the operator — with the wait warning
 

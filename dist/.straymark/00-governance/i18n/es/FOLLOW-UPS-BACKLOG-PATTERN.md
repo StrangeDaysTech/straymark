@@ -180,7 +180,7 @@ straymark followups promote FU-NNN
 
 El comando automatiza el flujo de tres pasos que era manual en v0:
 
-1. Crea el documento TDE (la misma maquinaria que `straymark new --type tde`), pre-llenando `impact`, `effort`, `type`, y el contexto del body desde la entrada FU.
+1. Crea el documento TDE (la misma maquinaria que `straymark new -t tde`), con el título y el resumen tomados de la entrada FU. `impact`, `effort` y `type` los defines tú.
 2. Agrega `promoted_from_followup: FU-NNN` al frontmatter del TDE para trazabilidad.
 3. En la entrada FU, establece `Status: promoted`, `Destination: TDE-YYYY-MM-DD-NNN`, y `Promoted to: TDE-YYYY-MM-DD-NNN`; recalcula los contadores del frontmatter.
 

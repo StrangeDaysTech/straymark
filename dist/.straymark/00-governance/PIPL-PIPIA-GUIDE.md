@@ -16,7 +16,7 @@ Per **PIPL Art. 55**, a PIPIA must be conducted prior to:
 4. **Cross-border transfer** of personal information outside mainland China.
 5. Other processing activities with **significant impact** on individuals.
 
-If any apply, set `pipl_applicable: true` on the relevant ETH / MCARD / AILOG and create a PIPIA document. Validation rule **CROSS-005** enforces the link.
+If any apply, set `pipl_applicable: true` on the relevant ETH / MCARD / AILOG and create a PIPIA document. If the data is sensitive, also set `pipl_sensitive_data: true`: validation rule **CROSS-005** then requires a `PIPIA-…` in `related`. `pipl_applicable` alone does not trigger that rule.
 
 ---
 

@@ -108,7 +108,7 @@
 
 | Objective | Target | Measurement | Timeline | Owner |
 |-----------|--------|-------------|----------|-------|
-| Documentation coverage | [e.g., 100% of significant changes documented] | `straymark metrics` | [Date] | [Owner] |
+| Documentation coverage | [e.g., 100% of significant changes documented] | Manual (see AI-KPIS.md) | [Date] | [Owner] |
 | Review compliance | [e.g., All high-risk docs reviewed within 5 days] | `straymark metrics` | [Date] | [Owner] |
 | Risk assessment coverage | [e.g., ETH for all high-risk changes] | `straymark compliance` | [Date] | [Owner] |
 
@@ -221,9 +221,9 @@ Per AGENT-RULES.md, documentation is required when:
 
 | KPI | Target | Measurement Method | Frequency |
 |-----|--------|-------------------|-----------|
-| Documentation coverage | [Target %] | `straymark metrics` | [Frequency] |
+| Documentation coverage | [Target %] | Manual (see AI-KPIS.md) | [Frequency] |
 | Review completion rate | [Target %] | `straymark metrics` | [Frequency] |
-| Mean time to document | [Target days] | `straymark metrics` | [Frequency] |
+| Mean time to document | [Target days] | Manual tracking | [Frequency] |
 | High-risk doc review time | [Target days] | Manual tracking | [Frequency] |
 | Incident documentation | [Target %] | INC count vs incidents | [Frequency] |
 

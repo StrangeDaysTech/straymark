@@ -29,7 +29,7 @@ on:
 
 # Single source of truth for the DocType prefixes the workflow recognizes.
 # Adding a new DocType requires updating BOTH this list and
-# `cli/src/document.rs::DocType::ALL_PREFIXES`. Keep them in sync.
+# `core/src/document.rs::DocType::ALL_PREFIXES`. Keep them in sync.
 # Files whose basename does not start with one of these prefixes followed by
 # `-` are treated as framework / governance / template files and are silently
 # skipped from the per-document checks (no manual exclude list needed).
@@ -70,12 +70,17 @@ jobs:
         with:
           files: |
             .straymark/**/*.md
+          # `straymark new` keeps accents and CJK characters in file names.
+          # Without this they arrive as octal escapes and no name matches.
+          quotepath: "false"
 
       # =========================================================================
       # Validate file naming convention
       # =========================================================================
       - name: Validate file naming convention
         if: steps.changed-files.outputs.any_changed == 'true'
+        env:
+          LC_ALL: C.UTF-8
         run: |
           echo "📋 Validating file naming convention..."
           ERRORS=0
@@ -90,7 +95,8 @@ jobs:
           # resolve same-day same-sequence filename collisions without
           # renumbering downstream entries (e.g. `-028b-` when `-028-` is
           # already taken by an earlier-committed file on the same date).
-          VALID_PATTERN="^(${DOC_TYPE_PREFIXES})-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{3}[a-z]?-[a-z0-9-]+\.md$"
+          # The description takes lowercase letters of any script (grep -P).
+          VALID_PATTERN="^(${DOC_TYPE_PREFIXES})-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{3}[a-z]?-[\p{Ll}\p{Lo}\p{M}\p{N}-]+\.md$"
 
           for file in ${{ steps.changed-files.outputs.all_changed_files }}; do
             filename=$(basename "$file")
@@ -102,7 +108,7 @@ jobs:
             fi
 
             # File starts with a DocType prefix — validate the full pattern.
-            if ! echo "$filename" | grep -qE "$VALID_PATTERN"; then
+            if ! echo "$filename" | grep -qP "$VALID_PATTERN"; then
               echo "  ✗ Invalid naming: $filename"
               echo "    Expected: [TYPE]-[YYYY-MM-DD]-[NNN]<a>-[description].md"
               echo "    Where <a> is an optional single lowercase letter for same-day"
@@ -327,6 +333,9 @@ jobs:
         with:
           files: |
             .straymark/**/*.md
+          # `straymark new` keeps accents and CJK characters in file names.
+          # Without this they arrive as octal escapes and no name matches.
+          quotepath: "false"
 
       - name: Verify high-risk documents have ETH reference
         if: steps.changed-files.outputs.any_changed == 'true'
@@ -502,7 +511,7 @@ jobs:
           cat > .straymark/INDEX.md << 'EOF'
           # Documentation Index
 
-          *Automatically generated on $(date -u +"%Y-%m-%d %H:%M UTC")*
+          *Automatically generated from the documents in `.straymark/`.*
 
           ## Governance
           EOF

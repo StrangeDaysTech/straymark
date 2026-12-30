@@ -119,21 +119,24 @@ Wait for user confirmation before proceeding.
 Read `.straymark/config.yml` to determine language:
 
 ```yaml
-language: en  # or es
+language: en  # or es, zh-CN
 ```
 
 Use template path based on language:
 - `en` (default): `.straymark/templates/TEMPLATE-SEC.md`
 - `es`: `.straymark/templates/i18n/es/TEMPLATE-SEC.md`
+- `zh-CN`: `.straymark/templates/i18n/zh-CN/TEMPLATE-SEC.md`
 
 ### 7. Generate Document ID
 
 Determine the next sequence number:
 
 ```bash
-# Find existing SEC documents for today
-ls .straymark/08-security/SEC-$(date +%Y-%m-%d)-*.md 2>/dev/null | wc -l
+# SEC documents of today, subfolders included
+find .straymark/08-security -name "SEC-$(date +%Y-%m-%d)-*.md" 2>/dev/null
 ```
+
+The next number is the highest `NNN` listed + 1, as 3 digits (001 if nothing is listed). Don't count the files: a gap would repeat a number.
 
 ID format: `SEC-YYYY-MM-DD-NNN`
 

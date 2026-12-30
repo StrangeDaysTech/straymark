@@ -16,7 +16,7 @@
 4. 跨境提供个人信息至中国大陆境外。
 5. 其他对个人有重大影响的处理活动。
 
-如适用,在相关 ETH / MCARD / AILOG 上设置 `pipl_applicable: true` 并创建 PIPIA 文档。验证规则 **CROSS-005** 强制执行此关联。
+如适用,在相关 ETH / MCARD / AILOG 上设置 `pipl_applicable: true` 并创建 PIPIA 文档。若涉及敏感数据,还需设置 `pipl_sensitive_data: true`:验证规则 **CROSS-005** 随即要求 `related` 中包含 `PIPIA-…`。仅设置 `pipl_applicable` 不会触发该规则。
 
 ---
 

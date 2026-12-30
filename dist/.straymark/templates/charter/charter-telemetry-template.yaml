@@ -1,7 +1,6 @@
 # StrayMark Charter telemetry — fill at Charter close.
 #
 # Schema:        .straymark/schemas/charter-telemetry.schema.v0.json
-# Conceptual:    Propuesta/straymark-charter-telemetry.md (in the upstream repo)
 # Storage path:  .straymark/charters/CHARTER-NN.telemetry.yaml
 #
 # Fill time target: 5-10 minutes per Charter. The point is signal, not exhaustiveness —

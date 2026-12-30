@@ -16,7 +16,7 @@ Tres capas, con *handoffs*:
 |------|---------|-----------|-------|
 | **1. Especificación** | `specs/NNN-feature/{spec,plan,tasks,research,quickstart}.md` | Qué es la feature, por qué existe, cómo se implementará a nivel técnico. SpecKit produce esto vía `/speckit-specify` → `/speckit-plan` → `/speckit-tasks`. | Operador (con asistencia del agente). |
 | **2. Unidad acotada de ejecución** | `.straymark/charters/NN-slug.md` | El contrato de un único corte enviable de la feature. Empareja el alcance ex-ante (archivos, riesgos, subset de tareas) con la telemetría ex-post (drift, audit, lecciones). | Operador declara el Charter; el agente ejecuta dentro del mismo. |
-| **3. Traza de implementación** | `.straymark/07-ai-audit/agent-logs/AILOG-*.md` (más AIDECs y ADRs cuando aplique) | Registro día-a-día de qué se hizo, por qué, con qué nivel de confianza. Cada AILOG referencia al Charter vía `originating_charter:` (o el Charter agrega los AILOGs vía `originating_ailogs:`). | El agente los crea mientras trabaja; el operador revisa. |
+| **3. Traza de implementación** | `.straymark/07-ai-audit/agent-logs/AILOG-*.md` (más AIDECs y ADRs cuando aplique) | Registro día-a-día de qué se hizo, por qué, con qué nivel de confianza. El Charter lista cada uno en `execution_ailogs:`. | El agente los crea mientras trabaja; el operador revisa. |
 
 **El puente es el Charter.** Las specs son demasiado de alto nivel para hacer drift-check ("¿enviaste la spec?" no se puede contestar en un horizonte útil). Los AILOGs son demasiado de bajo nivel para enviar contra ellos ("¿enviaste este AILOG?" es la unidad equivocada). Los Charters están en la granularidad correcta: un contrato de alcance estable contra el que puedes auditar en días, no en meses.
 
@@ -83,7 +83,7 @@ Cuando una feature es excepcionalmente grande, un tercer Charter (o partir el co
                 └────────────────────────────────────────┘
                     ↓
 /speckit-implement  → tareas ejecutadas
-                    → AILOGs creados (`originating_charter:` → Charter)
+                    → AILOGs creados, cada uno añadido a `execution_ailogs:` del Charter
                     ↓
 straymark charter drift CHARTER-NN  → check archivos-vs-commit
 straymark charter audit CHARTER-NN  → auditoría externa (opcional)
@@ -106,17 +106,16 @@ originating_spec: specs/001-peek-mvp-foundation/spec.md
 
 La dirección inversa (spec → Charter) es por convención — lista el Charter activo en la sección "Phase 5: Implementation Tracking" de la spec si tu template de `plan.md` la tiene. SpecKit actualmente no tiene un slot de schema para esto; convención emergente.
 
-Los AILOGs creados durante la ejecución deben citar al Charter:
+Los AILOGs creados durante la ejecución van en `execution_ailogs:` del Charter:
 
 ```yaml
-id: AILOG-2026-05-08-005
-title: T013, T016-T026 — US1 P1 MVP core + TUI + peek bin
-agent: claude-code-v4.7
-confidence: high
-risk_level: medium
-review_required: false
-originating_charter: CHARTER-02-peek-mvp-foundation
+charter_id: CHARTER-02-peek-mvp-foundation
+status: in-progress
+originating_spec: specs/001-peek-mvp-foundation/spec.md
+execution_ailogs: [AILOG-2026-05-08-005]
 ```
+
+Ese campo es el que leen `charter drift`, `charter batch-complete` y `charter audit`. No uses aquí `originating_ailogs:`: significa que el Charter nació de esos AILOGs, y no puede combinarse con `originating_spec:`. También puedes escribir `originating_charter:` en el AILOG para quien lo lea, pero ningún comando lo usa.
 
 ## Mapa del ciclo de vida
 
@@ -210,7 +209,7 @@ Diferido deliberadamente a un Charter post-anuncio (tracked por separado). La su
 
 **No corras `straymark charter audit` sin las CLIs auditoras disponibles.** La auditoría es orchestration-only — `straymark` no llama a APIs de LLM. Si no tienes N CLIs auditoras listas, salta el paso; cierra el Charter sin auditoría externa.
 
-**No cambies status a `closed` antes del drift check + yaml de telemetría.** `straymark charter close` hace ambos atómicamente; el cierre manual salta invariantes.
+**No cambies status a `closed` antes del drift check + yaml de telemetría.** `straymark charter close` registra la telemetría y cambia el status, pero no ejecuta el drift check: corre antes `straymark charter drift`. Cerrar a mano deja el Charter sin telemetría.
 
 **No re-corras `/speckit-tasks` mid-ejecución del spec.** Regenerar `tasks.md` destruye los marcadores `[X]` de completitud y las anotaciones `*CHARTER-NN:* …` que forman el rastro histórico. Ver "Mantención del spec durante ejecución multi-Charter" arriba para la ruta segura (edición manual sólo para la fase target).
 
