@@ -14,11 +14,11 @@ Runtime guardrails come too late. By the time the agent has typed a destructive 
 
 ## The contract layers
 
-1. **`STRAYMARK.md`** at the repo root (~600 lines, ~12 sections). The unified rules: hierarchies, prohibited operations, documentation policy, security stance, when to ask before acting. Agents are required to read it before any non-trivial action.
+1. **`STRAYMARK.md`** at the repo root. The unified rules: when to document, what agents may do on their own, git operations, Charters, follow-ups. Agents are required to read it before any non-trivial action.
 2. **`AGENT-RULES.md`** under `.straymark/00-governance/`: stricter operational rules — when to flag drift, when to recommend a TDE, the "Be Proactive" clause that authorizes the agent to surface findings unprompted.
-3. **Skill frontmatter** augments the global rules for specific rituals. Each `/straymark-*` skill has its own preconditions, output contract, and post-conditions.
+3. **Skills** add detail to the global rules for specific rituals. Each `/straymark-*` skill has its own preconditions, output contract, and post-conditions.
 
-When the framework version bumps, the contract bumps. `straymark update-framework` shows you the diff before applying.
+When the framework version bumps, the contract bumps. `straymark update-framework` asks before it replaces a file under `.straymark/` that you edited, and the result is a normal git diff you can review before committing.
 
 ## Learn more
 

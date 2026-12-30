@@ -49,7 +49,7 @@ export default function AsciinemaDemo(): ReactNode {
         </h2>
         <p className={styles.caption}>
           <Translate id="asciinema.caption" description="Asciinema section caption">
-            A 15-second recording of the real CLI. Three commands; no edits, no orchestration.
+            A short recording of the real CLI: install the framework, create a Charter, see it listed.
           </Translate>
         </p>
         <BrowserOnly fallback={<div className={styles.fallback}>Loading demo…</div>}>

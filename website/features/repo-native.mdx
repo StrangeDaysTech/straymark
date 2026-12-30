@@ -9,25 +9,28 @@ StrayMark has no SaaS, no dashboard, no second source of truth. Every artifact �
 ## Why this matters
 
 - **Reasoning travels with the code.** A `git blame` on a tricky line leads to the commit, which leads to the AILOG, which leads to the Charter, which leads to the risks declared up-front. No tool to log into, no broken link from a moved Confluence page.
-- **Diff = governance.** When `STRAYMARK.md` changes, it's a PR with reviewers and a discussion. When an AILOG is missing for a non-trivial commit, CI catches it. The same git workflow you already use is the only workflow.
+- **Diff = governance.** When `STRAYMARK.md` changes, it's a PR with reviewers and a discussion. When a document breaks the rules, `straymark validate` fails in CI. The same git workflow you already use is the only workflow.
 - **No vendor lock-in.** The framework is plain Markdown plus a Rust CLI. Both are MIT-licensed and self-hosted. Walking away from StrayMark is `rm -rf .straymark/` — and your history doesn't go with it.
-- **Forks are first-class.** Organizations can fork the framework, pin a version, and evolve their own rules. The CLI's `update-framework` command respects that pinning.
+- **Your rules stay yours.** The rules are files in your repo, so you can edit them like any other. When you run `straymark update-framework`, the CLI asks before it replaces a file under `.straymark/` that you changed. And if you need to go further, the MIT license lets you fork the whole framework.
 
 ## How it works
 
 ```
 your-repo/
-├── STRAYMARK.md                  # Unified rules — first thing agents read
+├── STRAYMARK.md                      # Unified rules — first thing agents read
 ├── .straymark/
-│   ├── 00-governance/            # AGENT-RULES, doc policies, quick reference
-│   ├── 01-charters/              # CHARTER-NN-slug.md
-│   ├── 02-ailogs/                # AILOG-YYYYMMDD-NN-slug.md
-│   ├── 03-decisions/             # AIDEC, ADR
-│   ├── 04-models/                # MCARD
-│   ├── 05-security/              # SEC, ETH, DPIA
-│   ├── 06-evolution/             # TDE, deprecations
-│   └── audits/CHARTER-NN/        # External audit reports
-└── src/...                       # Your actual code
+│   ├── 00-governance/                # AGENT-RULES, doc policies, quick reference
+│   ├── 02-design/decisions/          # ADR
+│   ├── 06-evolution/technical-debt/  # TDE
+│   ├── 07-ai-audit/
+│   │   ├── agent-logs/               # AILOG-YYYY-MM-DD-NNN-slug.md
+│   │   ├── decisions/                # AIDEC
+│   │   └── ethical-reviews/          # ETH, DPIA
+│   ├── 08-security/                  # SEC
+│   ├── 09-ai-models/                 # MCARD
+│   ├── charters/                     # NN-slug.md + closing telemetry
+│   └── audits/CHARTER-NN/            # External audit reports
+└── src/...                           # Your actual code
 ```
 
 The CLI (`straymark validate`, `straymark audit`, `straymark compliance`) operates on the filesystem, deterministically. No daemons, no background sync.

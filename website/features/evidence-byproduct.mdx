@@ -4,33 +4,41 @@ description: Regulatory compliance evidence emerges from the same artifacts the 
 ---
 # Evidence as a byproduct
 
-Compliance shouldn't be a separate pile of documents your team maintains after the fact. StrayMark maps your existing artifacts — Charters, AILOGs, AIDECs, ETH, DPIA, MCARDs — directly to EU AI Act, ISO 42001, NIST AI RMF, GDPR, and China-region (TC260, PIPL, GB45438, CAC, CSL) controls. The artifacts *are* the evidence.
+Compliance shouldn't be a separate pile of documents your team maintains after the fact. StrayMark checks your existing artifacts — AILOGs, AIDECs, ADRs, ETH, DPIA, MCARDs — against EU AI Act, ISO 42001, NIST AI RMF, and China-region (TC260, PIPL, GB 45438, CAC, GB/T 45652, CSL) requirements. The artifacts *are* the evidence.
 
 ## Why this matters
 
-- **You're already writing the inputs.** Auditors ask for risk registers, decision logs, model cards, incident response plans. Those map onto Charter `Risks` sections, AILOGs, AIDECs, MCARDs, SEC documents — artifacts the team produces during normal work, not in a compliance sprint at year-end.
-- **Gap reports in seconds.** `straymark compliance --standard EuAiAct` walks the repo, parses frontmatter (tags, risk_level, regional_scope), and produces a gap report. No spreadsheet, no Confluence space, no external GRC tool.
-- **Standards evolve; the engine ships with releases.** When a regulator publishes a clarification, the mapping engine updates in the next framework release. You don't re-train your team — you `straymark update-framework`.
+- **You're already writing the inputs.** Auditors ask for risk registers, decision logs, model cards, incident response plans. Those map onto ETH reviews, AILOGs, AIDECs, MCARDs, INC documents — artifacts the team produces during normal work, not in a compliance sprint at year-end.
+- **Gap reports in seconds.** `straymark compliance` walks the documents, reads their frontmatter, and tells you which checks pass, which don't, and how to fix them. No spreadsheet, no Confluence space, no external GRC tool.
+- **Standards evolve; the engine ships with releases.** When a regulator publishes a clarification, the checks and templates change in a new release. You don't re-train your team — you run `straymark update`.
 
 ## What gets scanned
 
-```bash
-$ straymark compliance --standard EuAiAct
-[OK]   Risk management   8/8   covered by R1-R8 across 12 Charters
-[OK]   Data governance   4/4   covered by 3 DPIA documents
-[GAP]  Model cards       0/2   high-risk models in scope are missing MCARD
-[GAP]  Incident response 0/1   ETH-RESPONSE not declared
+This is the start of a real report, from a project with a single AILOG:
+
 ```
+$ straymark compliance --standard eu-ai-act
+
+  ■ EU AI Act 75%
+    ✗ [EU-001] AI systems have EU AI Act risk classification
+      fix: Set eu_ai_act_risk field in documents involving AI systems
+    ✓ [EU-002] High-risk AI systems have ethical review (ETH) linked
+      No high-risk systems — check not applicable
+    ✓ [EU-003] Data Protection Impact Assessment (DPIA) exists where required
+      No GDPR Art. 35 triggers found — check not applicable
+```
+
+The percentage tells you how complete your documentation is. It isn't a legal opinion, and a check that doesn't apply counts as passed.
 
 Supported standards out of the box:
 
 | Region | Standards |
 |---|---|
-| EU | EU AI Act, GDPR |
-| International | ISO/IEC 42001, NIST AI RMF |
-| China | TC260, PIPL, GB45438, CAC, CSL |
+| EU | EU AI Act, including the DPIA that GDPR Art. 35 requires |
+| Global | ISO/IEC 42001, NIST AI RMF |
+| China | TC260, PIPL, GB 45438, CAC, GB/T 45652, CSL |
 
-The `regional_scope` field in `.straymark/config.yml` determines which scans run by default.
+The `regional_scope` field in `.straymark/config.yml` determines which scans run by default. If you don't set it, `global` and `eu` run.
 
 ## Learn more
 

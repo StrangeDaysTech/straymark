@@ -49,7 +49,7 @@ const FEATURES: Feature[] = [
     titleDefault: 'A CLI that does the work',
     bodyId: 'features.cli.body',
     bodyDefault:
-      'init, validate, audit, analyze, compliance, metrics — one binary, eleven commands, deterministic outputs you can grep and pipe.',
+      'init, validate, charter, analyze, compliance, metrics — one binary with deterministic outputs you can grep and pipe.',
     to: '/features/cli',
   },
   {
@@ -57,7 +57,7 @@ const FEATURES: Feature[] = [
     titleDefault: 'TDE: drift detection',
     bodyId: 'features.tde.body',
     bodyDefault:
-      'The Transversal Debt Engine surfaces hidden coupling between charters before it compounds into incidents.',
+      'Technical debt that outgrows a single Charter gets its own tracked document, so it is not lost when the Charter closes.',
     to: '/features/tde',
   },
   {
@@ -65,7 +65,7 @@ const FEATURES: Feature[] = [
     titleDefault: 'Skills for AI agents',
     bodyId: 'features.skills.body',
     bodyDefault:
-      'Eleven slash-commands wrap the rituals: /straymark-charter-new, /straymark-ailog, /straymark-audit-prompt, /straymark-status. The agent drives the framework, not you.',
+      'Slash-commands wrap the rituals: /straymark-charter-new, /straymark-ailog, /straymark-audit-prompt, /straymark-status. The agent drives the framework, not you.',
     to: '/features/skills',
   },
   {
@@ -73,7 +73,7 @@ const FEATURES: Feature[] = [
     titleDefault: 'Multi-model external audit',
     bodyId: 'features.audit.body',
     bodyDefault:
-      'Three auditor CLIs (e.g. claude, copilot, agy) read the same prompt and audit the Charter independently at the closure gate — before it ships. A calibrator deduplicates, reclassifies severity, and merges signed evidence into telemetry.',
+      'Three auditor CLIs (e.g. claude, copilot, agy) read the same prompt and audit the Charter independently at the closure gate — before it ships. A calibrator deduplicates the findings and reclassifies their severity, and the results stay in the telemetry.',
     to: '/features/multi-model-audit',
   },
   {

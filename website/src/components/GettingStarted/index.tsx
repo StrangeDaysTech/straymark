@@ -17,7 +17,7 @@ export default function GettingStarted(): ReactNode {
             id="gettingStarted.body"
             description="Bottom getting-started section body paragraph"
           >
-            The quickstart guide walks you from a fresh terminal to a closed Charter with one external-audit cycle on top — six short sections, plain copy-paste-able commands, about ten minutes of reading. If you've read this far, that's where to go next.
+            The quickstart guide walks you from a fresh terminal to a closed Charter, with an optional external-audit cycle on the way — seven short sections, plain copy-paste-able commands, about ten minutes of reading. If you've read this far, that's where to go next.
           </Translate>
         </p>
         <Link className={`button button--primary button--lg ${styles.cta}`} to="/quickstart">

@@ -5,10 +5,12 @@ This website is built using [Docusaurus](https://docusaurus.io/), a modern stati
 ## Installation
 
 ```bash
-yarn
+npm ci
 ```
 
-## Local Development
+Requires Node.js 20 or later.
+
+## Local development
 
 ```bash
 npm run dev
@@ -30,20 +32,20 @@ npm run start
 npm run build
 ```
 
-This command generates static content into the `build` directory and can be served using any static contents hosting service.
+This command generates the static site in the `build` directory. Never run two builds at the same time: both write to that directory.
+
+## Where the content lives
+
+| Content | English | Translations |
+|---|---|---|
+| Documentation | `../docs/` | `../docs/i18n/{es,zh-CN}/`, copied here by `npm run sync:docs` |
+| Feature pages | `features/` | `i18n/{locale}/docusaurus-plugin-content-docs-features/current/` |
+| Quickstart and privacy | `src/pages/` | `i18n/{locale}/docusaurus-plugin-content-pages/` |
+| Blog | `blog/` | `i18n/{locale}/docusaurus-plugin-content-docs-blog/current/` |
+| Landing texts | `src/components/` | `i18n/{locale}/code.json` |
+
+`i18n/{locale}/docusaurus-plugin-content-docs/current/` is generated on every build. Edit the files in `../docs/i18n/` instead.
 
 ## Deployment
 
-Using SSH:
-
-```bash
-USE_SSH=true yarn deploy
-```
-
-Not using SSH:
-
-```bash
-GIT_USER=<Your GitHub username> yarn deploy
-```
-
-If you are using GitHub pages for hosting, this command is a convenient way to build the website and push to the `gh-pages` branch.
+The site deploys by itself. `.github/workflows/deploy-website.yml` builds it and publishes it to GitHub Pages when a change under `website/` or `docs/` reaches `main`, or when the framework version changes.

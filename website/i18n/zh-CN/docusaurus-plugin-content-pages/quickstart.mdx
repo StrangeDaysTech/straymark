@@ -6,79 +6,89 @@ image: https://straymark.dev/img/og/quickstart.png
 
 # 快速上手
 
-本指南带你从一个空终端走到一个已关闭的 Charter，外加一次外部审计周期。**预留 10–15 分钟**来阅读和复制命令。如果你只想感受一下这个工具，做前三节就好；其余的内容会在你准备把它接入真实项目时等你。
+本指南带你从一个空终端走到一个已关闭的 Charter，途中可以选做一次外部审计。**预留 10–15 分钟**来阅读和复制命令。如果你只想感受一下这个工具，做前三节就好；其余的内容会在你准备把它接入真实项目时等你。
 
-框架观点鲜明但很小。下面的每一步都会产出一个版本化文件，你之后可以 `git blame` —— 如果改变主意，没有什么需要撤销的。
+框架观点鲜明但很小。下面的每一步都会产出一个版本化文件，之后可以用 `git blame` 查看；如果改变主意，一次普通的 git revert 就能撤销。
 
 ## 1. 安装并验证
 
-一条命令。支持 Linux 和 macOS（Intel + Apple Silicon）；Windows 通过 WSL 运行。
+在 Linux（x86_64）和 macOS（Intel 或 Apple Silicon）上：
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/StrangeDaysTech/straymark/main/install.sh | sh
 ```
 
-安装器把一个 Rust 二进制放进你的 `$PATH`。确认一下它在那里：
+在 Windows（x86_64）上，打开 PowerShell：
+
+```powershell
+irm https://raw.githubusercontent.com/StrangeDaysTech/straymark/main/install.ps1 | iex
+```
+
+如果你已经装有 Rust 工具链，也可以用 `cargo install straymark-cli`。三种方式都只安装一个二进制。确认一下它在那里（你的版本可能更新）：
 
 ```bash
 straymark --version
-# straymark 3.2.2
-
-straymark about
-# StrayMark — cognitive discipline for AI-assisted engineering
-# CLI:        3.2.2
-# Framework:  4.2.0 (last update from main)
-# License:    MIT
+# straymark 3.50.0
 ```
 
-当有新版本发布时，`straymark update-cli` 就地升级二进制；`straymark update-framework` 升级项目内部的规则和模板。两者都可逆，并在动手前先询问。
+当有新版本发布时，`straymark update-cli` 替换二进制，`straymark update-framework` 刷新项目内部的规则和模板。如果你编辑过 `.straymark/` 下的某个文件，框架更新会询问你：保留自己的版本、采用新版本，还是先备份再采用新版本。
 
 ## 2. 初始化你的仓库
 
-挑一个项目（greenfield 或既有都可以——无所谓）并运行：
+挑一个项目（新项目或既有项目都可以）并运行：
 
 ```bash
 cd path/to/your/repo
 straymark init
 ```
 
-你大致会看到：
+在 git 仓库中，该命令会询问是否为 follow-ups 登记表配置 merge driver。请选择"是"：它能避免并行的 pull request 因这个文件而冲突。输出包含：
 
 ```
-✓ Created STRAYMARK.md at repo root
-✓ Created .straymark/ with 7 subdirectories
-✓ Linked default AGENT-RULES.md
-✓ Wrote .straymark/config.yml
+→ Configuring AI agent directives...
+✓ Configured AGENTS.md
+✓ Configured CLAUDE.md
+✓ Configured GEMINI.md
+✓ Configured QWEN.md
+✓ Configured .github/copilot-instructions.md
+✓ Configured .cursorrules
+✓ Configured .cursor/rules/straymark.md
+
+✓ StrayMark initialized successfully!
 ```
 
-你得到的：
+你最常用到的目录：
 
 ```
 your-repo/
-├── STRAYMARK.md                  ← 统一规则；Agent 最先读它
+├── STRAYMARK.md                      ← 统一规则；Agent 最先读它
 ├── .straymark/
-│   ├── 00-governance/            AGENT-RULES、文档政策、quick reference
-│   ├── 01-charters/              CHARTER-NN-slug.md（你的有边界工作单元）
-│   ├── 02-ailogs/                AILOG-YYYYMMDD-NN-slug.md（每 commit 一条）
-│   ├── 03-decisions/             AIDEC、ADR（独立决策）
-│   ├── 04-models/                MCARD（model & system cards）
-│   ├── 05-security/              SEC、ETH、DPIA
-│   ├── 06-evolution/             TDE（横向技术债务）
-│   ├── audits/                   外部多模型审计报告
-│   └── config.yml                regional_scope、framework pin、默认值
+│   ├── 00-governance/                AGENT-RULES、文档政策、quick reference
+│   ├── 02-design/decisions/          ADR
+│   ├── 06-evolution/technical-debt/  TDE（技术债务）
+│   ├── 07-ai-audit/
+│   │   ├── agent-logs/               AILOG-YYYY-MM-DD-NNN-slug.md
+│   │   ├── decisions/                AIDEC（独立决策）
+│   │   └── ethical-reviews/          ETH、DPIA
+│   ├── 08-security/                  SEC
+│   ├── 09-ai-models/                 MCARD（模型与系统卡片）
+│   ├── charters/                     NN-slug.md（创建第一个 Charter 时生成）
+│   ├── audits/                       外部审计报告（按需生成）
+│   ├── templates/                    每种文档类型一份模板
+│   └── config.yml                    language、regional_scope、阈值
 └── （你的代码，原封不动）
 ```
 
-你不需要背下这棵树 —— `straymark status` 会在过程中告诉你缺什么。
+你不需要背下这棵树。`straymark status` 会列出每个应有的目录，并标出缺失的部分。
 
 ## 3. 你的第一个 Charter
 
-**Charter** 是在你开始*之前*声明的有边界工作单元：范围、你打算修改的文件、你能看到的风险，以及证明它工作正常的验证命令。关闭一个 Charter 要求现实与声明相符 —— drift 在同一 PR 内对账，否则 Charter 无法关闭。
+**Charter** 是在你开始*之前*声明的有边界工作单元：范围、你打算修改的文件、你能看到的风险，以及证明它工作正常的验证命令。当现实偏离声明时，要在关闭 Charter 之前、在同一个 PR 内让两者重新一致。
 
 用 CLI 搭起一个：
 
 ```bash
-straymark new -t charter --title "Refactor auth middleware"
+straymark charter new --title "Refactor auth middleware"
 ```
 
 或者等价地，从 Agent CLI（Claude Code、Antigravity CLI、Copilot CLI、……）内部：
@@ -87,18 +97,18 @@ straymark new -t charter --title "Refactor auth middleware"
 /straymark-charter-new Refactor auth middleware
 ```
 
-两者都会在 `.straymark/01-charters/CHARTER-001-refactor-auth-middleware.md` 产出同一份文件。打开它；模板会引导你填四节：
+两者都会产出 `.straymark/charters/01-refactor-auth-middleware.md`，ID 为 `CHARTER-01-refactor-auth-middleware`。各条命令都接受简写 `CHARTER-01`。打开文件并填写模板。其中四节最为关键：
 
 - **Scope** —— 什么纳入、什么*明确排除*。要具体。"改进 auth"太模糊；"在 `auth.rs` 中把基于 cookie 的会话替换为 JWT，并更新 `auth_test.rs` 中的测试"才对。
-- **Files** —— 你预计会修改的路径。如果你没声明的某条路径出现在 diff 中而你没更新这份清单，Charter 就无法关闭。
+- **Files to modify** —— 一张表，每行一条路径。稍后你会拿它与真实的 diff 对比。
+- **Verification** —— 证明工作完成的命令。`cargo test --package auth`、`npm run e2e -- --grep auth`，随你。必须可复现。
 - **Risks (R1…Rn)** —— 可能出错的具体事项，限定在*这个* Charter 内。遗留债务或跨模块问题改放到 TDE。
-- **Verification** —— 证明工作完成的命令。`cargo test --package auth`、`npm run e2e -- --grep auth`，随你。可复现的。
 
-工作期间保持 `status: in-progress`。你将在下面的 AILOG 与审计步骤之后关闭它。
+新的 Charter 以 `status: declared` 开始。动手时把它改为 `in-progress`。
 
-## 4. 提交时写 AILOG
+## 4. 为重要的变更写 AILOG
 
-**AILOG（AI Action Log）** 是一次有意义 commit 的执行账本：做了什么、为什么、飞行中发现了什么、推迟了什么。每 commit 一条，按天编号（`AILOG-20260520-01`、`-02`、……）。
+**AILOG（AI Action Log）** 是一次有意义变更的执行记录：做了什么、为什么、途中发现了什么、推迟了什么。它们按天编号（`AILOG-2026-05-20-001`、`-002`、……）。
 
 最快的路径是 skill：
 
@@ -106,92 +116,121 @@ straymark new -t charter --title "Refactor auth middleware"
 /straymark-ailog
 ```
 
-Skill 会读取当前 `git diff`，推断 AILOG 编号，载入模板，并请你填写：
+Skill 会读取你当前的变更，取下一个编号，请你给出一句简短描述，并填好模板。在 Agent 之外，`straymark new -t ailog --title "Swap session cookies for JWT"` 会创建同样的文档，由你手工填写。无论哪种方式，都要确保它包含：
 
 - 改了什么以及为什么
 - 在 Charter 之外发现的风险（标为 `R<N+1> (new, not in Charter)`）
 - 考虑过又被否的备选
-- `risk_level` 与 `confidence`
+- `risk_level` 与 `confidence` 各取一个值
 
-提交时引用 AILOG 文件名，让未来的考古落到正确的文档：
+然后把这条 AILOG 写进 Charter 的 frontmatter，让两者保持关联：
 
-```bash
-git commit -m "feat(auth): swap session cookies for JWT (AILOG-20260520-01)"
+```yaml
+execution_ailogs: [AILOG-2026-05-20-001]
 ```
 
-团队的经验法则：**每个修改 Charter 声明文件的 commit 都获得一条 AILOG**。重构、bug fix、仅文档 commit 不需要 —— `straymark validate` 知道差别，不会唠叨。
+提交时也引用它，让未来的考古落到正确的文档：
+
+```bash
+git commit -m "feat(auth): swap session cookies for JWT (AILOG-2026-05-20-001)"
+```
+
+**并不是每个 commit 都需要。** `STRAYMARK.md` 列出了需要的情形：超过复杂度阈值的代码、涉及认证或个人数据的变更、公共 API 或数据库 schema 的变更，以及其他几种。错别字和格式调整不需要。
 
 ## 5. Status 与 validate
 
 两条命令让仓库保持诚实。
 
-`straymark status` 是仪表盘。任何时候想快速读一下项目状态都可以运行：
+`straymark status` 是仪表盘：安装健康度、各类型文档数量、各状态的 Charter，以及 follow-ups 登记表。节选如下：
 
-```bash
-straymark status
-# StrayMark v4.2.0 · Healthy
-#  1 active charter   (CHARTER-001-refactor-auth-middleware · in-progress)
-#  1 AILOG today      (AILOG-20260520-01)
-#  0 open TDEs
-#  100% framework version match
-#  Compliance: EU AI Act 8/8 covered · ISO 42001 4/4 covered
+```
+  Structure
+  ✓ All 17 items present
+
+  Charters
+
+  Status      │ Count
+  ────────────┼──────
+  declared    │     0
+  in-progress │     1
+  closed      │     0
+  TOTAL       │     1
 ```
 
-`straymark validate` 是执行层。它检查 frontmatter、schema、缺失的 AILOG、声明文件与实际文件之间的 drift，以及断裂的交叉引用。在 pre-commit 钩子里用 `--staged` 标志，在问题落地之前抓住它们：
+`straymark validate` 是执行层。它检查文件名、必填元数据、文档之间的交叉引用，以及看起来像泄露凭据的文本。加上 `--include-charters` 可以同时检查 Charter，包括它们声明的文件是否存在。
 
-```bash
-straymark validate --staged
-```
-
-两行的 `.git/hooks/pre-commit` 通常足够：
+在 pre-commit 钩子里用 `--staged`，在问题落地之前抓住它们。下面就是一份完整的 `.git/hooks/pre-commit`：
 
 ```bash
 #!/bin/sh
 straymark validate --staged || exit 1
 ```
 
-CI 在每个 PR 上做同样的事；二进制返回非零，所以一次失败的 `straymark validate` 会让构建失败，无需额外胶水。
+对于 pull request，`straymark init` 还会安装 `.github/workflows/docs-validation.yml`，检查每个 PR 所改动的文档。要应用与本机相同的规则，请在你自己的流水线中也运行 `straymark validate`：发现错误时它返回非零。
 
-## 6. 跑你的第一次外部审计
+## 6. 外部审计（可选）
 
-当 Charter 的验证通过、drift 检查干净时 —— 但**在**你调用 `charter close` **之前** —— 你可以可选地委托一次**外部审计**。三个独立的审计方 CLI 并行审同一个 Charter，一个校准器把他们的发现整合为 Charter 遥测中的签名证据。这是一个 3 阶段、3 个 skill 的仪式。审计完全可选 —— 当成本（2-3 个 LLM 审计员）与你的情形不匹配时可自由拒绝。
+当 Charter 的验证通过之后 —— 但**在**你关闭它**之前** —— 可以委托一次**外部审计**。多个独立的审计方 CLI 并行审查同一个 Charter，再由一个校准器整合他们的发现。这是一个 3 阶段、3 个 skill 的仪式，并且完全可选：当成本（2-3 个 LLM 审计员）与你的情形不匹配时，可自由拒绝。
 
 ### 阶段 1 —— 生成 prompt
 
 在你的主 Agent 中：
 
 ```
-/straymark-audit-prompt CHARTER-001
+/straymark-audit-prompt CHARTER-01
 ```
 
-这会在 `.straymark/audits/CHARTER-001/audit-prompt.md` 写出一份统一 prompt，包含 Charter 范围、AILOGs、Charter 提交的 git diff，以及每位审计员必须遵守的纪律规则（引用 `path:行号`、校准严重度、保持在范围内）。
+这会在 `.straymark/audits/CHARTER-01/audit-prompt.md` 写出一份统一 prompt，包含 Charter、它的 AILOGs、Charter 提交的 git diff，以及每位审计员必须遵守的纪律规则（引用 `path:行号`、校准严重度、保持在范围内）。
 
 ### 阶段 2 —— 并行运行 N 个审计员
 
 打开审计方 CLI（Claude Code、Copilot CLI、Antigravity CLI、Codex CLI —— 任意组合）。在每个里运行：
 
 ```
-/straymark-audit-execute CHARTER-001
+/straymark-audit-execute CHARTER-01
 ```
 
-每个审计员读取同一份 prompt，独立审计 Charter，并在 `.straymark/audits/CHARTER-001/report-<model-slug>.md` 写出报告。不与 StrayMark 自身共享任何 API key —— 框架不是 LLM gateway。
+每个审计员读取同一份 prompt，独立审计 Charter，并在 `.straymark/audits/CHARTER-01/report-<model-slug>.md` 写出报告。不与 StrayMark 自身共享任何 API key —— 框架不是 LLM gateway。
 
-### 阶段 3 —— 校准并合并
+### 阶段 3 —— 校准
 
-回到你的主 Agent：
+等所有审计员都完成后，回到你的主 Agent：
 
 ```
-/straymark-audit-review CHARTER-001
+/straymark-audit-review CHARTER-01
 ```
 
-这会把所有报告整合到 `.straymark/audits/CHARTER-001/review.md`，包含：
+这会把所有报告整合到 `.straymark/audits/CHARTER-01/review.md`，包含：
 
 - 每个发现的裁决：`VALID`、`PARTIALLY_VALID`、`MISATTRIBUTED`、`FALSE_POSITIVE`、`DUPLICATE`
 - 当审计员相对实际配置过度抬高/压低时的严重度重分类
 - 审计员打分（范围精度、bug 检出率、误报率）
 - 按 `P0 安全 → P4 文档` 排序的修复计划
 
-经过 review 的证据合并到 Charter 的 `external_audit:` YAML 块作为遥测。把 Charter 标为 `status: closed`，从此审计与仓库一同流转。
+修复需要修复的问题，然后进入关闭步骤。
+
+## 7. 关闭 Charter
+
+先把你声明的内容与实际改动对比：
+
+```bash
+straymark charter drift CHARTER-01 --range origin/main..HEAD
+```
+
+声明了却从未改动的文件会让检查失败。改动了却没有声明的文件会被列为范围扩张。更新 Charter，或在 AILOG 中解释差异，直到报告符合你的预期。然后关闭它：
+
+```bash
+straymark charter close CHARTER-01
+```
+
+该命令会就投入、Agent 质量和结果提几个问题，把答案保存到 `.straymark/charters/CHARTER-01.telemetry.yaml`，并设置 `status: closed`。如果你做过审计，把结果加进这个文件：
+
+```bash
+straymark charter audit CHARTER-01 --merge-reports \
+  --merge-into .straymark/charters/CHARTER-01.telemetry.yaml
+```
+
+全部提交。从此 Charter、它的日志和它的审计都随仓库一同流转。
 
 ## 接下来
 
@@ -200,4 +239,4 @@ CI 在每个 PR 上做同样的事；二进制返回非零，所以一次失败�
 - [编年史](/blog) 解释每个设计决策为什么落在那里 —— 对想了解框架*推理过程*而非只想了解规则的采用者很有用。
 - 在 [GitHub](https://github.com/StrangeDaysTech/straymark) 上开 issue 或发 PR。项目是 MIT 协议，framework 在 `dist/`，如果你想 fork 规则。
 
-如果你看到这里，你已经掌握了这个循环：**declare → execute → log → validate → audit**。StrayMark 的其余一切都是对这五个动词的细化。
+如果你看到这里，你已经掌握了这个循环：**声明 → 执行 → 记录 → 验证 → 关闭**，值得时再加一次外部审计。StrayMark 的其余一切都是对这五个动词的细化。

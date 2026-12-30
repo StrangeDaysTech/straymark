@@ -1,25 +1,25 @@
 ---
 title: Skills for AI agents
-description: Eleven /straymark-* slash-commands that let the agent invoke the framework's rituals directly — no dictation needed.
+description: The /straymark-* slash-commands that let the agent invoke the framework's rituals directly — no dictation needed.
 ---
 # Skills for AI agents
 
-The CLI is for humans and CI. Skills are for agents. Eleven `/straymark-*` slash-commands ship with the framework so Claude Code, Antigravity CLI, Copilot CLI and others can invoke Charter scaffolding, AILOG creation, audit cycles, status checks and security assessments without you having to dictate the steps.
+The CLI is for humans and CI. Skills are for agents. A set of `/straymark-*` slash-commands ships with the framework so Claude Code, Antigravity CLI, Copilot CLI and others can invoke Charter scaffolding, AILOG creation, audit cycles, follow-up triage, status checks and security assessments without you having to dictate the steps.
 
 ## Why this matters
 
 - **Rituals you have to dictate are rituals nobody performs.** A team that says "remember to write an AILOG before committing" produces zero AILOGs after week two. Skills make the rituals discoverable from inside the agent: `/straymark-status` shows where the team is, `/straymark-charter-new` scaffolds the right document type with prompts for scope.
-- **One source of truth for both manual and agent flows.** The CLI command `straymark new -t AILOG` and the skill `/straymark-ailog` produce the same document; only the entry point differs. Maintainers don't keep two implementations in sync.
+- **One source of truth for both manual and agent flows.** The CLI command `straymark new -t AILOG` and the skill `/straymark-ailog` start from the same template and end in the same kind of document; only the entry point differs.
 - **New rituals ship as new skills.** When the framework adds a new ritual (e.g. the three-skill audit cycle), it ships as new slash commands the agent discovers after `straymark update-framework`. No retraining.
 
-## The eleven skills
+## The skills
 
 | Skill | Purpose |
 |---|---|
 | `/straymark-status` | Documentation status & compliance check |
 | `/straymark-new` | Create any StrayMark document type (interactive) |
 | `/straymark-charter-new` | Scaffold a Charter — the bounded unit of work |
-| `/straymark-ailog` | Quick AILOG creation for the current commit |
+| `/straymark-ailog` | Quick AILOG creation for the current changes |
 | `/straymark-aidec` | Record a standalone decision with alternatives & trade-offs |
 | `/straymark-adr` | Create an Architecture Decision Record |
 | `/straymark-mcard` | Model Card (interactive multi-step flow) |
@@ -27,6 +27,10 @@ The CLI is for humans and CI. Skills are for agents. Eleven `/straymark-*` slash
 | `/straymark-audit-prompt CHARTER-XX` | Generate the multi-model audit prompt |
 | `/straymark-audit-execute [CHARTER-XX]` | Run an audit inside an auditor-side CLI |
 | `/straymark-audit-review CHARTER-XX` | Consolidate audit reports into a calibrated review |
+| `/straymark-followups` | Keep the registry of pending work up to date |
+| `/straymark-architecture` | Generate the architecture model and refine it (experimental) |
+| `/straymark-architecture-sync` | Update that model as the code grows (experimental) |
+| `/straymark-loom` | Start and stop the Loom viewer (experimental) |
 
 ## How they fit together
 

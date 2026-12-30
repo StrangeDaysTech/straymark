@@ -1,16 +1,16 @@
 ---
-title: TDE —— 横向债务条目
+title: TDE —— 技术债务条目
 description: 当技术债务超出单个 Charter 的范围 —— 来自历史、跨越多个模块、需要自己的修复路径 —— 它就成为一个被追踪、被评分的 TDE。
 ---
 # TDE —— 在 Charter 之后仍然存活的 drift 检测
 
-每个 Charter 都有一个 `Risks` 部分，用来列出可能在其范围内出错的事情。但有些债务比任何单个 Charter 都大：来自前一个决策的遗留、跨模块的传播、需要专门 Charter 才能修复的债务。那就是 **TDE（Transversal Debt Entry / 横向债务条目）**。
+每个 Charter 都有一个 `Risks` 部分，用来列出可能在其范围内出错的事情。但有些债务比任何单个 Charter 都大：来自前一个决策的遗留、跨模块的传播、需要专门 Charter 才能修复的债务。那就是 **TDE（Technical Debt Entry / 技术债务条目）**：横跨多个 Charter 的债务。
 
 ## 为什么这很重要
 
 - **"什么都是风险"会击败风险清单本身。** 没有一个更高阶的类别时，重要的横向问题就会被淹没在每个 Charter 的 `R<N>` 噪声里。TDE 用明确的资格标准把它们救出来。
 - **债务必须活得比发现它的 Charter 更久。** Charter 关闭时，它的风险清单也随之关闭。遗留债务需要自己的文档，跨越多个 Charter 存活，并能与其他被追踪的债务相互优先级排序。
-- **评分胜过感觉。** TDE 带有 `impact × effort` 矩阵和 `status: identified | prioritized | resolved`。框架帮助团队决定下一步修哪个；已解决的 TDE 留在仓库里作为审计历史。
+- **评分胜过感觉。** 每个 TDE 都记录 `impact` 与 `effort`，并把 `priority` 和 `assigned_to` 留给人来填写。TDE 从 `identified` 变为 `resolved`；已解决的留在仓库里作为审计历史。
 
 ## 资格 —— 四条标准
 
@@ -21,20 +21,20 @@ description: 当技术债务超出单个 Charter 的范围 —— 来自历史�
 3. **需要自己的 Charter** —— 修复足够非平凡，需要专门的未来 Charter。
 4. **需要人类优先级判断** —— 团队必须决定是否/何时修；Agent 不应单方面决定。
 
-如果都不成立，它就停留在 Charter 内部作为 `R<N>` 风险。`/straymark-new TDE` skill 会引导这次检查。
+如果都不成立，它就停留在 Charter 内部作为 `R<N>` 风险。模板列出了这些标准，因此你在撰写时就完成了检查。
 
 ## 它如何工作
 
 ```
 .straymark/06-evolution/technical-debt/
-├── TDE-001-config-loader-coupling.md     status: prioritized
-├── TDE-002-i18n-fallback-incoherence.md  status: identified
-└── TDE-003-stale-validators.md           status: resolved (2026-04-30)
+├── TDE-2026-04-12-001-config-loader-coupling.md     status: identified
+├── TDE-2026-04-28-001-i18n-fallback-incoherence.md  status: identified
+└── TDE-2026-03-30-002-stale-validators.md           status: resolved
 ```
 
-每个文档有 frontmatter（`tde_id`、`status`、`impact`、`effort`、`created_at`、`resolved_at`）、债务描述、所符合的标准，以及 —— 一旦被优先级化 —— 计划的 Charter 或修复路径。
+每个文档有 frontmatter（`id`、`status`、`type`、`impact`、`effort`、`priority`、`assigned_to`）、债务描述、所在位置以及建议的修复方案。
 
-`straymark metrics` 按影响和年龄浮现打开的 TDE。CI 可以在某个高影响 TDE 处于 `identified` 状态超过 N 天而未被优先级化时失败。
+创建方式有两种：`straymark new -t tde`，或者当某个待办 follow-up 比看上去更大时，用 `straymark followups promote FU-NNN`。`straymark status` 会统计它们，`straymark explore` 可以浏览它们。如果你维护了[架构模型](/docs/adopters/LOOM)，存在未解决债务的组件会在模型上标出。
 
 ## 了解更多
 

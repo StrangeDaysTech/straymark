@@ -1,3 +1,5 @@
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
 import {themes as prismThemes} from 'prism-react-renderer';
 import type {Config, I18n} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
@@ -5,10 +7,22 @@ import type * as Preset from '@docusaurus/preset-classic';
 const GITHUB_REPO = 'https://github.com/StrangeDaysTech/straymark';
 const GITHUB_EDIT_BASE = `${GITHUB_REPO}/edit/main`;
 
+// Read the framework version from the manifest that ships it, so the landing
+// never shows a stale number.
+const MANIFEST = resolve(__dirname, '../dist/dist-manifest.yml');
+const FRAMEWORK_VERSION = readFileSync(MANIFEST, 'utf8').match(
+  /^version:\s*"?([\d.]+)"?/m,
+)?.[1];
+if (!FRAMEWORK_VERSION) {
+  throw new Error(`No version found in ${MANIFEST}`);
+}
+
 const config: Config = {
   title: 'StrayMark',
   tagline: 'Cognitive discipline for AI-assisted engineering',
   favicon: 'favicon.ico',
+
+  customFields: {frameworkVersion: `fw-${FRAMEWORK_VERSION}`},
 
   headTags: [
     // ── Google Analytics 4 + Consent Mode v2 ─────────────────────────────────

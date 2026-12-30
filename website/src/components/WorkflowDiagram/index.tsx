@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import Translate, {translate} from '@docusaurus/Translate';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import useEmblaCarousel from 'embla-carousel-react';
 import styles from './styles.module.css';
 import {BlueprintFrame} from './primitives';
@@ -17,8 +18,6 @@ import {
   ComplianceDiagram,
   TdeDiagram,
 } from './diagrams';
-
-const FRAMEWORK_VERSION = 'fw-4.2.0';
 
 type Workflow = {
   slug: string;
@@ -37,7 +36,7 @@ function workflows(): Workflow[] {
       caption: (
         <Translate id="workflow.charter.caption">
           Declare scope, files, verification and risks ex-ante. After execution, drift between
-          declaration and reality is reconciled in the same PR or the charter cannot close.
+          declaration and reality is reconciled in the same PR, before the charter closes.
         </Translate>
       ),
       diagram: <CharterDiagram />,
@@ -48,8 +47,8 @@ function workflows(): Workflow[] {
       title: <Translate id="workflow.ailog.title">AILOG — AI action log</Translate>,
       caption: (
         <Translate id="workflow.ailog.caption">
-          The execution ledger for every change: what was done, why, the risks discovered in flight,
-          and the alternatives considered. One AILOG per commit, sequence-numbered per day.
+          The execution record of a meaningful change: what was done, why, the risks discovered in
+          flight, and the alternatives considered. Sequence-numbered per day.
         </Translate>
       ),
       diagram: <AilogDiagram />,
@@ -93,9 +92,9 @@ function workflows(): Workflow[] {
       ),
       caption: (
         <Translate id="workflow.audit.caption">
-          Several auditor CLIs (agy, claude, copilot...) read the same prompt and audit a closed
-          Charter. Findings are deduplicated, verified against code, reclassified and merged into
-          telemetry as a signed evidence block.
+          Several auditor CLIs (agy, claude, copilot...) read the same prompt and audit a Charter
+          before it closes. Findings are deduplicated, verified against code and reclassified, and
+          each auditor's results are merged into telemetry.
         </Translate>
       ),
       diagram: <AuditDiagram />,
@@ -104,6 +103,8 @@ function workflows(): Workflow[] {
 }
 
 export default function WorkflowDiagram(): ReactNode {
+  const {siteConfig} = useDocusaurusContext();
+  const frameworkVersion = siteConfig.customFields?.frameworkVersion as string;
   const items = workflows();
   const total = items.length;
   const [emblaRef, emblaApi] = useEmblaCarousel({
@@ -211,7 +212,7 @@ export default function WorkflowDiagram(): ReactNode {
                   total={total}
                   title={w.title}
                   caption={w.caption}
-                  version={FRAMEWORK_VERSION}
+                  version={frameworkVersion}
                 >
                   {w.diagram}
                 </BlueprintFrame>

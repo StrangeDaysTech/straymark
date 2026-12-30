@@ -6,6 +6,7 @@ on:
     paths:
       - 'website/**'
       - 'docs/**'
+      - 'dist/dist-manifest.yml' # the landing shows the framework version
       - '.github/workflows/deploy-website.yml'
   workflow_dispatch:
 

@@ -14,11 +14,11 @@ Runtime 的护栏来得太晚。等到 Agent 已经敲下破坏性命令时，pr
 
 ## 契约的各个层级
 
-1. **`STRAYMARK.md`** 位于仓库根（~600 行，~12 节）。统一规则：层级关系、禁止操作、文档政策、安全立场、什么时候在动作前先问。Agent 在任何非平凡动作前必须读取它。
+1. **`STRAYMARK.md`** 位于仓库根。统一规则：何时需要写文档、Agent 可以自行做什么、git 操作、Charter、follow-ups。Agent 在任何非平凡动作前必须读取它。
 2. **`AGENT-RULES.md`** 位于 `.straymark/00-governance/`：更严格的运营规则 —— 何时标记 drift、何时建议创建 TDE、"Be Proactive" 条款（授权 Agent 主动浮现发现）。
-3. **Skill 的 frontmatter** 在全局规则之上为特定仪式增补。每个 `/straymark-*` skill 都有自己的前置条件、输出契约和后置条件。
+3. **Skills** 在全局规则之上为特定仪式补充细节。每个 `/straymark-*` skill 都有自己的前置条件、输出契约和后置条件。
 
-当框架版本提升，契约也随之提升。`straymark update-framework` 在应用前会展示 diff。
+当框架版本提升，契约也随之提升。`straymark update-framework` 在替换 `.straymark/` 下你编辑过的文件之前会先询问，结果就是一份普通的 git diff，你可以在提交前评审。
 
 ## 了解更多
 

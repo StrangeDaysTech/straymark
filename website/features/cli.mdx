@@ -1,37 +1,70 @@
 ---
 title: A CLI that does the work
-description: One Rust binary, eleven commands. Deterministic, scriptable, no daemons.
+description: One Rust binary for the whole framework. Deterministic, scriptable, no background services.
 image: https://straymark.dev/img/og/cli.png
 ---
 import gallery from '@site/features/explore-gallery.module.css';
 
 # A CLI that does the work
 
-`straymark` is a single Rust binary with eleven subcommands that operate on your repo: scaffolding, validating, auditing, analyzing complexity, generating compliance reports. Deterministic outputs you can pipe to `grep`, `jq`, or CI.
+`straymark` is a single Rust binary that operates on your repo: scaffolding, validating, auditing, analyzing complexity, managing Charters and follow-ups, generating compliance reports. Deterministic outputs you can pipe to `grep`, `jq`, or CI.
 
 ## Why this matters
 
-- **One install path, one upgrade path.** No language-runtime hunt, no Docker layer, no orchestration. `curl -fsSL .../install.sh | sh` puts it on `$PATH`. `straymark update-cli` keeps it current.
-- **No hidden side effects.** `straymark validate` reads files; `straymark audit` produces a markdown report. None of the subcommands call out to APIs or modify your git state without you asking. Safe to wire into pre-commit and CI.
+- **One install path, one upgrade path.** No language-runtime hunt, no Docker layer, no orchestration. `install.sh` covers Linux and macOS, `install.ps1` covers Windows, and `cargo install straymark-cli` works anywhere Rust does. `straymark update-cli` keeps it current.
+- **No hidden side effects.** `straymark validate` reads files; `straymark audit` produces a report. Only the commands that download something go online (`init`, `update`, `repair`, `loom`), and none of them changes your git state without you asking. Safe to wire into pre-commit and CI.
 - **The CLI is the contract.** The same `straymark validate` runs locally, in pre-commit, and in pipelines. There isn't a "CI mode" with different rules.
 
-## The eleven commands
+## The commands
+
+**Set up and maintain**
 
 | Command | What it does |
 |---|---|
 | `straymark init [path]` | Initialize StrayMark in a project |
-| `straymark update` | Update both framework and CLI |
-| `straymark status [path]` | Show installation health and doc stats |
+| `straymark status [path]` | Show installation health, document counts, Charters and follow-ups |
+| `straymark update` | Update both framework and CLI (`update-framework` and `update-cli` do one at a time) |
 | `straymark repair [path]` | Restore missing directories and framework files |
-| `straymark validate [path] [--staged]` | Validate documents for compliance and correctness |
-| `straymark new [-t type] [--title]` | Create a new document from a template |
-| `straymark compliance [path]` | Check regulatory compliance (EU AI Act, ISO 42001, NIST, ...) |
-| `straymark metrics [path]` | Show governance metrics and documentation statistics |
-| `straymark analyze [path]` | Analyze code complexity (cognitive + cyclomatic) |
-| `straymark audit [path]` | Generate audit trail reports with timeline and traceability |
-| `straymark explore [path]` | Interactive TUI documentation browser |
+| `straymark install-skills --agent <name>` | Install the skills in an agent's user-level directory (Codex, Qoder, Qwen) |
+| `straymark remove [--full]` | Remove StrayMark from a project |
+| `straymark about` | Show version, author and license |
 
-All commands respect `--json` where it makes sense, so output is machine-readable.
+**Write and review documents**
+
+| Command | What it does |
+|---|---|
+| `straymark new [-t type] [--title]` | Create a document from a template |
+| `straymark validate [path] [--staged]` | Validate documents for compliance and correctness |
+| `straymark approve <ID>` | Record a human review on a document that requires one |
+| `straymark explore [path]` | Browse the documentation in an interactive terminal UI |
+
+**Plan work and keep track of it**
+
+| Command | What it does |
+|---|---|
+| `straymark charter new`, `list`, `status` | Create Charters and see where they stand |
+| `straymark charter drift` | Compare the files a Charter declares with the real diff |
+| `straymark charter audit` | Prepare an external audit and merge its reports |
+| `straymark charter close`, `amend` | Close a Charter with telemetry, or amend a closed one |
+| `straymark followups` | Manage the registry of pending work: list, extract from AILOGs, verify, promote to TDE |
+
+**Measure**
+
+| Command | What it does |
+|---|---|
+| `straymark analyze [path]` | Analyze code complexity (cognitive + cyclomatic) |
+| `straymark metrics [path]` | Show governance metrics and documentation statistics |
+| `straymark compliance [path]` | Check regulatory compliance (EU AI Act, ISO 42001, NIST, ...) |
+| `straymark audit [path]` | Generate audit trail reports with timeline and traceability |
+
+**Experimental**
+
+| Command | What it does |
+|---|---|
+| `straymark architecture` | Generate, sync and validate an architecture model of the project |
+| `straymark loom serve` | Open [Loom](/docs/adopters/LOOM), the knowledge-graph viewer (downloaded on first use) |
+
+`analyze`, `metrics`, `compliance` and `audit` accept `--output json` and `--output markdown`, so their output is machine-readable.
 
 > **Powered by arborist-metrics:** `straymark analyze` computes cognitive and cyclomatic complexity via [`arborist-metrics`](https://github.com/StrangeDaysTech/arborist-metrics/) — our open-source Rust library for multi-language code metrics, also developed by StrangeDaysTech S.A.S. de C.V.
 
@@ -61,14 +94,17 @@ All commands respect `--json` where it makes sense, so output is machine-readabl
 ## Built for piping
 
 ```bash
-# Find every open TDE sorted by impact:
-straymark metrics --json | jq '.tde[] | select(.status=="identified") | .id'
+# List every open TDE:
+grep -l '^status: identified' .straymark/06-evolution/technical-debt/*.md
 
-# Fail CI when any high-risk Charter lacks an AILOG:
+# List the compliance checks that fail:
+straymark compliance --output json | jq -r '.[].checks[] | select(.status == "Fail") | .id'
+
+# List the functions above a complexity of 15:
+straymark analyze --output json | jq -r '.functions[] | select(.cognitive > 15) | "\(.file):\(.line) \(.name)"'
+
+# Stop a commit that breaks the documentation rules:
 straymark validate --staged || exit 1
-
-# Diff complexity between two commits:
-straymark analyze --since HEAD~10
 ```
 
 ## Learn more

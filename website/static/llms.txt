@@ -16,6 +16,7 @@ point at the canonical English pages.
 - [CLI Reference](https://straymark.dev/docs/adopters/CLI-REFERENCE): every command of the `straymark` binary.
 - [Workflows](https://straymark.dev/docs/adopters/WORKFLOWS): recommended day-to-day workflows.
 - [Loom](https://straymark.dev/docs/adopters/LOOM): the experimental knowledge-graph / architecture visualization component.
+- [Baton](https://straymark.dev/docs/adopters/BATON): the experimental, read-only component that classifies work for model routing and checks SpecKit intent against StrayMark governance.
 - [Adopter Feedback](https://straymark.dev/docs/adopters/ADOPTER-FEEDBACK): how to send feedback as an adopter.
 
 ## Contributors
@@ -23,6 +24,7 @@ point at the canonical English pages.
 - [Contributors Overview](https://straymark.dev/docs/contributors): resources for people contributing to StrayMark.
 - [Design Principles](https://straymark.dev/docs/contributors/DESIGN-PRINCIPLES): the principles behind the framework's shape.
 - [What is a Charter](https://straymark.dev/docs/contributors/WHAT-IS-A-CHARTER): the charter concept and how charters work.
+- [PR and commit documentation](https://straymark.dev/docs/contributors/PR-AND-COMMIT-DOCUMENTATION): how this repository writes commits, pull requests and changelogs.
 - [Translation Guide](https://straymark.dev/docs/contributors/TRANSLATION-GUIDE): how to translate the docs.
 
 ## Optional

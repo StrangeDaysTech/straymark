@@ -1,16 +1,16 @@
 ---
 title: 多模型外部审计
-description: 三个独立的审计方 CLI 在关闭门处审同一个 Charter —— 在 `charter close` 调用之前；一个校准器把所有发现整合为 Charter 遥测中的签名证据。
+description: 三个独立的审计方 CLI 在关闭门处审同一个 Charter —— 在 `charter close` 调用之前；一个校准器整合所有发现，每位审计员的结果都保存在 Charter 的遥测中。
 ---
 # 多模型外部审计
 
-当一个 Charter 的实现完成、drift 检查干净时 —— 但**在** `charter close` 被调用**之前** —— StrayMark 可以可选地委托一次外部审计。不是由单个 Agent，而是由数个 Agent 并行进行。三个独立的审计方 CLI（例如：Claude、Copilot、Antigravity）读取同一份 prompt，各自独立审计 Charter。一个**校准器**随后把所有发现整合为一个签名的证据块，写入 Charter 的遥测中，并在 Charter 关闭时一同流转。审计**永不强制** —— 当成本（2-3 个 LLM 审计员）与你的情形不匹配时，可自由拒绝。
+当一个 Charter 的实现完成时 —— 但**在** `charter close` 被调用**之前** —— StrayMark 可以可选地委托一次外部审计。不是由单个 Agent，而是由数个 Agent 并行进行。三个独立的审计方 CLI（例如：Claude、Copilot、Antigravity）读取同一份 prompt，各自独立审计 Charter。一个**校准器**随后把所有发现整合为一份 review。每位审计员的结果会加入 Charter 的遥测，并在关闭后随它一同流转。审计**永不强制** —— 当成本（2-3 个 LLM 审计员）与你的情形不匹配时，可自由拒绝。
 
 ## 为什么这很重要
 
 - **单模型审计会继承其审计模型的偏差。** 多模型并行审计能浮现任一模型会漏掉的发现，并让团队对仅被一个模型标记的发现降级。共识与分歧都成为数据。
 - **校准器是纪律层。** 它读取所有报告，把每个发现对照真实代码做核验，去重，重新分类严重度（审计员是在抬高还是压低？），并对每个审计员的信号质量评分。结果是校准过的 review，不是投票。
-- **Human-in-the-loop，不是 LLM gateway。** StrayMark 自身从不调用审计方 API。CLI 准备 prompt；操作员在自选的审计方 CLI 中运行审计；CLI 整合最终报告。这是有意的架构立场（原则 #10："不是 LLM gateway"）。
+- **Human-in-the-loop，不是 LLM gateway。** StrayMark 自身从不调用审计方 API。CLI 准备 prompt；操作员在自选的审计方 CLI 中运行审计；CLI 校验最终报告并合并其结果。这是有意的架构立场（原则 #10："不是 LLM gateway"）。
 
 ## 三阶段周期
 
@@ -33,7 +33,7 @@ description: 三个独立的审计方 CLI 在关闭门处审同一个 Charter �
 - **审计员打分** —— 范围精度、深度、bug 检出率、误报率。
 - **修复计划** —— P0 安全 → P4 文档。
 
-经过 review 的证据随后合并到 Charter 的 `external_audit:` YAML 块作为遥测。
+关闭 Charter 时，`straymark charter audit CHARTER-12 --merge-reports --merge-into <遥测文件>` 会把每位审计员的结果加入其遥测的 `external_audit:` 块。完整顺序见[快速上手](/quickstart)。
 
 ## 了解更多
 

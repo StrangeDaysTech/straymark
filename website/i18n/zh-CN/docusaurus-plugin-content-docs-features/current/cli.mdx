@@ -1,37 +1,70 @@
 ---
 title: 真正干活的 CLI
-description: 一个 Rust 二进制，十一条命令。确定性、可脚本化、无守护进程。
+description: 一个 Rust 二进制，覆盖整个框架。确定性、可脚本化、无后台服务。
 image: https://straymark.dev/img/og/cli.png
 ---
 import gallery from '@site/features/explore-gallery.module.css';
 
 # 真正干活的 CLI
 
-`straymark` 是单个 Rust 二进制，附带十一条子命令，在你的仓库上操作：脚手架、校验、审计、复杂度分析、合规报告生成。确定性输出，可以管道到 `grep`、`jq` 或 CI。
+`straymark` 是单个 Rust 二进制，在你的仓库上操作：脚手架、校验、审计、复杂度分析、管理 Charter 与 follow-ups、合规报告生成。确定性输出，可以管道到 `grep`、`jq` 或 CI。
 
 ## 为什么这很重要
 
-- **一条安装路径，一条升级路径。** 无需追逐语言运行时，无 Docker 层，无编排。`curl -fsSL .../install.sh | sh` 把它放到 `$PATH`。`straymark update-cli` 保持最新。
-- **没有隐藏的副作用。** `straymark validate` 读取文件；`straymark audit` 产出 markdown 报告。任何子命令都不会在你不要求的情况下调用 API 或修改 git 状态。可安全接入 pre-commit 和 CI。
+- **一条安装路径，一条升级路径。** 无需追逐语言运行时，无 Docker 层，无编排。`install.sh` 适用于 Linux 和 macOS，`install.ps1` 适用于 Windows，凡是能运行 Rust 的地方都可以用 `cargo install straymark-cli`。`straymark update-cli` 保持最新。
+- **没有隐藏的副作用。** `straymark validate` 读取文件；`straymark audit` 产出一份报告。只有需要下载内容的命令才会联网（`init`、`update`、`repair`、`loom`），而且任何命令都不会在你不要求的情况下修改 git 状态。可安全接入 pre-commit 和 CI。
 - **CLI 即契约。** 同一份 `straymark validate` 在本地、pre-commit 和流水线中运行。没有"CI 模式"另用一套规则。
 
-## 十一条命令
+## 命令一览
+
+**安装与维护**
 
 | 命令 | 作用 |
 |---|---|
 | `straymark init [path]` | 在项目中初始化 StrayMark |
-| `straymark update` | 同时更新 framework 和 CLI |
-| `straymark status [path]` | 显示安装健康度与文档统计 |
+| `straymark status [path]` | 显示安装健康度、文档数量、Charter 与 follow-ups |
+| `straymark update` | 同时更新 framework 和 CLI（`update-framework` 与 `update-cli` 只更新其中一个） |
 | `straymark repair [path]` | 恢复缺失的目录与 framework 文件 |
-| `straymark validate [path] [--staged]` | 校验文档的合规性与正确性 |
-| `straymark new [-t type] [--title]` | 基于模板创建新文档 |
-| `straymark compliance [path]` | 检查监管合规（EU AI Act、ISO 42001、NIST 等） |
-| `straymark metrics [path]` | 展示治理度量与文档统计 |
-| `straymark analyze [path]` | 分析代码复杂度（认知 + 圈复杂度） |
-| `straymark audit [path]` | 生成带时间线与可追溯性的审计报告 |
-| `straymark explore [path]` | 交互式 TUI 文档浏览器 |
+| `straymark install-skills --agent <name>` | 把 skills 安装到某个 Agent 的用户级目录（Codex、Qoder、Qwen） |
+| `straymark remove [--full]` | 从项目中移除 StrayMark |
+| `straymark about` | 显示版本、作者与许可证 |
 
-所有命令在合适处都支持 `--json`，输出可机读。
+**编写与评审文档**
+
+| 命令 | 作用 |
+|---|---|
+| `straymark new [-t type] [--title]` | 基于模板创建文档 |
+| `straymark validate [path] [--staged]` | 校验文档的合规性与正确性 |
+| `straymark approve <ID>` | 为需要人工评审的文档记录评审结果 |
+| `straymark explore [path]` | 在交互式终端界面中浏览文档 |
+
+**规划并跟踪工作**
+
+| 命令 | 作用 |
+|---|---|
+| `straymark charter new`、`list`、`status` | 创建 Charter 并查看其状态 |
+| `straymark charter drift` | 把 Charter 声明的文件与真实 diff 对比 |
+| `straymark charter audit` | 准备外部审计并合并其报告 |
+| `straymark charter close`、`amend` | 关闭 Charter 并记录遥测，或修订已关闭的 Charter |
+| `straymark followups` | 管理待办工作登记表：列出、从 AILOG 提取、核验、升级为 TDE |
+
+**度量**
+
+| 命令 | 作用 |
+|---|---|
+| `straymark analyze [path]` | 分析代码复杂度（认知 + 圈复杂度） |
+| `straymark metrics [path]` | 展示治理度量与文档统计 |
+| `straymark compliance [path]` | 检查监管合规（EU AI Act、ISO 42001、NIST 等） |
+| `straymark audit [path]` | 生成带时间线与可追溯性的审计报告 |
+
+**实验性**
+
+| 命令 | 作用 |
+|---|---|
+| `straymark architecture` | 生成、同步并校验项目的架构模型 |
+| `straymark loom serve` | 打开知识图谱查看器 [Loom](/docs/adopters/LOOM)（首次使用时下载） |
+
+`analyze`、`metrics`、`compliance` 和 `audit` 支持 `--output json` 与 `--output markdown`，输出可机读。
 
 > **由 arborist-metrics 驱动：** `straymark analyze` 通过 [`arborist-metrics`](https://github.com/StrangeDaysTech/arborist-metrics/) 计算认知复杂度与圈复杂度 —— 这是我们开源的 Rust 多语言代码度量库，同样由 StrangeDaysTech S.A.S. de C.V. 开发。
 
@@ -61,14 +94,17 @@ import gallery from '@site/features/explore-gallery.module.css';
 ## 为管道而生
 
 ```bash
-# 找出所有打开的 TDE 按影响排序：
-straymark metrics --json | jq '.tde[] | select(.status=="identified") | .id'
+# 列出所有打开的 TDE：
+grep -l '^status: identified' .straymark/06-evolution/technical-debt/*.md
 
-# 当任何高风险 Charter 缺少 AILOG 时让 CI 失败：
+# 列出未通过的合规检查：
+straymark compliance --output json | jq -r '.[].checks[] | select(.status == "Fail") | .id'
+
+# 列出复杂度大于 15 的函数：
+straymark analyze --output json | jq -r '.functions[] | select(.cognitive > 15) | "\(.file):\(.line) \(.name)"'
+
+# 阻止违反文档规则的 commit：
 straymark validate --staged || exit 1
-
-# 比较两个 commit 之间的复杂度差异：
-straymark analyze --since HEAD~10
 ```
 
 ## 了解更多
