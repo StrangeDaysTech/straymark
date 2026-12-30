@@ -461,6 +461,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0  # The count of recent documents reads the history
 
       - name: Generate governance metrics report
         run: |
@@ -470,6 +472,13 @@ jobs:
           # Derive the types array from the workflow-level env var so we never
           # have to maintain it in two places.
           IFS='|' read -ra TYPES <<< "$DOC_TYPE_PREFIXES"
+
+          # Only the project's typed documents count. The framework's own guides
+          # contain `risk_level:` examples that would add to the totals.
+          DOCS="$RUNNER_TEMP/documents.txt"
+          HIGH_RISK="$RUNNER_TEMP/high-risk.txt"
+          find "$STRAYMARK_DIR" -type f -name '*.md' -not -path '*/templates/*' \
+            | grep -E "/(${DOC_TYPE_PREFIXES})-[^/]*$" > "$DOCS" || true
 
           # Header
           {
@@ -483,15 +492,16 @@ jobs:
             echo "|------|------:|"
           } >> "$GITHUB_STEP_SUMMARY"
 
-          TOTAL=0
           for TYPE in "${TYPES[@]}"; do
-            COUNT=$(find "$STRAYMARK_DIR" -name "${TYPE}-*.md" -not -path "*/templates/*" 2>/dev/null | wc -l)
-            TOTAL=$((TOTAL + COUNT))
+            COUNT=$(grep -cE "/${TYPE}-[^/]*$" "$DOCS" || true)
             echo "| $TYPE | $COUNT |" >> "$GITHUB_STEP_SUMMARY"
           done
 
-          WEEK_AGO=$(date -u -d "7 days ago" +%Y-%m-%d 2>/dev/null || date -u -v-7d +%Y-%m-%d 2>/dev/null || echo "0000-00-00")
-          RECENT=$(find "$STRAYMARK_DIR" -name "*.md" -not -path "*/templates/*" -newer <(date -d "$WEEK_AGO" +%s 2>/dev/null || echo /dev/null) 2>/dev/null | wc -l || echo 0)
+          TOTAL=$(wc -l < "$DOCS")
+          # File dates in a fresh checkout are all the same, so ask git.
+          RECENT=$(git -c core.quotepath=false log --since='7 days ago' \
+            --diff-filter=ACMR --name-only --pretty=format: -- "$STRAYMARK_DIR" \
+            | sort -u | grep -Fxf - "$DOCS" | wc -l)
 
           {
             echo "| **TOTAL** | **$TOTAL** |"
@@ -507,7 +517,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
           for RISK in low medium high critical; do
-            RISK_COUNT=$(grep -rl "^risk_level: *$RISK" "$STRAYMARK_DIR" --include="*.md" 2>/dev/null | grep -vc templates || echo 0)
+            RISK_COUNT=$(xargs -r -d '\n' grep -l "^risk_level: *$RISK" < "$DOCS" | wc -l)
             echo "| $RISK | $RISK_COUNT |" >> "$GITHUB_STEP_SUMMARY"
           done
 
@@ -517,15 +527,10 @@ jobs:
             echo ""
           } >> "$GITHUB_STEP_SUMMARY"
 
-          HIGH_RISK_DOCS=$(grep -rl "^risk_level: *\(high\|critical\)" "$STRAYMARK_DIR" --include="*.md" 2>/dev/null | grep -v templates || true)
-          HIGH_COUNT=$(echo "$HIGH_RISK_DOCS" | grep -c . 2>/dev/null || echo 0)
+          xargs -r -d '\n' grep -lE '^risk_level: *(high|critical)' < "$DOCS" > "$HIGH_RISK" || true
+          HIGH_COUNT=$(wc -l < "$HIGH_RISK")
           if [ "$HIGH_COUNT" -gt 0 ]; then
-            REVIEWED=0
-            for doc in $HIGH_RISK_DOCS; do
-              if grep -q "^review_required: *true" "$doc" 2>/dev/null; then
-                REVIEWED=$((REVIEWED + 1))
-              fi
-            done
+            REVIEWED=$(xargs -d '\n' grep -l '^review_required: *true' < "$HIGH_RISK" | wc -l)
             RATE=$((REVIEWED * 100 / HIGH_COUNT))
             echo "High/critical risk documents with review_required: true: **$REVIEWED / $HIGH_COUNT ($RATE%)**" >> "$GITHUB_STEP_SUMMARY"
           else
