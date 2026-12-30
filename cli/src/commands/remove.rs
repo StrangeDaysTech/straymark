@@ -1,8 +1,11 @@
 use anyhow::{bail, Context, Result};
 use colored::Colorize;
 use dialoguer::{Confirm, theme::ColorfulTheme};
+use std::collections::BTreeMap;
 use std::path::Path;
 
+use crate::commands::update_framework::{prune_empty_subtree, remove_empty_dirs};
+use crate::framework_files;
 use crate::inject;
 use crate::manifest::DistManifest;
 use crate::utils;
@@ -62,31 +65,17 @@ pub fn run(full: bool) -> Result<()> {
     utils::info("Removing framework files...");
 
     if full {
-        // Remove everything
         remove_dir_if_exists(&target.join(".straymark"))?;
     } else {
-        // Selective removal: keep user documents, remove framework
-        remove_framework_files(&target)?;
+        // Written by the CLI at install time, so no release ships them
+        for generated in [".checksums.json", ".provenance.yml", "dist-manifest.yml"] {
+            remove_file_if_exists(&target.join(".straymark").join(generated))?;
+        }
     }
-
-    // Remove distributed files
-    remove_file_if_exists(&target.join("STRAYMARK.md"))?;
-
-    // Remove agent skills and workflows
-    remove_dir_if_exists(&target.join(".claude/skills"))?;
-    remove_dir_if_exists(&target.join(".gemini/skills"))?;
-    remove_dir_if_exists(&target.join(".codex/skills"))?;
-    remove_dir_if_exists(&target.join(".qoder/skills"))?;
-    remove_dir_if_exists(&target.join(".qwen/skills"))?;
-    remove_dir_if_exists(&target.join(".agent/workflows"))?;
-
-    // Clean up empty parent dirs
-    remove_empty_dir(&target.join(".claude"))?;
-    remove_empty_dir(&target.join(".gemini"))?;
-    remove_empty_dir(&target.join(".codex"))?;
-    remove_empty_dir(&target.join(".qoder"))?;
-    remove_empty_dir(&target.join(".qwen"))?;
-    remove_empty_dir(&target.join(".agent"))?;
+    remove_shipped_files(&target)?;
+    let straymark = target.join(".straymark");
+    prune_empty_subtree(&straymark);
+    remove_empty_dirs(&straymark, &target);
 
     // Clean up .cursor directories (injections already handled by clean_directives)
     remove_empty_dir(&target.join(".cursor/rules"))?;
@@ -107,14 +96,21 @@ pub fn run(full: bool) -> Result<()> {
     println!();
     utils::success("StrayMark removed successfully.");
 
-    if !full {
+    let kept = kept_files(&target);
+    if !kept.is_empty() {
         println!();
         println!(
-            "  {} User-generated documents in .straymark/ were preserved.",
+            "  {} kept files that StrayMark did not install:",
             "Note:".bold()
         );
+        for (dir, count) in &kept {
+            println!("    - {dir}/ ({count})");
+        }
+    }
+    if straymark.exists() {
+        println!();
         println!(
-            "  Use {} to remove everything.",
+            "  Use {} to delete the documents in .straymark/ as well.",
             "straymark remove --full".yellow()
         );
     }
@@ -165,50 +161,89 @@ fn clean_directives(target: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Remove framework files but keep user-generated documents
-fn remove_framework_files(target: &Path) -> Result<()> {
-    let straymark = target.join(".straymark");
+/// Workflow name that a project could well use for a file of its own.
+const CI_WORKFLOW: &str = ".github/workflows/docs-validation.yml";
 
-    // Framework directories to remove entirely
-    let framework_dirs = [
-        "00-governance",
-        "03-implementation",
-        "templates",
-    ];
+/// Folders StrayMark shares with other tools or with the project's own files.
+const SHARED_DIRS: &[&str] = &[
+    ".claude/skills",
+    ".gemini/skills",
+    ".codex/skills",
+    ".qoder/skills",
+    ".qwen/skills",
+    ".agent/skills",
+    ".agent/workflows",
+];
 
-    for dir in &framework_dirs {
-        remove_dir_if_exists(&straymark.join(dir))?;
-    }
-
-    // Remove framework files but keep user documents in these dirs
-    let mixed_dirs = [
-        "01-requirements",
-        "02-design/decisions",
-        "04-testing",
-        "05-operations/incidents",
-        "05-operations/runbooks",
-        "06-evolution/technical-debt",
-        "07-ai-audit/agent-logs",
-        "07-ai-audit/decisions",
-        "07-ai-audit/ethical-reviews",
-    ];
-
-    for dir in &mixed_dirs {
-        let dir_path = straymark.join(dir);
-        if dir_path.is_dir() {
-            // Only remove .gitkeep, keep user documents
-            remove_file_if_exists(&dir_path.join(".gitkeep"))?;
+/// Delete the files framework releases install, and the folders left empty.
+/// Anything else is somebody's work and stays (GH #454).
+fn remove_shipped_files(target: &Path) -> Result<()> {
+    for relative in framework_files::all() {
+        let path = target.join(relative);
+        if !path.is_file() || goes_through_symlink(target, relative) {
+            continue;
+        }
+        if relative == CI_WORKFLOW
+            && !std::fs::read_to_string(&path).is_ok_and(|text| text.contains("StrayMark"))
+        {
+            continue;
+        }
+        remove_file_if_exists(&path)?;
+        if let Some(parent) = path.parent() {
+            remove_empty_dirs(parent, target);
         }
     }
-
-    // Remove framework root files
-    remove_file_if_exists(&straymark.join("config.yml"))?;
-    remove_file_if_exists(&straymark.join("QUICK-REFERENCE.md"))?;
-    remove_file_if_exists(&straymark.join(".checksums.json"))?;
-    remove_file_if_exists(&straymark.join(".provenance.yml"))?;
-    remove_file_if_exists(&straymark.join("dist-manifest.yml"))?;
-
     Ok(())
+}
+
+/// Whether a folder on the way to `relative` is a symlink. Deleting through it
+/// would reach files outside the project.
+fn goes_through_symlink(target: &Path, relative: &str) -> bool {
+    Path::new(relative)
+        .ancestors()
+        .skip(1)
+        .any(|dir| !dir.as_os_str().is_empty() && target.join(dir).is_symlink())
+}
+
+/// What is left where StrayMark installs files: folder → number of files.
+fn kept_files(target: &Path) -> BTreeMap<String, usize> {
+    let mut kept = BTreeMap::new();
+    let mut add = |label: String, dir: &Path| {
+        let count = count_files(dir);
+        if count > 0 {
+            *kept.entry(label).or_insert(0) += count;
+        }
+    };
+
+    let straymark = target.join(".straymark");
+    let mut loose = 0;
+    for entry in std::fs::read_dir(&straymark).into_iter().flatten().flatten() {
+        if entry.path().is_dir() {
+            let name = entry.file_name().to_string_lossy().to_string();
+            add(format!(".straymark/{name}"), &entry.path());
+        } else {
+            loose += 1;
+        }
+    }
+    for dir in SHARED_DIRS {
+        add(dir.to_string(), &target.join(dir));
+    }
+    if loose > 0 {
+        kept.insert(".straymark".to_string(), loose);
+    }
+    kept
+}
+
+fn count_files(dir: &Path) -> usize {
+    std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|entry| match entry.file_type() {
+            Ok(kind) if kind.is_dir() => count_files(&entry.path()),
+            _ => 1,
+        })
+        .sum()
 }
 
 fn remove_file_if_exists(path: &Path) -> Result<()> {

@@ -2588,6 +2588,7 @@ dependencies = [
  "glob",
  "indicatif",
  "jsonschema",
+ "libc",
  "predicates",
  "pulldown-cmark",
  "ratatui",

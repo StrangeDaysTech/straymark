@@ -13,6 +13,7 @@ mod config;
 mod download;
 mod followups;
 mod followups_schema;
+mod framework_files;
 mod inject;
 mod manifest;
 mod metrics_engine;
@@ -276,9 +277,10 @@ enum Commands {
         /// Sub-analysis to run. Omit for the default complexity analysis.
         #[command(subcommand)]
         command: Option<AnalyzeCommands>,
-        /// Target directory or file (default: current directory)
-        #[arg(default_value = ".")]
-        path: String,
+        /// Files or directories to analyze (default: current directory).
+        /// Files that are not source code are skipped
+        #[arg(default_value = ".", value_name = "PATH")]
+        paths: Vec<String>,
         /// Cognitive complexity threshold (default: from config or 8)
         #[arg(long)]
         threshold: Option<u32>,
@@ -882,6 +884,8 @@ enum CharterCommands {
 }
 
 fn main() {
+    utils::exit_quietly_on_closed_pipe();
+
     // Clean up leftover binary from previous update
     self_update::cleanup_old_binary();
 
@@ -982,7 +986,7 @@ fn main() {
         #[cfg(feature = "analyze")]
         Commands::Analyze {
             command,
-            path,
+            paths,
             threshold,
             output,
             top,
@@ -1008,7 +1012,7 @@ fn main() {
                     output,
                 },
             ),
-            None => commands::analyze::run(&path, threshold, &output, top),
+            None => commands::analyze::run(&paths, threshold, &output, top),
         },
         #[cfg(feature = "tui")]
         Commands::Explore { path, lang } => commands::explore::run(&path, lang.as_deref()),

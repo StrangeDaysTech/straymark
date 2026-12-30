@@ -752,7 +752,7 @@ fn build_audit_context(
         .display()
         .to_string();
 
-    let (ailog_paths, ailog_contents) = read_originating_ailogs(project_root, charter)?;
+    let (ailog_paths, ailog_contents) = read_linked_ailogs(project_root, charter)?;
     let git_diff = run_git_diff(project_root, range, include_audit_artifacts)?;
 
     Ok(AuditContext {
@@ -783,13 +783,7 @@ fn completed_batch_numbers(project_root: &Path, charter: &Charter) -> Vec<u32> {
         .join("07-ai-audit")
         .join("agent-logs");
     let mut sources: Vec<String> = vec![charter.body.clone()];
-    let ids = charter
-        .frontmatter
-        .originating_ailogs
-        .iter()
-        .flatten()
-        .chain(charter.frontmatter.execution_ailogs.iter().flatten());
-    for id in ids {
+    for id in super::linked_ailogs(charter) {
         let prefix = id.split('-').take(5).collect::<Vec<_>>().join("-");
         if let Some(found) = walk_for_prefix(&agent_logs, &prefix) {
             if let Ok(body) = std::fs::read_to_string(&found) {
@@ -811,11 +805,11 @@ fn completed_batch_numbers(project_root: &Path, charter: &Charter) -> Vec<u32> {
     completed
 }
 
-fn read_originating_ailogs(project_root: &Path, charter: &Charter) -> Result<(String, String)> {
-    let ailog_ids = match &charter.frontmatter.originating_ailogs {
-        Some(ids) if !ids.is_empty() => ids.clone(),
-        _ => return Ok(("(none)".to_string(), "(none)".to_string())),
-    };
+fn read_linked_ailogs(project_root: &Path, charter: &Charter) -> Result<(String, String)> {
+    let ailog_ids = super::linked_ailogs(charter);
+    if ailog_ids.is_empty() {
+        return Ok(("(none)".to_string(), "(none)".to_string()));
+    }
     let agent_logs = project_root
         .join(".straymark")
         .join("07-ai-audit")

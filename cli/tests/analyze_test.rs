@@ -287,3 +287,84 @@ fn low_complexity(x: i32) -> &'static str {
                 .and(predicate::str::contains("Above threshold: 0")),
         );
 }
+
+/// Enough nesting to go over the default threshold of 8.
+const COMPLEX: &str = r#"
+fn tangled(a: i32) -> i32 {
+    if a > 0 { if a > 1 { if a > 2 { if a > 3 { if a > 4 { return 1; } } } } }
+    0
+}
+"#;
+
+fn analyze_json(dir: &std::path::Path, args: &[&str]) -> serde_json::Value {
+    let output = cargo_bin_cmd!("straymark")
+        .arg("analyze")
+        .args(args)
+        .args(["--output", "json"])
+        .current_dir(dir)
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    serde_json::from_slice(&output).unwrap()
+}
+
+/// #456: a single file used to report zero files, which reads as "no AILOG
+/// needed" to an agent following the rules.
+#[test]
+fn analyze_accepts_a_single_file() {
+    let dir = TempDir::new().unwrap();
+    std::fs::create_dir(dir.path().join("src")).unwrap();
+    create_rust_file(dir.path(), "src/a.rs", COMPLEX);
+
+    let report = analyze_json(dir.path(), &["src/a.rs"]);
+    assert_eq!(report["summary"]["files_analyzed"], 1);
+    assert_eq!(report["summary"]["above_threshold"], 1);
+    assert_eq!(report["functions"][0]["file"], "src/a.rs");
+}
+
+#[test]
+fn analyze_accepts_several_paths_and_skips_what_is_not_source() {
+    let dir = TempDir::new().unwrap();
+    std::fs::create_dir(dir.path().join("src")).unwrap();
+    create_rust_file(dir.path(), "src/a.rs", COMPLEX);
+    create_rust_file(dir.path(), "src/b.rs", "fn simple() {}\n");
+    create_rust_file(dir.path(), "c.rs", "fn other() {}\n");
+    create_rust_file(dir.path(), "README.md", "# Hi\n");
+
+    let report = analyze_json(dir.path(), &["src/a.rs", "c.rs", "README.md"]);
+    assert_eq!(report["summary"]["files_analyzed"], 2);
+    assert_eq!(report["summary"]["above_threshold"], 1);
+    assert!(report["warnings"][0].as_str().unwrap().contains("1 file(s) skipped"));
+
+    // A file and the folder holding it count once.
+    let report = analyze_json(dir.path(), &["src", "src/a.rs"]);
+    assert_eq!(report["summary"]["files_analyzed"], 2);
+}
+
+#[test]
+fn analyze_takes_the_threshold_from_the_project_when_given_a_file() {
+    let dir = TempDir::new().unwrap();
+    setup_straymark_with_config(dir.path(), 50);
+    std::fs::create_dir(dir.path().join("src")).unwrap();
+    create_rust_file(dir.path(), "src/a.rs", COMPLEX);
+
+    let report = analyze_json(dir.path(), &["src/a.rs"]);
+    assert_eq!(report["threshold"], 50);
+    assert_eq!(report["summary"]["above_threshold"], 0);
+}
+
+#[test]
+fn analyze_fails_on_a_path_that_does_not_exist() {
+    let dir = TempDir::new().unwrap();
+    create_rust_file(dir.path(), "a.rs", COMPLEX);
+
+    cargo_bin_cmd!("straymark")
+        .args(["analyze", "a.rs", "gone.rs"])
+        .current_dir(dir.path())
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("gone.rs"))
+        .stderr(predicate::str::contains("--diff-filter=d"));
+}

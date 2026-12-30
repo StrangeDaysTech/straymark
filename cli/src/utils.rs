@@ -257,6 +257,71 @@ pub fn pad_right_visual(s: &str, cols: usize) -> String {
     out
 }
 
+/// Let `straymark status | head -1` end quietly instead of panicking (GH #458).
+///
+/// Rust starts every program with `SIGPIPE` ignored, so once the reader is gone
+/// `println!` fails and panics with exit code 101. Restoring the default makes
+/// the CLI end like any other Unix tool, as Baton already does (GH #315).
+pub fn exit_quietly_on_closed_pipe() {
+    #[cfg(unix)]
+    unsafe {
+        libc::signal(libc::SIGPIPE, libc::SIG_DFL);
+    }
+}
+
+/// Undo [`exit_quietly_on_closed_pipe`] before talking to the network, where a
+/// connection the server drops must be reported as an error, not end the process
+/// without a word.
+pub fn report_closed_connections() {
+    #[cfg(unix)]
+    unsafe {
+        libc::signal(libc::SIGPIPE, libc::SIG_IGN);
+    }
+}
+
+/// Fill in who and what a document created from a template is about: `title:`
+/// and `agent:` in the frontmatter, and the heading.
+///
+/// It goes by key, never by the placeholder text. Placeholders change with the
+/// type and the language, and an unquoted `title: [Incident title]` is a YAML
+/// list, so one that is missed leaves a document nothing can read (GH #459).
+pub fn fill_document_identity(content: &str, title: &str, agent: &str) -> String {
+    let title = title.split_whitespace().collect::<Vec<_>>().join(" ");
+    // serde_yaml adds quotes only when the text needs them ("Fix: login").
+    let scalar = |text: &str| {
+        serde_yaml::to_string(text)
+            .map(|yaml| yaml.trim_end().to_string())
+            .unwrap_or_else(|_| format!("{text:?}"))
+    };
+
+    let mut fences = 0;
+    let mut heading_done = false;
+    let mut out = String::with_capacity(content.len());
+    for line in content.split_inclusive('\n') {
+        let text = line.trim_end_matches(['\n', '\r']);
+        let ending = &line[text.len()..];
+        if text == "---" && fences < 2 {
+            fences += 1;
+        } else if fences == 1 && text.starts_with("title:") {
+            out.push_str(&format!("title: {}{ending}", scalar(&title)));
+            continue;
+        } else if fences == 1 && text.starts_with("agent:") {
+            out.push_str(&format!("agent: {}{ending}", scalar(agent)));
+            continue;
+        } else if fences == 2 && !heading_done && text.starts_with("# ") {
+            heading_done = true;
+            // "# TDE: [Technical Debt Title]" keeps its type prefix.
+            if let Some(open) = text.find('[') {
+                let prefix = text[..open].trim_end();
+                out.push_str(&format!("{prefix} {title}{ending}"));
+                continue;
+            }
+        }
+        out.push_str(line);
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -188,9 +188,8 @@ pub fn run(
     if !no_batch_ledger_check
         && !matches!(charter.frontmatter.status, CharterStatus::Declared)
     {
-        if let Some(ids) = &charter.frontmatter.originating_ailogs {
-            ledger_failures = collect_pending_batch_failures(project_root, ids);
-        }
+        ledger_failures =
+            collect_pending_batch_failures(project_root, &super::linked_ailogs(&charter));
     }
 
     if !ledger_failures.is_empty() {
@@ -405,7 +404,7 @@ fn render_unread_rows(charter_path: &Path, rows: &[charter_files::MultiPathRow])
 
 /// For each declared-omitted path, check whether it appears in the `## Risk`
 /// (EN), `## Riesgos` (ES), or `## 风险` (zh-CN) section of any AILOG referenced
-/// by the Charter's `originating_ailogs`. Returns one (path, ailog_id) tuple
+/// by the Charter (see [`super::linked_ailogs`]). Returns one (path, ailog_id) tuple
 /// per path that was suppressed, with the first matching AILOG.
 fn compute_ailog_suppressions(
     project_root: &Path,
@@ -413,10 +412,7 @@ fn compute_ailog_suppressions(
     omitted: &[String],
 ) -> Result<Vec<(String, String)>> {
     let mut hits = Vec::new();
-    let ailog_ids = match &charter.frontmatter.originating_ailogs {
-        Some(ids) if !ids.is_empty() => ids.clone(),
-        _ => return Ok(hits),
-    };
+    let ailog_ids = super::linked_ailogs(charter);
 
     let agent_logs_dir = ailog::agent_logs_dir(project_root);
     if !agent_logs_dir.exists() {

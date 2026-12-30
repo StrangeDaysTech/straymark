@@ -363,33 +363,7 @@ fn save_local_manifest(target: &Path, manifest: &DistManifest) -> Result<()> {
 
 /// Save initial checksums for all framework files
 fn save_initial_checksums(target: &Path, version: &str) -> Result<()> {
-    let mut checksums = Checksums {
-        version: version.to_string(),
-        files: std::collections::HashMap::new(),
-    };
-
-    // Walk .straymark/ and hash all files
-    if let Ok(entries) = walkdir(target.join(".straymark")) {
-        for entry in entries {
-            if let Some(hash) = utils::file_hash(&entry) {
-                let relative = entry
-                    .strip_prefix(target)
-                    .unwrap_or(&entry)
-                    .display()
-                    .to_string();
-                checksums.files.insert(relative, hash);
-            }
-        }
-    }
-
-    // Also hash STRAYMARK.md
-    let straymark_path = target.join("STRAYMARK.md");
-    if let Some(hash) = utils::file_hash(&straymark_path) {
-        checksums.files.insert("STRAYMARK.md".to_string(), hash);
-    }
-
-    checksums.save(target)?;
-    Ok(())
+    Checksums::from_disk(target, version).save(target)
 }
 
 /// Install `.straymark/hooks/pre-pr.sh` as `.git/hooks/pre-push`. Returns
@@ -564,24 +538,4 @@ mod hook_tests {
         let msg = format!("{:?}", result.unwrap_err());
         assert!(msg.contains("pre-PR hook source not found"));
     }
-}
-
-/// Simple recursive directory walker
-fn walkdir(dir: PathBuf) -> Result<Vec<PathBuf>> {
-    let mut files = Vec::new();
-    if !dir.is_dir() {
-        return Ok(files);
-    }
-
-    for entry in std::fs::read_dir(&dir)? {
-        let entry = entry?;
-        let path = entry.path();
-        if path.is_dir() {
-            files.extend(walkdir(path)?);
-        } else {
-            files.push(path);
-        }
-    }
-
-    Ok(files)
 }

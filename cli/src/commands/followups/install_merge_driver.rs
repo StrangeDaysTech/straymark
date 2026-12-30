@@ -6,13 +6,14 @@
 //! registry to a named driver, and a `git config` entry telling git what to run
 //! for that name. Only the first half is committable — `.git/config` never is —
 //! so a teammate who clones the repo inherits the `.gitattributes` line and no
-//! driver. Git does **not** degrade gracefully there: it aborts the merge with
-//! `fatal: custom merge driver straymark-followups lacks command line`.
+//! driver. Git then falls back to its text merge without a word, and the
+//! conflicts this driver exists to avoid come back. (`fatal: custom merge driver
+//! straymark-followups lacks command line` is another case: `.git/config` names
+//! the driver but has no command for it.)
 //!
-//! That asymmetry is why this exists as a command rather than as documentation.
-//! The committable half is not merely inert without the other; it breaks merges
-//! for anyone who has not run the setup, which makes "once per clone" something
-//! the tool has to make easy rather than a note in a reference page.
+//! Nothing tells the teammate that a setup step is missing, which makes "once
+//! per clone" something the tool has to make easy rather than a note in a
+//! reference page.
 
 use anyhow::{bail, Context, Result};
 use colored::Colorize;
@@ -89,8 +90,8 @@ fn ensure_gitattributes(target: &Path) -> Result<bool> {
     }
     content.push_str("\n# StrayMark: structural three-way merge for the CLI-owned follow-ups\n");
     content.push_str("# registry (GH #391). This line alone is not enough: without the matching\n");
-    content.push_str("# `git config merge.straymark-followups.driver`, git ABORTS any merge that\n");
-    content.push_str("# touches the registry. Every clone must run, once:\n");
+    content.push_str("# `git config merge.straymark-followups.driver`, git merges the\n");
+    content.push_str("# registry as plain text, with conflicts. Every clone must run, once:\n");
     content.push_str("#     straymark followups install-merge-driver\n");
     content.push_str(ATTR_LINE);
     content.push('\n');
@@ -190,15 +191,14 @@ fn report(outcome: &SetupOutcome, target: &Path) {
     }
     // The config half lives in .git/config, which is never committed. Saying so
     // is load-bearing: a teammate who pulls the .gitattributes line without
-    // running this gets `fatal: ... lacks command line` on any merge touching
-    // the registry — a hard stop, not a fallback to normal conflict markers.
+    // running this silently gets git's text merge, conflicts included.
     println!(
         "  {} Every clone must run {} once — {} is not committed,",
         "→".blue().bold(),
         "straymark followups install-merge-driver".cyan(),
         ".git/config".dimmed()
     );
-    println!("    and git aborts the merge outright when the driver is missing.");
+    println!("    and without the driver git merges the registry as plain text, with conflicts.");
     println!("  {}", target.display().to_string().dimmed());
     println!();
 }

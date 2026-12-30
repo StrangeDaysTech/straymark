@@ -951,30 +951,31 @@ fn scan_body_id_references(
 /// `AILOG-2026-04-28-0210-something.md` (boundary: next char must be `-` or
 /// `.md` extension).
 fn ailog_exists(straymark_dir: &Path, ailog_id: &str) -> bool {
-    let agent_logs = straymark_dir.join("07-ai-audit").join("agent-logs");
-    if !agent_logs.exists() {
-        return false;
+    // AILOGs may live in subfolders (DOCUMENTATION-POLICY.md §2), and every
+    // other command finds them there.
+    fn search(dir: &Path, id: &str) -> bool {
+        std::fs::read_dir(dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .any(|entry| {
+                if entry.path().is_dir() {
+                    return search(&entry.path(), id);
+                }
+                // Boundary: either the file extension follows immediately or a
+                // dash separator before the slug.
+                entry
+                    .file_name()
+                    .to_str()
+                    .and_then(|name| name.strip_prefix(id))
+                    .is_some_and(|rest| rest == ".md" || rest.starts_with('-'))
+            })
     }
-    let id = ailog_id.trim_end_matches(".md");
-    let entries = match std::fs::read_dir(&agent_logs) {
-        Ok(e) => e,
-        Err(_) => return false,
-    };
-    for entry in entries.flatten() {
-        let name = entry.file_name();
-        let name = match name.to_str() {
-            Some(s) => s,
-            None => continue,
-        };
-        if let Some(rest) = name.strip_prefix(id) {
-            // Boundary: either the file extension follows immediately or a
-            // dash separator before the slug.
-            if rest == ".md" || rest.starts_with('-') {
-                return true;
-            }
-        }
-    }
-    false
+
+    search(
+        &straymark_dir.join("07-ai-audit").join("agent-logs"),
+        ailog_id.trim_end_matches(".md"),
+    )
 }
 
 /// Validate all documents found under a .straymark/ directory
@@ -1322,14 +1323,15 @@ fn check_naming(result: &mut ValidationResult, doc: &StrayMarkDocument) {
         });
     }
 
-    // NAMING-003: Validate description is kebab-case
+    // NAMING-003: Validate description is kebab-case. Letters of any script count,
+    // because `straymark new` keeps them on purpose (#263).
     if seq_end < after_dash.len() {
         let desc_with_ext = &after_dash[seq_end + 1..]; // skip the '-' after sequence
         let desc = desc_with_ext.strip_suffix(".md").unwrap_or(desc_with_ext);
         if !desc.is_empty()
             && !desc
                 .chars()
-                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+                .all(|c| c == '-' || (c.is_alphanumeric() && !c.is_uppercase()))
         {
             result.add(ValidationIssue {
                 file: doc.path.clone(),
@@ -2241,6 +2243,35 @@ mod tests {
     }
 
     // ----- China regulatory rules -----
+
+    /// `straymark new` writes these names, so `validate` must not object (#263).
+    #[test]
+    fn naming_003_accepts_lowercase_letters_of_any_script() {
+        let warns = |slug: &str| {
+            let name = format!("AIDEC-2026-12-29-001-{slug}.md");
+            let doc = make_doc(&name, DocType::Aidec, Frontmatter::default(), "");
+            let mut result = ValidationResult::default();
+            check_naming(&mut result, &doc);
+            result.warnings.iter().any(|w| w.rule == "NAMING-003")
+        };
+        assert!(!warns("decisión-de-diseño"));
+        assert!(!warns("登录流程"));
+        assert!(!warns("plain-ascii-2"));
+        assert!(warns("Con-Mayúsculas"));
+        assert!(warns("snake_case"));
+    }
+
+    #[test]
+    fn ailog_exists_looks_in_subfolders() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let logs = dir.path().join("07-ai-audit/agent-logs/daemon");
+        std::fs::create_dir_all(&logs).unwrap();
+        std::fs::write(logs.join("AILOG-2026-02-03-001-sync.md"), "x").unwrap();
+        assert!(ailog_exists(dir.path(), "AILOG-2026-02-03-001"));
+        assert!(ailog_exists(dir.path(), "AILOG-2026-02-03-001-sync"));
+        assert!(!ailog_exists(dir.path(), "AILOG-2026-02-03-00"));
+        assert!(!ailog_exists(dir.path(), "AILOG-2026-02-03-002"));
+    }
 
     #[test]
     fn test_cross_004_tc260_high_needs_review() {

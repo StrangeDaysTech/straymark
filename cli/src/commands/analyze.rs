@@ -1,4 +1,4 @@
-use anyhow::Result;
+use anyhow::{Context, Result};
 use colored::Colorize;
 use std::path::PathBuf;
 
@@ -6,13 +6,37 @@ use crate::analysis_engine::{self, AnalysisReport, FunctionEntry};
 use crate::config::StrayMarkConfig;
 use crate::utils::{self, pad_right_visual, truncate_visual, visual_width};
 
-pub fn run(path: &str, threshold: Option<u32>, output: &str, top: Option<usize>) -> Result<()> {
-    let target = PathBuf::from(path)
-        .canonicalize()
-        .unwrap_or_else(|_| PathBuf::from(path));
+pub fn run(
+    paths: &[String],
+    threshold: Option<u32>,
+    output: &str,
+    top: Option<usize>,
+) -> Result<()> {
+    // A path that is not there must fail. Reporting zero files reads as "nothing
+    // complex here", and that answer decides whether a change gets an AILOG.
+    let targets = paths
+        .iter()
+        .map(|path| {
+            PathBuf::from(path).canonicalize().with_context(|| {
+                format!(
+                    "cannot read '{path}'. If the list comes from `git diff --name-only`, \
+                     add `--diff-filter=d` to leave out deleted files"
+                )
+            })
+        })
+        .collect::<Result<Vec<_>>>()?;
+
+    // Names in the report are relative to the directory given, or to the current
+    // one when the arguments are files or several paths.
+    let target = match targets.as_slice() {
+        [only] if only.is_dir() => only.clone(),
+        _ => std::env::current_dir()
+            .and_then(|dir| dir.canonicalize())
+            .context("Failed to get current directory")?,
+    };
 
     // Try to load config from .straymark/ if available
-    let config_threshold = utils::resolve_project_root(path)
+    let config_threshold = utils::resolve_project_root(&target.to_string_lossy())
         .and_then(|resolved| StrayMarkConfig::load(&resolved.path).ok())
         .map(|c| c.complexity.threshold);
 
@@ -21,7 +45,7 @@ pub fn run(path: &str, threshold: Option<u32>, output: &str, top: Option<usize>)
         .or(config_threshold)
         .unwrap_or(8);
 
-    let mut report = analysis_engine::analyze_path(&target, resolved_threshold)?;
+    let mut report = analysis_engine::analyze_targets(&targets, &target, resolved_threshold)?;
 
     // Sort by cognitive complexity descending
     report.functions.sort_by(|a, b| b.cognitive.cmp(&a.cognitive));

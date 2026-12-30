@@ -114,3 +114,35 @@ fn batch_complete_errors_when_neither_field_present() {
         .failure()
         .stderr(predicate::str::contains("neither `originating_ailogs` nor `execution_ailogs`"));
 }
+
+/// `charter drift` rejects a pending batch in any linked AILOG, so batch-complete
+/// has to reach the one that holds it, not just the first (#457).
+#[test]
+fn batch_complete_writes_to_the_ailog_where_the_batch_is_pending() {
+    let dir = TempDir::new().unwrap();
+    setup_straymark(dir.path());
+    std::fs::write(
+        dir.path().join(".straymark/charters/03-both.md"),
+        "---\ncharter_id: CHARTER-03-both\nstatus: in-progress\neffort_estimate: M\ntrigger: \"test trigger\"\noriginating_ailogs: [AILOG-2026-07-30-001]\nexecution_ailogs: [AILOG-2026-07-31-001]\n---\n\n# Charter: Both\n",
+    )
+    .unwrap();
+    let logs = dir.path().join(".straymark/07-ai-audit/agent-logs");
+    std::fs::write(
+        logs.join("AILOG-2026-07-30-001-origin.md"),
+        "---\nid: AILOG-2026-07-30-001\n---\n\n# AILOG\n\nNo ledger here.\n",
+    )
+    .unwrap();
+    write_ailog_with_ledger(dir.path(), "AILOG-2026-07-31-001");
+
+    cargo_bin_cmd!("straymark")
+        .args(["charter", "batch-complete", "CHARTER-03", "2", "--note", "Done"])
+        .arg("--non-interactive")
+        .current_dir(dir.path())
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("using AILOG-2026-07-31-001"));
+
+    let ledger =
+        std::fs::read_to_string(logs.join("AILOG-2026-07-31-001-test.md")).unwrap();
+    assert!(ledger.contains("Done"));
+}

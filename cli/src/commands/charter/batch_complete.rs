@@ -52,31 +52,23 @@ pub fn run(
         })?
         .clone();
 
-    // Resolve the target AILOG: originating_ailogs first (AILOG-originated
-    // Charters), then execution_ailogs (spec-originated Charters, #379).
-    let ailog_ids = match &charter.frontmatter.originating_ailogs {
-        Some(ids) if !ids.is_empty() => ids.clone(),
-        _ => match &charter.frontmatter.execution_ailogs {
-            Some(ids) if !ids.is_empty() => {
-                eprintln!(
-                    "{} Charter is spec-originated; using execution_ailogs[0].",
-                    "note:".cyan().bold(),
-                );
-                ids.clone()
-            }
-            _ => bail!(
-                "Charter {} has neither `originating_ailogs` nor `execution_ailogs` in frontmatter.\n  hint: batch-complete writes to the execution AILOG. For spec-originated Charters,\n  add `execution_ailogs: [AILOG-YYYY-MM-DD-NNN]` to the Charter frontmatter.",
-                charter.frontmatter.charter_id
-            ),
-        },
-    };
-    let ailog_id = &ailog_ids[0];
-    if ailog_ids.len() > 1 {
+    let ailog_ids = super::linked_ailogs(&charter);
+    if ailog_ids.is_empty() {
+        bail!(
+            "Charter {} has neither `originating_ailogs` nor `execution_ailogs` in frontmatter.\n  hint: batch-complete writes to the execution AILOG. For spec-originated Charters,\n  add `execution_ailogs: [AILOG-YYYY-MM-DD-NNN]` to the Charter frontmatter.",
+            charter.frontmatter.charter_id
+        );
+    }
+
+    if charter
+        .frontmatter
+        .originating_ailogs
+        .as_ref()
+        .is_none_or(|ids| ids.is_empty())
+    {
         eprintln!(
-            "{} Charter has {} originating AILOGs; using the first one ({}).",
+            "{} Charter is spec-originated; using `execution_ailogs`.",
             "note:".cyan().bold(),
-            ailog_ids.len(),
-            ailog_id
         );
     }
 
@@ -85,6 +77,26 @@ pub fn run(
         bail!(
             "AILOG directory not found at {}. Run `straymark repair` to restore framework files.",
             agent_logs_dir.display()
+        );
+    }
+
+    // `charter drift` checks the ledger of every linked AILOG, so write to the
+    // one where this batch is pending. When none has it, the first AILOG gives
+    // the error message below something concrete to point at.
+    let ailog_id = ailog_ids
+        .iter()
+        .find(|id| {
+            ailog::find_ailog_file(&agent_logs_dir, id)
+                .and_then(|path| std::fs::read_to_string(path).ok())
+                .is_some_and(|text| ailog::pending_batches(&text).contains(&batch_number))
+        })
+        .unwrap_or(&ailog_ids[0]);
+    if ailog_ids.len() > 1 {
+        eprintln!(
+            "{} Charter links {} AILOGs; using {}.",
+            "note:".cyan().bold(),
+            ailog_ids.len(),
+            ailog_id
         );
     }
     let ailog_path = ailog::find_ailog_file(&agent_logs_dir, ailog_id).ok_or_else(|| {
