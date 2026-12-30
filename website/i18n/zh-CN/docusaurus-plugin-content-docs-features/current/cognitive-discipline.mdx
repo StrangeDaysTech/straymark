@@ -14,8 +14,8 @@ description: 三种小型工件类型，把模糊的"AI 辅助工作"转化为�
 
 ## 你能得到什么
 
-- **Charters** 在你开始*之前*声明一个有边界的工作单元：范围（in / out）、提前声明的文件、风险（`R1...Rn`）、验证命令。如果现实偏离了声明且 drift 没有在同一 PR 内被对账，Charter 就无法关闭。
-- **AILOGs** 记录实际执行过程：做了什么、为什么、飞行中发现了什么、推迟了什么。每个 commit 一条，按天编号，带 `risk_level` 与 `confidence` 字段。
+- **Charters** 在你开始*之前*声明一个有边界的工作单元：范围（in / out）、提前声明的文件、风险（`R1...Rn`）、验证命令。`straymark charter drift` 把声明与真实 diff 对比，任何差异都在同一个 PR 内、在关闭之前对齐。
+- **AILOGs** 记录实际执行过程：做了什么、为什么、飞行中发现了什么、推迟了什么。每次有意义的变更一条，按天编号，带 `risk_level` 与 `confidence` 字段。
 - **AIDECs** 捕获独立决策：考虑过的备选、取舍、选定的方案及理由。即使原 Charter 已关闭，决策仍然存活。
 
 三者都是带 YAML frontmatter 的纯 Markdown。它们存放在 `.straymark/` 内，并附带模板。CLI 负责脚手架；Agent 通过 skills 调用它们。

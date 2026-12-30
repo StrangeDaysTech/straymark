@@ -1,10 +1,10 @@
 ---
 title: Emergent observation by design
-description: When documents reference each other formally, agents start spotting drift without being asked. The property has a name — Emergent Observation. It's Principle #8.
+description: When documents reference each other formally, agents start spotting drift without being asked. The property has a name — Emergent Observation — and Principle #8 puts it to work.
 ---
 # Emergent observation by design
 
-On 2026-05-16, an agent flagged a stale spec before being asked to. Nobody had prompted it; it noticed the divergence on its own. The reconstruction of that morning surfaced a design property StrayMark had been building toward without naming: **Emergent Observation**. It became Principle #8.
+On 2026-05-16, an agent flagged a stale spec before being asked to. Nobody had prompted it; it noticed the divergence on its own. The reconstruction of that morning surfaced a design property StrayMark had been building toward without naming: **Emergent Observation**. It also gave the framework its [Principle #8, *Cross-Source Dissonance Surfacing*](https://github.com/StrangeDaysTech/straymark/blob/main/dist/.straymark/00-governance/PRINCIPLES.md): when two canonical sources disagree, the agent says so before going on.
 
 ## Why this matters
 
@@ -16,8 +16,8 @@ Most agent governance tries to make agents more restricted: tighter prompts, str
 
 ## What makes it work
 
-1. **Mandatory linkage.** Every Charter must declare its files and risks. Every AILOG must reference its Charter. Every TDE must trace its origin. The forward and back-references close a graph.
-2. **Stable IDs, canonical sections.** Documents have predictable headings (`## Scope`, `## Risks`, `## Verification`, `## Status`) and stable IDs in frontmatter. The agent can dereference quickly without prose-parsing every file.
+1. **Mandatory linkage.** A Charter declares its files and risks, and names the spec or the AILOGs it came from. Documents point to each other through `related`. A TDE promoted from a follow-up keeps the ID of its origin. Together, those references close a graph.
+2. **Stable IDs, canonical sections.** Documents have predictable headings (`## Scope`, `## Files to modify`, `## Verification`, `## Risks`) and stable IDs in frontmatter. The agent can dereference quickly without prose-parsing every file.
 3. **Explicit permission.** `AGENT-RULES.md §6` ("Be Proactive — Identify potential risks, Suggest improvements when evident, Alert about technical debt") tells the agent that surfacing findings is part of the job, not stepping out of line.
 
 Remove any one of those three and the property collapses. That's why the design treats them as load-bearing, not optional.

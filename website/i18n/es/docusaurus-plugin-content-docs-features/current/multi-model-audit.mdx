@@ -1,16 +1,16 @@
 ---
 title: Auditoría externa multi-modelo
-description: Tres CLIs auditoras independientes revisan el mismo Charter en la puerta de cierre — antes de invocar `charter close`; un calibrador consolida los hallazgos en evidencia firmada dentro de la telemetría del Charter.
+description: Tres CLIs auditoras independientes revisan el mismo Charter en la puerta de cierre — antes de invocar `charter close`; un calibrador consolida los hallazgos, y los resultados de cada auditor quedan en la telemetría del Charter.
 ---
 # Auditoría externa multi-modelo
 
-Cuando la implementación de un Charter está lista y el drift check está limpio — pero **antes** de invocar `charter close` — StrayMark puede comisionar opcionalmente una auditoría externa. No de un agente, sino de varios, en paralelo. Tres CLIs auditoras independientes (por ejemplo: Claude, Copilot, Antigravity) leen el mismo prompt y auditan el Charter de forma independiente. Un **calibrador** consolida después los hallazgos en un único bloque de evidencia firmada dentro de la telemetría del Charter, que viaja con él cuando se cierra. La auditoría **nunca es obligatoria** — declínala con libertad cuando el costo (2-3 auditores LLM) no se ajuste al valor de tu caso.
+Cuando la implementación de un Charter está lista — pero **antes** de invocar `charter close` — StrayMark puede comisionar opcionalmente una auditoría externa. No de un agente, sino de varios, en paralelo. Tres CLIs auditoras independientes (por ejemplo: Claude, Copilot, Antigravity) leen el mismo prompt y auditan el Charter de forma independiente. Un **calibrador** consolida después los hallazgos en una sola review. Los resultados de cada auditor se añaden a la telemetría del Charter, que viaja con él una vez cerrado. La auditoría **nunca es obligatoria** — declínala con libertad cuando el costo (2-3 auditores LLM) no se ajuste al valor de tu caso.
 
 ## Por qué importa
 
 - **Las auditorías de un solo modelo heredan los sesgos de su modelo auditor.** Las auditorías paralelas multi-modelo surfacean hallazgos que cualquier modelo individual perdería, y permiten al equipo despriorizar hallazgos que solo señaló un modelo. Consenso y disenso, ambos se vuelven datos.
 - **El calibrador es la capa de disciplina.** Lee todos los reports, verifica cada hallazgo contra el código real, deduplica, reclasifica severidad (¿el auditor estaba inflando o desinflando?) y califica la calidad de señal de cada auditor. El resultado es una review calibrada, no una votación.
-- **Human-in-the-loop, no LLM gateway.** StrayMark mismo nunca llama a APIs de auditores. El CLI prepara un prompt; el operador corre la auditoría en su CLI auditora de elección; el CLI consolida los reports resultantes. Es una postura arquitectónica deliberada (Principio #10: "no LLM gateway").
+- **Human-in-the-loop, no LLM gateway.** StrayMark mismo nunca llama a APIs de auditores. El CLI prepara un prompt; el operador corre la auditoría en su CLI auditora de elección; el CLI valida los reports resultantes y fusiona sus resultados. Es una postura arquitectónica deliberada (Principio #10: "no LLM gateway").
 
 ## El ciclo de tres fases
 
@@ -33,7 +33,7 @@ Consolida todos los reports en un `review.md` crítico con:
 - **Scorecard de auditores** — precisión de alcance, profundidad, tasa de detección de bugs, tasa de falsos positivos.
 - **Plan de remediación** — P0 Seguridad → P4 Documentación.
 
-La evidencia revisada se mergea después en el bloque YAML `external_audit:` del Charter como telemetría.
+Al cerrar el Charter, `straymark charter audit CHARTER-12 --merge-reports --merge-into <archivo de telemetría>` añade los resultados de cada auditor al bloque `external_audit:` de su telemetría. Los [primeros pasos](/quickstart) muestran la secuencia completa.
 
 ## Aprende más
 

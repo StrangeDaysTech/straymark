@@ -6,32 +6,32 @@ image: https://straymark.dev/img/og/quickstart.png
 
 # Quickstart
 
-This guide walks you from a fresh terminal to a closed Charter with one external-audit cycle on top. **Plan for 10–15 minutes** of reading and copying commands. If you only want a feel for the tool, do the first three sections; the rest is there when you're ready to wire it into a real project.
+This guide walks you from a fresh terminal to a closed Charter, with an optional external-audit cycle on the way. **Plan for 10–15 minutes** of reading and copying commands. If you only want a feel for the tool, do the first three sections; the rest is there when you're ready to wire it into a real project.
 
-The framework is opinionated but small. Every step below produces a versioned file you can `git blame` later — there's nothing to undo if you change your mind.
+The framework is opinionated but small. Every step below produces a versioned file you can `git blame` later, and an ordinary git revert undoes it if you change your mind.
 
 ## 1. Install & verify
 
-One command. Linux and macOS (Intel + Apple Silicon) supported; Windows works through WSL.
+On Linux (x86_64) and macOS (Intel or Apple Silicon):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/StrangeDaysTech/straymark/main/install.sh | sh
 ```
 
-The installer drops a single Rust binary on your `$PATH`. Confirm it's there:
+On Windows (x86_64), from PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/StrangeDaysTech/straymark/main/install.ps1 | iex
+```
+
+If you already have a Rust toolchain, `cargo install straymark-cli` works too. Each of them installs a single binary. Confirm it's there (your version may be newer):
 
 ```bash
 straymark --version
-# straymark 3.2.2
-
-straymark about
-# StrayMark — cognitive discipline for AI-assisted engineering
-# CLI:        3.2.2
-# Framework:  4.2.0 (last update from main)
-# License:    MIT
+# straymark 3.50.0
 ```
 
-When a new release is published, `straymark update-cli` upgrades the binary in place; `straymark update-framework` upgrades the rules and templates inside a project. Both are reversible and prompt before touching anything.
+When a new release is published, `straymark update-cli` replaces the binary and `straymark update-framework` refreshes the rules and templates inside a project. If you edited a file under `.straymark/`, the framework update asks whether to keep your version, take the new one, or back yours up first.
 
 ## 2. Initialize your repo
 
@@ -42,43 +42,53 @@ cd path/to/your/repo
 straymark init
 ```
 
-You should see roughly:
+In a git repository, the command asks whether to wire a merge driver for the follow-ups registry. Answer yes: it keeps parallel pull requests from conflicting over that file. The output includes:
 
 ```
-✓ Created STRAYMARK.md at repo root
-✓ Created .straymark/ with 7 subdirectories
-✓ Linked default AGENT-RULES.md
-✓ Wrote .straymark/config.yml
+→ Configuring AI agent directives...
+✓ Configured AGENTS.md
+✓ Configured CLAUDE.md
+✓ Configured GEMINI.md
+✓ Configured QWEN.md
+✓ Configured .github/copilot-instructions.md
+✓ Configured .cursorrules
+✓ Configured .cursor/rules/straymark.md
+
+✓ StrayMark initialized successfully!
 ```
 
-What you got:
+The directories you'll use most:
 
 ```
 your-repo/
-├── STRAYMARK.md                  ← unified rules; agents read this first
+├── STRAYMARK.md                      ← unified rules; agents read this first
 ├── .straymark/
-│   ├── 00-governance/            AGENT-RULES, doc policies, quick reference
-│   ├── 01-charters/              CHARTER-NN-slug.md (your scoped units of work)
-│   ├── 02-ailogs/                AILOG-YYYYMMDD-NN-slug.md (one per commit)
-│   ├── 03-decisions/             AIDEC, ADR (standalone decisions)
-│   ├── 04-models/                MCARD (model & system cards)
-│   ├── 05-security/              SEC, ETH, DPIA
-│   ├── 06-evolution/             TDE (transversal technical debt)
-│   ├── audits/                   external multi-model audit reports
-│   └── config.yml                regional_scope, framework pin, defaults
+│   ├── 00-governance/                AGENT-RULES, doc policies, quick reference
+│   ├── 02-design/decisions/          ADR
+│   ├── 06-evolution/technical-debt/  TDE (technical debt)
+│   ├── 07-ai-audit/
+│   │   ├── agent-logs/               AILOG-YYYY-MM-DD-NNN-slug.md
+│   │   ├── decisions/                AIDEC (standalone decisions)
+│   │   └── ethical-reviews/          ETH, DPIA
+│   ├── 08-security/                  SEC
+│   ├── 09-ai-models/                 MCARD (model & system cards)
+│   ├── charters/                     NN-slug.md (created with your first Charter)
+│   ├── audits/                       external audit reports (created on demand)
+│   ├── templates/                    one template per document type
+│   └── config.yml                    language, regional_scope, thresholds
 └── (your code, untouched)
 ```
 
-You don't need to memorize the tree — `straymark status` will show you what's missing as you go.
+You don't need to memorize the tree. `straymark status` lists every expected directory and flags any that is missing.
 
 ## 3. Your first Charter
 
-A **Charter** is a bounded unit of work declared *before* you start: the scope, the files you intend to touch, the risks you can see, and the verification command that proves it works. Closing a Charter requires reality to match the declaration — drift is reconciled in the same PR or the Charter doesn't close.
+A **Charter** is a bounded unit of work declared *before* you start: the scope, the files you intend to touch, the risks you can see, and the verification command that proves it works. When reality drifts from the declaration, you reconcile the two in the same PR, before closing the Charter.
 
 Scaffold one with the CLI:
 
 ```bash
-straymark new -t charter --title "Refactor auth middleware"
+straymark charter new --title "Refactor auth middleware"
 ```
 
 Or, equivalently, from inside an agent CLI (Claude Code, Antigravity CLI, Copilot CLI, ...):
@@ -87,18 +97,18 @@ Or, equivalently, from inside an agent CLI (Claude Code, Antigravity CLI, Copilo
 /straymark-charter-new Refactor auth middleware
 ```
 
-Both produce the same file at `.straymark/01-charters/CHARTER-001-refactor-auth-middleware.md`. Open it; the template walks you through four sections:
+Both produce `.straymark/charters/01-refactor-auth-middleware.md`, with the ID `CHARTER-01-refactor-auth-middleware`. Commands accept the short form, `CHARTER-01`. Open the file and fill in the template. Four sections carry most of the weight:
 
 - **Scope** — what's in, what's *explicitly out*. Be specific. "Improve auth" is too vague; "Replace cookie-based sessions with JWT in `auth.rs` and update tests in `auth_test.rs`" is right.
-- **Files** — the paths you expect to touch. The Charter will fail to close if a path you didn't declare ended up in the diff and you didn't update this list.
-- **Risks (R1…Rn)** — concrete things that could go wrong, scoped to *this* Charter. Heritage debt or cross-module problems go in a TDE instead.
+- **Files to modify** — a table with one path per row. You'll compare it with the real diff later.
 - **Verification** — the command(s) that prove the work is done. `cargo test --package auth`, `npm run e2e -- --grep auth`, whatever. Reproducible.
+- **Risks (R1…Rn)** — concrete things that could go wrong, scoped to *this* Charter. Heritage debt or cross-module problems go in a TDE instead.
 
-Leave `status: in-progress` while you work. You'll close it after the AILOG and audit steps below.
+A new Charter starts as `status: declared`. Change it to `in-progress` when you begin the work.
 
-## 4. AILOG when you commit
+## 4. AILOG for the changes that matter
 
-An **AILOG (AI Action Log)** is the execution ledger for a meaningful commit: what got done, why, what was discovered mid-flight, what was punted. One per commit, sequence-numbered per day (`AILOG-20260520-01`, `-02`, …).
+An **AILOG (AI Action Log)** is the execution record of a meaningful change: what got done, why, what was discovered mid-flight, what was punted. They are numbered per day (`AILOG-2026-05-20-001`, `-002`, …).
 
 The fastest path is the skill:
 
@@ -106,92 +116,121 @@ The fastest path is the skill:
 /straymark-ailog
 ```
 
-The skill reads the current `git diff`, infers the AILOG number, loads the template, and asks you to fill in:
+The skill reads your current changes, picks the next number, asks you for a short description, and fills in the template. Outside an agent, `straymark new -t ailog --title "Swap session cookies for JWT"` creates the same document for you to complete by hand. Either way, make sure it covers:
 
 - What changed and why
 - Risks discovered that weren't in the Charter (mark them `R<N+1> (new, not in Charter)`)
 - Alternatives considered and dismissed
-- `risk_level` and `confidence`
+- One value each for `risk_level` and `confidence`
 
-Commit with a reference to the AILOG filename so future archaeology lands on the right document:
+Then list the AILOG in the Charter's frontmatter, so the two stay connected:
 
-```bash
-git commit -m "feat(auth): swap session cookies for JWT (AILOG-20260520-01)"
+```yaml
+execution_ailogs: [AILOG-2026-05-20-001]
 ```
 
-A team rule of thumb: **every commit that touches Charter-declared files gets an AILOG**. Refactors, bug fixes, doc-only commits don't need one — `straymark validate` knows the difference and won't complain.
+And reference it in the commit, so future archaeology lands on the right document:
+
+```bash
+git commit -m "feat(auth): swap session cookies for JWT (AILOG-2026-05-20-001)"
+```
+
+**Not every commit needs one.** `STRAYMARK.md` lists the situations that do: code above the complexity threshold, authentication or personal-data changes, public API or database schema changes, and a few more. Typos and formatting don't.
 
 ## 5. Status & validate
 
 Two commands keep the repo honest.
 
-`straymark status` is the dashboard. Run it whenever you want a quick read of where the project stands:
+`straymark status` is the dashboard: installation health, documents by type, Charters by status, and the follow-ups registry. An excerpt:
 
-```bash
-straymark status
-# StrayMark v4.2.0 · Healthy
-#  1 active charter   (CHARTER-001-refactor-auth-middleware · in-progress)
-#  1 AILOG today      (AILOG-20260520-01)
-#  0 open TDEs
-#  100% framework version match
-#  Compliance: EU AI Act 8/8 covered · ISO 42001 4/4 covered
+```
+  Structure
+  ✓ All 17 items present
+
+  Charters
+
+  Status      │ Count
+  ────────────┼──────
+  declared    │     0
+  in-progress │     1
+  closed      │     0
+  TOTAL       │     1
 ```
 
-`straymark validate` is the enforcement layer. It checks frontmatter, schema, missing AILOGs, drift between declared and actual files, and broken cross-references. Use the `--staged` flag in a pre-commit hook to catch problems before they land:
+`straymark validate` is the enforcement layer. It checks file names, required metadata, cross-references between documents, and text that looks like a leaked credential. Add `--include-charters` to check Charters too, including that the files they declare exist.
 
-```bash
-straymark validate --staged
-```
-
-Two-line `.git/hooks/pre-commit` is usually enough:
+Use `--staged` in a pre-commit hook to catch problems before they land. This is a complete `.git/hooks/pre-commit`:
 
 ```bash
 #!/bin/sh
 straymark validate --staged || exit 1
 ```
 
-CI does the same on every PR; the binary returns non-zero so a failing `straymark validate` fails the build with no extra glue.
+For pull requests, `straymark init` also installs `.github/workflows/docs-validation.yml`, which checks the documents each PR changes. To apply the same rules as on your machine, run `straymark validate` in your own pipeline as well: it exits non-zero when it finds errors.
 
-## 6. Run your first external audit
+## 6. External audit (optional)
 
-Once the Charter's verification passes and the drift check is clean — but **before** you invoke `charter close` — you can optionally commission an **external audit**. Three independent auditor CLIs review the same Charter in parallel, and a calibrator consolidates their findings into signed evidence in the Charter's telemetry. It's a 3-phase, 3-skill ritual. The audit is fully optional — decline freely when the cost (2-3 LLM auditors) doesn't match the value for your case.
+Once the Charter's verification passes — but **before** you close it — you can commission an **external audit**. Several independent auditor CLIs review the same Charter in parallel, and a calibrator consolidates their findings. It's a 3-phase, 3-skill ritual, and it's fully optional: decline freely when the cost (2-3 LLM auditors) doesn't match the value for your case.
 
 ### Phase 1 — Generate the prompt
 
 From your main agent:
 
 ```
-/straymark-audit-prompt CHARTER-001
+/straymark-audit-prompt CHARTER-01
 ```
 
-This writes a unified prompt at `.straymark/audits/CHARTER-001/audit-prompt.md` containing the Charter scope, the AILOGs, the git diff for the Charter's commits, and the discipline rules every auditor must follow (cite `path:line`, calibrate severity, stay in scope).
+This writes a unified prompt at `.straymark/audits/CHARTER-01/audit-prompt.md` containing the Charter, its AILOGs, the git diff for the Charter's commits, and the discipline rules every auditor must follow (cite `path:line`, calibrate severity, stay in scope).
 
 ### Phase 2 — Run N auditors in parallel
 
 Open auditor-side CLIs (Claude Code, Copilot CLI, Antigravity CLI, Codex CLI — pick any combination). In each, run:
 
 ```
-/straymark-audit-execute CHARTER-001
+/straymark-audit-execute CHARTER-01
 ```
 
-Each auditor reads the same prompt, audits the Charter independently, and writes its report at `.straymark/audits/CHARTER-001/report-<model-slug>.md`. No API keys are shared with StrayMark itself — the framework is not an LLM gateway.
+Each auditor reads the same prompt, audits the Charter independently, and writes its report at `.straymark/audits/CHARTER-01/report-<model-slug>.md`. No API keys are shared with StrayMark itself — the framework is not an LLM gateway.
 
-### Phase 3 — Calibrate & merge
+### Phase 3 — Calibrate
 
-Back in your main agent:
+Back in your main agent, once every auditor has finished:
 
 ```
-/straymark-audit-review CHARTER-001
+/straymark-audit-review CHARTER-01
 ```
 
-This consolidates all reports into `.straymark/audits/CHARTER-001/review.md` with:
+This consolidates all reports into `.straymark/audits/CHARTER-01/review.md` with:
 
 - Per-finding verdicts: `VALID`, `PARTIALLY_VALID`, `MISATTRIBUTED`, `FALSE_POSITIVE`, `DUPLICATE`
 - Severity reclassification when auditors inflated or deflated against actual config
 - Auditor scorecard (scope precision, bug-detection rate, false-positive rate)
 - A remediation plan ordered `P0 Security → P4 Documentation`
 
-The reviewed evidence merges into the Charter's `external_audit:` YAML block as telemetry. Close the Charter with `status: closed` and the audit travels with the repo from now on.
+Fix what needs fixing, and move on to the close.
+
+## 7. Close the Charter
+
+First compare what you declared with what you changed:
+
+```bash
+straymark charter drift CHARTER-01 --range origin/main..HEAD
+```
+
+A declared file you never touched fails the check. A file you touched without declaring it is listed as scope expansion. Update the Charter, or explain the difference in the AILOG, until the report says what you expect. Then close it:
+
+```bash
+straymark charter close CHARTER-01
+```
+
+The command asks a few questions about effort, agent quality and outcome. It saves the answers in `.straymark/charters/CHARTER-01.telemetry.yaml` and sets `status: closed`. If you ran an audit, add its results to that file:
+
+```bash
+straymark charter audit CHARTER-01 --merge-reports \
+  --merge-into .straymark/charters/CHARTER-01.telemetry.yaml
+```
+
+Commit it all. The Charter, its log and its audit now travel with the repo.
 
 ## What's next
 
@@ -200,4 +239,4 @@ The reviewed evidence merges into the Charter's `external_audit:` YAML block as 
 - [The chronicle](/blog) explains why each design choice landed where it did — useful for adopters who want to know the *reasoning* behind the framework, not just the rules.
 - File an issue or send a PR on [GitHub](https://github.com/StrangeDaysTech/straymark). The project is MIT-licensed and the framework lives in `dist/` if you want to fork rules.
 
-If you got here, you have the loop: **declare → execute → log → validate → audit**. Everything else in StrayMark is a refinement of those five verbs.
+If you got here, you have the loop: **declare → execute → log → validate → close**, with an external audit when the work deserves one. Everything else in StrayMark is a refinement of those five verbs.

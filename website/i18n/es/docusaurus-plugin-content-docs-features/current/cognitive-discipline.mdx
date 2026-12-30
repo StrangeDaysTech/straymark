@@ -14,8 +14,8 @@ El costo de *no* tenerla aparece después como: decisiones sin documentar que na
 
 ## Qué obtienes
 
-- **Charters** declaran una unidad acotada de trabajo *antes* de empezar: alcance (in / out), archivos declarados de antemano, riesgos (`R1...Rn`), comandos de verificación. El Charter no puede cerrar si la realidad se desvió de la declaración y el drift no se reconcilió en el mismo PR.
-- **AILOGs** registran la ejecución real: qué se hizo, por qué, qué se descubrió en vuelo, qué se pospuso. Uno por commit, numerados por día, con un campo `risk_level` y un campo `confidence`.
+- **Charters** declaran una unidad acotada de trabajo *antes* de empezar: alcance (in / out), archivos declarados de antemano, riesgos (`R1...Rn`), comandos de verificación. `straymark charter drift` compara la declaración con el diff real, y cualquier diferencia se reconcilia en el mismo PR, antes de cerrar.
+- **AILOGs** registran la ejecución real: qué se hizo, por qué, qué se descubrió en vuelo, qué se pospuso. Uno por cambio relevante, numerados por día, con un campo `risk_level` y un campo `confidence`.
 - **AIDECs** capturan decisiones independientes: alternativas consideradas, concesiones, la opción elegida y el motivo. La decisión sobrevive aunque el Charter original esté cerrado.
 
 Los tres son Markdown plano con frontmatter YAML. Viven en `.straymark/` y traen plantillas. El CLI los scaffoldea; los agentes los invocan vía skills.

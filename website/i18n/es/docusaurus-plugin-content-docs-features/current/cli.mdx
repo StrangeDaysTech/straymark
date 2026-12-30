@@ -1,37 +1,70 @@
 ---
 title: Un CLI que hace el trabajo
-description: Un único binario de Rust, once comandos. Determinista, scriptable, sin daemons.
+description: Un único binario de Rust para todo el framework. Determinista, automatizable, sin servicios en segundo plano.
 image: https://straymark.dev/img/og/cli.png
 ---
 import gallery from '@site/features/explore-gallery.module.css';
 
 # Un CLI que hace el trabajo
 
-`straymark` es un único binario de Rust con once subcomandos que operan sobre tu repo: scaffolding, validación, auditoría, análisis de complejidad, generación de reportes de compliance. Salidas deterministas que puedes pipear a `grep`, `jq` o CI.
+`straymark` es un único binario de Rust que opera sobre tu repo: scaffolding, validación, auditoría, análisis de complejidad, gestión de Charters y follow-ups, generación de reportes de compliance. Salidas deterministas que puedes pipear a `grep`, `jq` o CI.
 
 ## Por qué importa
 
-- **Una ruta de instalación, una ruta de upgrade.** Sin cacería de runtimes de lenguaje, sin capa de Docker, sin orquestación. `curl -fsSL .../install.sh | sh` lo deja en tu `$PATH`. `straymark update-cli` lo mantiene al día.
-- **Sin efectos secundarios ocultos.** `straymark validate` lee archivos; `straymark audit` produce un reporte en markdown. Ninguno de los subcomandos llama a APIs externas ni modifica el estado de git sin que lo pidas. Seguro de cablear en pre-commit y CI.
+- **Una ruta de instalación, una ruta de upgrade.** Sin cacería de runtimes de lenguaje, sin capa de Docker, sin orquestación. `install.sh` cubre Linux y macOS, `install.ps1` cubre Windows, y `cargo install straymark-cli` funciona donde funcione Rust. `straymark update-cli` lo mantiene al día.
+- **Sin efectos secundarios ocultos.** `straymark validate` lee archivos; `straymark audit` produce un reporte. Solo se conectan a internet los comandos que descargan algo (`init`, `update`, `repair`, `loom`), y ninguno modifica el estado de git sin que lo pidas. Seguro de cablear en pre-commit y CI.
 - **El CLI es el contrato.** El mismo `straymark validate` corre en local, en pre-commit y en pipelines. No hay un "modo CI" con reglas distintas.
 
-## Los once comandos
+## Los comandos
+
+**Instalar y mantener**
 
 | Comando | Qué hace |
 |---|---|
 | `straymark init [path]` | Inicializa StrayMark en un proyecto |
-| `straymark update` | Actualiza framework y CLI |
-| `straymark status [path]` | Muestra la salud de la instalación y stats de documentación |
+| `straymark status [path]` | Muestra la salud de la instalación, el conteo de documentos, los Charters y los follow-ups |
+| `straymark update` | Actualiza el framework y el CLI (`update-framework` y `update-cli` actualizan uno solo) |
 | `straymark repair [path]` | Restaura directorios y archivos faltantes del framework |
-| `straymark validate [path] [--staged]` | Valida documentos por compliance y corrección |
-| `straymark new [-t type] [--title]` | Crea un nuevo documento desde una plantilla |
-| `straymark compliance [path]` | Verifica compliance regulatorio (EU AI Act, ISO 42001, NIST, ...) |
-| `straymark metrics [path]` | Muestra métricas de gobernanza y estadísticas documentales |
-| `straymark analyze [path]` | Analiza la complejidad del código (cognitiva + ciclomática) |
-| `straymark audit [path]` | Genera reportes de auditoría con línea temporal y trazabilidad |
-| `straymark explore [path]` | Navegador interactivo TUI de la documentación |
+| `straymark install-skills --agent <name>` | Instala las skills en el directorio de usuario de un agente (Codex, Qoder, Qwen) |
+| `straymark remove [--full]` | Quita StrayMark de un proyecto |
+| `straymark about` | Muestra la versión, la autoría y la licencia |
 
-Todos los comandos respetan `--json` donde tiene sentido, así la salida es procesable por máquina.
+**Escribir y revisar documentos**
+
+| Comando | Qué hace |
+|---|---|
+| `straymark new [-t type] [--title]` | Crea un documento desde una plantilla |
+| `straymark validate [path] [--staged]` | Valida el cumplimiento y la corrección de los documentos |
+| `straymark approve <ID>` | Registra la revisión humana de un documento que la requiere |
+| `straymark explore [path]` | Navega por la documentación en una interfaz interactiva de terminal |
+
+**Planear el trabajo y darle seguimiento**
+
+| Comando | Qué hace |
+|---|---|
+| `straymark charter new`, `list`, `status` | Crea Charters y muestra en qué estado están |
+| `straymark charter drift` | Compara los archivos que declara un Charter con el diff real |
+| `straymark charter audit` | Prepara una auditoría externa y fusiona sus reportes |
+| `straymark charter close`, `amend` | Cierra un Charter con telemetría, o enmienda uno ya cerrado |
+| `straymark followups` | Gestiona el registro de trabajo pendiente: listar, extraer de los AILOGs, verificar, promover a TDE |
+
+**Medir**
+
+| Comando | Qué hace |
+|---|---|
+| `straymark analyze [path]` | Analiza la complejidad del código (cognitiva + ciclomática) |
+| `straymark metrics [path]` | Muestra métricas de gobernanza y estadísticas documentales |
+| `straymark compliance [path]` | Verifica el compliance regulatorio (EU AI Act, ISO 42001, NIST, ...) |
+| `straymark audit [path]` | Genera reportes de auditoría con línea temporal y trazabilidad |
+
+**Experimentales**
+
+| Comando | Qué hace |
+|---|---|
+| `straymark architecture` | Genera, sincroniza y valida un modelo de arquitectura del proyecto |
+| `straymark loom serve` | Abre [Loom](/docs/adopters/LOOM), el visor del grafo de conocimiento (se descarga la primera vez) |
+
+`analyze`, `metrics`, `compliance` y `audit` aceptan `--output json` y `--output markdown`, así que su salida es procesable por máquina.
 
 > **Impulsado por arborist-metrics:** `straymark analyze` calcula la complejidad cognitiva y ciclomática mediante [`arborist-metrics`](https://github.com/StrangeDaysTech/arborist-metrics/) — nuestra librería Rust open source para métricas de código multi-lenguaje, también desarrollada por StrangeDaysTech S.A.S. de C.V.
 
@@ -61,14 +94,17 @@ Todos los comandos respetan `--json` donde tiene sentido, así la salida es proc
 ## Hecho para pipear
 
 ```bash
-# Encontrar cada TDE abierto ordenado por impacto:
-straymark metrics --json | jq '.tde[] | select(.status=="identified") | .id'
+# Lista los TDE abiertos:
+grep -l '^status: identified' .straymark/06-evolution/technical-debt/*.md
 
-# Fallar CI si algún Charter de alto riesgo no tiene AILOG:
+# Lista las comprobaciones de compliance que fallan:
+straymark compliance --output json | jq -r '.[].checks[] | select(.status == "Fail") | .id'
+
+# Lista las funciones con complejidad mayor que 15:
+straymark analyze --output json | jq -r '.functions[] | select(.cognitive > 15) | "\(.file):\(.line) \(.name)"'
+
+# Detiene un commit que rompe las reglas de documentación:
 straymark validate --staged || exit 1
-
-# Diferencia de complejidad entre dos commits:
-straymark analyze --since HEAD~10
 ```
 
 ## Aprende más

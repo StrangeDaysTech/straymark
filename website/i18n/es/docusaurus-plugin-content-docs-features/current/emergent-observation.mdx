@@ -1,10 +1,10 @@
 ---
 title: Observación emergente por diseño
-description: Cuando los documentos se referencian formalmente entre sí, los agentes empiezan a detectar drift sin que se les pida. La propiedad tiene nombre — Observación Emergente. Es el Principio #8.
+description: Cuando los documentos se referencian formalmente entre sí, los agentes empiezan a detectar drift sin que se les pida. La propiedad tiene nombre — Observación Emergente — y el Principio #8 la pone en práctica.
 ---
 # Observación emergente por diseño
 
-El 2026-05-16, un agente señaló una spec obsoleta antes de que se le pidiera. Nadie le había dado prompt; notó la divergencia por su cuenta. La reconstrucción de esa mañana surfaceó una propiedad de diseño hacia la que StrayMark venía construyendo sin nombrar: **Observación Emergente**. Se convirtió en el Principio #8.
+El 2026-05-16, un agente señaló una spec obsoleta antes de que se le pidiera. Nadie le había dado prompt; notó la divergencia por su cuenta. La reconstrucción de esa mañana surfaceó una propiedad de diseño hacia la que StrayMark venía construyendo sin nombrar: **Observación Emergente**. De ahí salió también el [Principio #8 del framework, *Surfacing de Disonancia entre Fuentes*](https://github.com/StrangeDaysTech/straymark/blob/main/dist/.straymark/00-governance/i18n/es/PRINCIPLES.md): cuando dos fuentes canónicas se contradicen, el agente lo dice antes de continuar.
 
 ## Por qué importa
 
@@ -16,8 +16,8 @@ La mayor parte de la gobernanza de agentes intenta hacer agentes más restringid
 
 ## Qué la hace funcionar
 
-1. **Enlace obligatorio.** Cada Charter debe declarar sus archivos y riesgos. Cada AILOG debe referenciar su Charter. Cada TDE debe trazar su origen. Las referencias forward y back cierran un grafo.
-2. **IDs estables, secciones canónicas.** Los documentos tienen encabezados predecibles (`## Scope`, `## Risks`, `## Verification`, `## Status`) e IDs estables en frontmatter. El agente puede dereferenciar rápido sin parsear prosa archivo por archivo.
+1. **Enlace obligatorio.** Un Charter declara sus archivos y riesgos, y nombra la spec o los AILOGs de los que nació. Los documentos se apuntan entre sí con `related`. Un TDE promovido desde un follow-up conserva el ID de su origen. Juntas, esas referencias cierran un grafo.
+2. **IDs estables, secciones canónicas.** Los documentos tienen encabezados predecibles (`## Scope`, `## Files to modify`, `## Verification`, `## Risks`) e IDs estables en frontmatter. El agente puede dereferenciar rápido sin parsear prosa archivo por archivo.
 3. **Permiso explícito.** `AGENT-RULES.md §6` ("Be Proactive — Identifica riesgos potenciales, Sugiere mejoras cuando sean evidentes, Alerta sobre deuda técnica") le dice al agente que surfacear hallazgos es parte del trabajo, no salirse de la línea.
 
 Quita cualquiera de esos tres y la propiedad colapsa. Por eso el diseño los trata como load-bearing, no opcionales.

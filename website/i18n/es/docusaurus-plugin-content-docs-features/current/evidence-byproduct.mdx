@@ -4,33 +4,41 @@ description: La evidencia regulatoria de compliance emerge de los mismos artefac
 ---
 # Evidencia como subproducto
 
-El compliance no debería ser una pila aparte de documentos que tu equipo mantiene a posteriori. StrayMark mapea tus artefactos existentes — Charters, AILOGs, AIDECs, ETH, DPIA, MCARDs — directamente a controles de EU AI Act, ISO 42001, NIST AI RMF, GDPR y región China (TC260, PIPL, GB45438, CAC, CSL). Los artefactos *son* la evidencia.
+El compliance no debería ser una pila aparte de documentos que tu equipo mantiene a posteriori. StrayMark contrasta tus artefactos existentes — AILOGs, AIDECs, ADRs, ETH, DPIA, MCARDs — con los requisitos de EU AI Act, ISO 42001, NIST AI RMF y la región China (TC260, PIPL, GB 45438, CAC, GB/T 45652, CSL). Los artefactos *son* la evidencia.
 
 ## Por qué importa
 
-- **Ya estás escribiendo los inputs.** Los auditores piden risk registers, decision logs, model cards, planes de respuesta a incidentes. Eso se mapea sobre las secciones `Risks` del Charter, AILOGs, AIDECs, MCARDs, documentos SEC — artefactos que el equipo produce durante el trabajo normal, no en un sprint de compliance a fin de año.
-- **Reportes de gap en segundos.** `straymark compliance --standard EuAiAct` recorre el repo, parsea el frontmatter (tags, risk_level, regional_scope) y produce un reporte de gaps. Sin hoja de cálculo, sin espacio de Confluence, sin herramienta GRC externa.
-- **Los estándares evolucionan; el motor llega con cada release.** Cuando un regulador publica una aclaración, el motor de mapeo se actualiza en la siguiente release del framework. No reentrenas a tu equipo — corres `straymark update-framework`.
+- **Ya estás escribiendo los inputs.** Los auditores piden risk registers, decision logs, model cards, planes de respuesta a incidentes. Eso corresponde a las revisiones ETH, los AILOGs, los AIDECs, las MCARDs y los documentos INC — artefactos que el equipo produce durante el trabajo normal, no en un sprint de compliance a fin de año.
+- **Reportes de gap en segundos.** `straymark compliance` recorre los documentos, lee su frontmatter y te dice qué comprobaciones pasan, cuáles no y cómo corregirlas. Sin hoja de cálculo, sin espacio de Confluence, sin herramienta GRC externa.
+- **Los estándares evolucionan; el motor llega con cada release.** Cuando un regulador publica una aclaración, las comprobaciones y las plantillas cambian en una nueva versión. No reentrenas a tu equipo — ejecutas `straymark update`.
 
 ## Qué se escanea
 
-```bash
-$ straymark compliance --standard EuAiAct
-[OK]   Risk management   8/8   covered by R1-R8 across 12 Charters
-[OK]   Data governance   4/4   covered by 3 DPIA documents
-[GAP]  Model cards       0/2   high-risk models in scope are missing MCARD
-[GAP]  Incident response 0/1   ETH-RESPONSE not declared
+Este es el inicio de un reporte real, de un proyecto con un solo AILOG:
+
+```
+$ straymark compliance --standard eu-ai-act
+
+  ■ EU AI Act 75%
+    ✗ [EU-001] AI systems have EU AI Act risk classification
+      fix: Set eu_ai_act_risk field in documents involving AI systems
+    ✓ [EU-002] High-risk AI systems have ethical review (ETH) linked
+      No high-risk systems — check not applicable
+    ✓ [EU-003] Data Protection Impact Assessment (DPIA) exists where required
+      No GDPR Art. 35 triggers found — check not applicable
 ```
 
-Estándares soportados out of the box:
+El porcentaje indica qué tan completa está tu documentación. No es una opinión legal, y una comprobación que no aplica cuenta como superada.
+
+Estándares incluidos de serie:
 
 | Región | Estándares |
 |---|---|
-| UE | EU AI Act, GDPR |
-| Internacional | ISO/IEC 42001, NIST AI RMF |
-| China | TC260, PIPL, GB45438, CAC, CSL |
+| UE | EU AI Act, incluida la DPIA que exige el art. 35 del GDPR |
+| Global | ISO/IEC 42001, NIST AI RMF |
+| China | TC260, PIPL, GB 45438, CAC, GB/T 45652, CSL |
 
-El campo `regional_scope` en `.straymark/config.yml` determina qué escaneos se corren por defecto.
+El campo `regional_scope` en `.straymark/config.yml` determina qué comprobaciones se ejecutan por defecto. Si no lo defines, se ejecutan `global` y `eu`.
 
 ## Aprende más
 

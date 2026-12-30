@@ -9,25 +9,28 @@ StrayMark no tiene SaaS, no tiene dashboard, no tiene una segunda fuente de verd
 ## Por qué importa
 
 - **El razonamiento viaja con el código.** Un `git blame` sobre una línea peliaguda lleva al commit, que lleva al AILOG, que lleva al Charter, que lleva a los riesgos declarados de antemano. Sin herramienta a la que loguearse, sin link roto de una página de Confluence movida.
-- **Diff = gobernanza.** Cuando cambia `STRAYMARK.md`, es un PR con revisores y discusión. Cuando falta un AILOG para un commit no trivial, CI lo detecta. El mismo flujo de git que ya usas es el único flujo.
+- **Diff = gobernanza.** Cuando cambia `STRAYMARK.md`, es un PR con revisores y discusión. Cuando un documento incumple las reglas, `straymark validate` falla en CI. El mismo flujo de git que ya usas es el único flujo.
 - **Sin vendor lock-in.** El framework es Markdown plano más un CLI en Rust. Ambos son MIT y self-hosted. Salir de StrayMark es `rm -rf .straymark/` — y tu historia no se va contigo.
-- **Los forks son ciudadanos de primera.** Las organizaciones pueden forkear el framework, fijar una versión y evolucionar sus propias reglas. El comando `update-framework` del CLI respeta ese pinning.
+- **Tus reglas siguen siendo tuyas.** Las reglas son archivos de tu repo, así que puedes editarlas como cualquier otro. Cuando ejecutas `straymark update-framework`, el CLI pregunta antes de reemplazar un archivo de `.straymark/` que hayas cambiado. Y si necesitas ir más lejos, la licencia MIT te permite hacer un fork del framework completo.
 
 ## Cómo funciona
 
 ```
 tu-repo/
-├── STRAYMARK.md                  # Reglas unificadas — lo primero que leen los agentes
+├── STRAYMARK.md                      # Reglas unificadas: se leen primero
 ├── .straymark/
-│   ├── 00-governance/            # AGENT-RULES, políticas de doc, quick reference
-│   ├── 01-charters/              # CHARTER-NN-slug.md
-│   ├── 02-ailogs/                # AILOG-YYYYMMDD-NN-slug.md
-│   ├── 03-decisions/             # AIDEC, ADR
-│   ├── 04-models/                # MCARD
-│   ├── 05-security/              # SEC, ETH, DPIA
-│   ├── 06-evolution/             # TDE, deprecations
-│   └── audits/CHARTER-NN/        # Reportes de auditoría externa
-└── src/...                       # Tu código real
+│   ├── 00-governance/                # AGENT-RULES, políticas, guía rápida
+│   ├── 02-design/decisions/          # ADR
+│   ├── 06-evolution/technical-debt/  # TDE
+│   ├── 07-ai-audit/
+│   │   ├── agent-logs/               # AILOG-YYYY-MM-DD-NNN-slug.md
+│   │   ├── decisions/                # AIDEC
+│   │   └── ethical-reviews/          # ETH, DPIA
+│   ├── 08-security/                  # SEC
+│   ├── 09-ai-models/                 # MCARD
+│   ├── charters/                     # NN-slug.md + telemetría de cierre
+│   └── audits/CHARTER-NN/            # Reportes de auditoría externa
+└── src/...                           # Tu código real
 ```
 
 El CLI (`straymark validate`, `straymark audit`, `straymark compliance`) opera sobre el sistema de archivos, de forma determinista. Sin daemons, sin sync en background.

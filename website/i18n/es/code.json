@@ -1,4 +1,8 @@
 {
+  "hero.eyebrow": {
+    "message": "StrayMark · documentación",
+    "description": "Small hero eyebrow"
+  },
   "hero.tagline": {
     "message": "Disciplina cognitiva para la ingeniería asistida por IA",
     "description": "Hero tagline (H1 on the landing)"
@@ -56,7 +60,7 @@
     "description": "Bottom getting-started section title"
   },
   "gettingStarted.body": {
-    "message": "La guía de primeros pasos te lleva desde una terminal vacía hasta un Charter cerrado, con un ciclo de auditoría externa encima — seis secciones breves, comandos listos para copiar y pegar, unos diez minutos de lectura. Si llegaste hasta aquí, ese es el siguiente paso.",
+    "message": "La guía de primeros pasos te lleva desde una terminal vacía hasta un Charter cerrado, con un ciclo opcional de auditoría externa en el camino — siete secciones breves, comandos listos para copiar y pegar, unos diez minutos de lectura. Si llegaste hasta aquí, ese es el siguiente paso.",
     "description": "Bottom getting-started section body paragraph"
   },
   "gettingStarted.cta": {
@@ -80,7 +84,7 @@
     "description": "Asciinema section title"
   },
   "asciinema.caption": {
-    "message": "Una grabación de 15 segundos del CLI real. Tres comandos; sin ediciones, sin orquestación.",
+    "message": "Una grabación breve del CLI real: instalar el framework, crear un Charter y verlo en la lista.",
     "description": "Asciinema section caption"
   },
   "why.eyebrow": {
@@ -160,7 +164,7 @@
     "description": "Feature: a CLI that does the work (title)"
   },
   "features.cli.body": {
-    "message": "init, validate, audit, analyze, compliance, metrics — un binario, once comandos, salidas deterministas que puedes pasar por grep y por pipe.",
+    "message": "init, validate, charter, analyze, compliance, metrics — un solo binario, con salidas deterministas que puedes pasar por grep y por pipe.",
     "description": "Feature: a CLI that does the work (body)"
   },
   "features.tde.title": {
@@ -168,7 +172,7 @@
     "description": "Feature: TDE drift detection (title)"
   },
   "features.tde.body": {
-    "message": "El Transversal Debt Engine expone el acoplamiento oculto entre charters antes de que se acumule en incidentes.",
+    "message": "La deuda técnica que supera a un solo Charter obtiene su propio documento rastreado, para que no se pierda cuando el Charter se cierra.",
     "description": "Feature: TDE drift detection (body)"
   },
   "features.skills.title": {
@@ -176,7 +180,7 @@
     "description": "Feature: skills for AI agents (title)"
   },
   "features.skills.body": {
-    "message": "Once slash-commands envuelven los rituales: /straymark-charter-new, /straymark-ailog, /straymark-audit-prompt, /straymark-status. El agente conduce el framework, no tú.",
+    "message": "Los slash-commands envuelven los rituales: /straymark-charter-new, /straymark-ailog, /straymark-audit-prompt, /straymark-status. El agente conduce el framework, no tú.",
     "description": "Feature: skills for AI agents (body)"
   },
   "features.audit.title": {
@@ -184,7 +188,7 @@
     "description": "Feature: multi-model external audit (title)"
   },
   "features.audit.body": {
-    "message": "Tres CLIs auditores (ej. claude, copilot, agy) leen el mismo prompt y auditan un Charter cerrado de forma independiente. Un calibrador deduplica, reclasifica severidad y fusiona evidencia firmada en la telemetría.",
+    "message": "Tres CLIs auditores (ej. claude, copilot, agy) leen el mismo prompt y auditan el Charter de forma independiente antes de cerrarlo. Un calibrador deduplica los hallazgos y reclasifica su severidad, y los resultados quedan en la telemetría.",
     "description": "Feature: multi-model external audit (body)"
   },
   "features.eod.title": {
@@ -218,7 +222,7 @@
     "message": "Charter — unidad de trabajo acotada"
   },
   "workflow.charter.caption": {
-    "message": "Declara alcance, archivos, verificación y riesgos ex-ante. Tras la ejecución, la deriva entre la declaración y la realidad se reconcilia en el mismo PR o el charter no se cierra."
+    "message": "Declara alcance, archivos, verificación y riesgos ex-ante. Tras la ejecución, la deriva entre la declaración y la realidad se reconcilia en el mismo PR, antes de cerrar el charter."
   },
   "workflow.charter.node.scaffold": {
     "message": "Crear charter"
@@ -251,7 +255,7 @@
     "message": "AILOG — registro de acciones de IA"
   },
   "workflow.ailog.caption": {
-    "message": "El libro de ejecución de cada cambio: qué se hizo, por qué, los riesgos descubiertos en marcha y las alternativas consideradas. Un AILOG por commit, con número de secuencia diario."
+    "message": "El registro de ejecución de un cambio relevante: qué se hizo, por qué, los riesgos descubiertos en marcha y las alternativas consideradas. Con número de secuencia diario."
   },
   "workflow.ailog.node.context": {
     "message": "Reunir contexto"
@@ -344,7 +348,7 @@
     "message": "Audit trail — verificación multi-modelo"
   },
   "workflow.audit.caption": {
-    "message": "Varios CLIs auditores (agy, claude, copilot...) leen el mismo prompt y auditan un Charter cerrado. Los hallazgos se deduplican, se verifican contra el código, se reclasifican y se fusionan en la telemetría como un bloque de evidencia firmado."
+    "message": "Varios CLIs auditores (agy, claude, copilot...) leen el mismo prompt y auditan un Charter antes de cerrarlo. Los hallazgos se deduplican, se verifican contra el código y se reclasifican, y los resultados de cada auditor se fusionan en la telemetría."
   },
   "workflow.audit.node.resolve": {
     "message": "Resolver charter"
