@@ -182,6 +182,8 @@ fn build_full_content(template: &str, marker_block: &str) -> String {
 /// - If the target doesn't exist → create it with the full template content.
 /// - If the target has any StrayMark marker (BEGIN or END, even malformed) →
 ///   replace the canonical block AND auto-repair orphan markers.
+/// - If, besides, nobody edited the text around the block → write the full
+///   template, so that new rules reach existing installations.
 /// - If the target exists without any marker → append the marker block.
 pub fn inject_directive(target: &Path, template_content: &str, embed_content: Option<&str>) -> Result<()> {
     let marker_block = build_marker_block(template_content, embed_content)?;
@@ -191,7 +193,9 @@ pub fn inject_directive(target: &Path, template_content: &str, embed_content: Op
         let content = std::fs::read_to_string(target).context("Failed to read directive file")?;
         let has_any_marker = content.contains(MARKER_BEGIN) || content.contains(MARKER_END);
 
-        if has_any_marker {
+        if has_any_marker && is_unedited(target, &content) {
+            std::fs::write(target, full_content).context("Failed to write directive file")?;
+        } else if has_any_marker {
             // Replace canonical block + auto-sanitize any malformed markers.
             let new_content = replace_between_markers(&content, &marker_block);
             std::fs::write(target, new_content).context("Failed to write directive file")?;
@@ -243,7 +247,8 @@ pub fn remove_injection(target: &Path) -> Result<Removal> {
     let new_content = remove_between_markers(&content);
     let trimmed = new_content.trim();
 
-    if trimmed.is_empty() || is_shipped_text(trimmed) {
+    // Any agent file's text will do: `CLAUDE.md` may be a link to `AGENTS.md`.
+    if trimmed.is_empty() || shipped_as(trimmed).next().is_some() {
         std::fs::remove_file(target).context("Failed to remove directive file")?;
         return Ok(Removal::Deleted);
     }
@@ -254,12 +259,20 @@ pub fn remove_injection(target: &Path) -> Result<Removal> {
     })
 }
 
-/// Whether `text` is what some release writes around the block of an agent file.
-fn is_shipped_text(text: &str) -> bool {
+/// The agent files that some release writes with `text` around the block.
+fn shipped_as(text: &str) -> impl Iterator<Item = &'static str> {
     let hash = fingerprint(text);
-    include_str!("agent-rules.txt")
-        .lines()
-        .any(|line| line.split_whitespace().next() == Some(hash.as_str()))
+    include_str!("agent-rules.txt").lines().filter_map(move |line| {
+        let mut fields = line.split_whitespace();
+        (fields.next() == Some(hash.as_str())).then(|| fields.next())?
+    })
+}
+
+/// Whether the text around the block in `target` is still what a release wrote
+/// for that file. The path counts: if `CLAUDE.md` is a link to `AGENTS.md`, the
+/// Claude template must not replace the contents of `AGENTS.md`.
+fn is_unedited(target: &Path, content: &str) -> bool {
+    shipped_as(remove_between_markers(content).trim()).any(|path| target.ends_with(path))
 }
 
 /// Hash that ignores blank lines, trailing spaces and line endings: earlier
@@ -439,13 +452,72 @@ mod tests {
         let missing: Vec<String> = templates()
             .iter()
             .map(|(target, template)| (target, remove_between_markers(template)))
-            .filter(|(_, rest)| !is_shipped_text(rest))
+            .filter(|(target, rest)| !shipped_as(rest).any(|path| path == *target))
             .map(|(target, rest)| format!("{}  {}  <date>", fingerprint(&rest), target))
             .collect();
         assert!(
             missing.is_empty(),
             "add these lines to cli/src/agent-rules.txt: {missing:#?}"
         );
+    }
+
+    /// The rules around the block used to stay as they were on the day of the
+    /// installation, whatever later releases said.
+    #[test]
+    fn inject_renews_the_rules_nobody_edited() {
+        let dir = TempDir::new().unwrap();
+        for (target, template) in templates() {
+            let path = dir.path().join(&target);
+            inject_directive(&path, &template, Some("# Rules v1")).unwrap();
+
+            let next = format!("{template}\nA rule from the next release.\n");
+            inject_directive(&path, &next, Some("# Rules v2")).unwrap();
+
+            let marker_block = build_marker_block(&next, Some("# Rules v2")).unwrap();
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                build_full_content(&next, &marker_block),
+                "{target}"
+            );
+        }
+    }
+
+    #[test]
+    fn inject_keeps_the_rules_somebody_edited() {
+        let dir = TempDir::new().unwrap();
+        for (target, template) in templates() {
+            let path = dir.path().join(&target);
+            inject_directive(&path, &template, Some("# Rules v1")).unwrap();
+            let mut text = std::fs::read_to_string(&path).unwrap();
+            text.push_str("\n## Our own rules\n");
+            std::fs::write(&path, &text).unwrap();
+
+            let next = format!("{template}\nA rule from the next release.\n");
+            inject_directive(&path, &next, Some("# Rules v2")).unwrap();
+
+            assert_eq!(
+                fingerprint(&std::fs::read_to_string(&path).unwrap()),
+                fingerprint(&text.replace("# Rules v1", "# Rules v2")),
+                "{target}"
+            );
+        }
+    }
+
+    #[test]
+    fn inject_does_not_mix_up_agent_files() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("CLAUDE.md"); // what a link to AGENTS.md reads as
+        let Some((_, agents)) = templates().into_iter().find(|(t, _)| t == "AGENTS.md") else {
+            return;
+        };
+        std::fs::write(&path, &agents).unwrap();
+
+        let claude = "# Claude\n\n<!-- straymark:begin -->\nnew\n<!-- straymark:end -->\n";
+        inject_directive(&path, claude, None).unwrap();
+
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(text.contains("Universal Agent Configuration"));
+        assert!(text.contains("\nnew\n"));
     }
 
     #[test]

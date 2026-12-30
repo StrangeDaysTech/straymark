@@ -140,6 +140,10 @@ Initializing StrayMark in /home/user/my-project
 
 **不会询问的内容：** Agent skills 和 `.github/workflows/docs-validation.yml` 会被直接替换。你自己的 skills 请使用不以 `straymark-` 开头的名称。
 
+**Agent 文件**（`CLAUDE.md`、`AGENTS.md` 等）。StrayMark 标记之间的内容块总会更新。自 cli-3.51.0 起，只要没有人编辑过，内容块周围的规则也会更新。如果你编辑过某个文件，内容块之外的所有内容都保持原样。
+
+> **从较早的 CLI 升级？** 请先运行 `straymark update-cli`，再运行 `straymark update-framework`。`straymark update` 的顺序相反，因此旧 CLI 会让这些规则保持原样。
+
 **示例：**
 
 ```bash
