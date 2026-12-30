@@ -140,6 +140,10 @@ La pregunta necesita una terminal interactiva. En CI, el comando se detiene con 
 
 **Por lo que no pregunta:** los skills de los agentes y `.github/workflows/docs-validation.yml` se reemplazan sin preguntar. Guarda tus propios skills con un nombre que no empiece por `straymark-`.
 
+**Archivos de los agentes** (`CLAUDE.md`, `AGENTS.md`…). El bloque entre los marcadores de StrayMark siempre se renueva. Desde cli-3.51.0 también se renuevan las reglas que lo rodean, siempre que nadie las haya editado. Si editaste un archivo, todo lo que está fuera del bloque se queda como lo dejaste.
+
+> **¿Vienes de un CLI anterior?** Ejecuta `straymark update-cli` antes de `straymark update-framework`. `straymark update` lo hace en el orden contrario, así que el CLI antiguo dejaría esas reglas como estaban.
+
 **Ejemplo:**
 
 ```bash

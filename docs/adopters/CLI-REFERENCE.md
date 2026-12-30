@@ -140,6 +140,10 @@ The question needs an interactive terminal. In CI, the command stops with an err
 
 **What it does not ask about:** the agent skills and `.github/workflows/docs-validation.yml` are replaced without asking. Keep your own skills under a name that does not start with `straymark-`.
 
+**Agent files** (`CLAUDE.md`, `AGENTS.md`…). The block between the StrayMark markers is always renewed. Since cli-3.51.0, the rules around it are renewed too, as long as nobody edited them. If you edited a file, everything outside the block stays as you left it.
+
+> **Coming from an earlier CLI?** Run `straymark update-cli` before `straymark update-framework`. `straymark update` does it in the opposite order, so the old CLI would leave those rules as they were.
+
 **Example:**
 
 ```bash
