@@ -29,6 +29,8 @@ pub struct FullReleaseInfo {
 
 /// Build an HTTP client with optional GitHub token authentication
 fn build_client() -> Result<reqwest::blocking::Client> {
+    crate::utils::report_closed_connections();
+
     let mut builder = reqwest::blocking::Client::builder().user_agent("straymark-cli");
 
     if let Ok(token) = std::env::var("GITHUB_TOKEN") {

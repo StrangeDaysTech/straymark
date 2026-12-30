@@ -18,6 +18,29 @@ pub mod status;
 
 use std::path::{Path, PathBuf};
 
+use straymark_core::charter::Charter;
+
+/// Every AILOG a Charter points to: the ones it came from, then the ones written
+/// while executing it, without repeats.
+///
+/// A Charter born from a spec can only use `execution_ailogs`, so reading
+/// `originating_ailogs` alone skips those Charters without a word (GH #457).
+pub(crate) fn linked_ailogs(charter: &Charter) -> Vec<String> {
+    let mut ids: Vec<String> = Vec::new();
+    let fm = &charter.frontmatter;
+    for id in fm
+        .originating_ailogs
+        .iter()
+        .chain(fm.execution_ailogs.iter())
+        .flatten()
+    {
+        if !ids.contains(id) {
+            ids.push(id.clone());
+        }
+    }
+    ids
+}
+
 /// Canonical name of a Charter's telemetry sidecar: `CHARTER-NN.telemetry.yaml`.
 ///
 /// Derived from `charter_id` with any slug suffix stripped, so the filename

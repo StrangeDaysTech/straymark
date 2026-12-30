@@ -66,44 +66,13 @@ pub fn run(path: &str, doc_type_arg: Option<&str>, title_arg: Option<&str>) -> R
     let template = std::fs::read_to_string(&template_path)
         .with_context(|| format!("Template not found: {}", template_path.display()))?;
 
-    let id = format!("{}-{}-{}", doc_type.prefix(), today, seq);
-    let content = template
-        .replace("YYYY-MM-DD-NNN", &format!("{}-{}", today, seq))
-        .replace("YYYY-MM-DD", &today)
-        .replace("[Descriptive title of the action]", &title)
-        .replace("[Título descriptivo de la acción]", &title)
-        .replace("[Decision title]", &title)
-        .replace("[Título de la decisión]", &title)
-        .replace("[Architectural decision title]", &title)
-        .replace("[Título de la decisión arquitectónica]", &title)
-        .replace("[Assessment title]", &title)
-        .replace("[Título de la evaluación]", &title)
-        .replace("[Model/System name]", &title)
-        .replace("[Nombre del modelo/sistema]", &title)
-        .replace("[System name]", &title)
-        .replace("[Nombre del sistema]", &title)
-        .replace("[Assessment scope]", &title)
-        .replace("[Alcance de la evaluación]", &title)
-        .replace("[Title]", &title)
-        .replace("[Título]", &title)
-        .replace("[agent-name-v1.0]", "manual-user")
-        .replace("[nombre-agente-v1.0]", "manual-user")
-        .replace("id: AILOG-YYYY-MM-DD-NNN", &format!("id: {}", id))
-        .replace("id: AIDEC-YYYY-MM-DD-NNN", &format!("id: {}", id))
-        .replace("id: ADR-YYYY-MM-DD-NNN", &format!("id: {}", id))
-        .replace("id: ETH-YYYY-MM-DD-NNN", &format!("id: {}", id))
-        .replace("id: REQ-YYYY-MM-DD-NNN", &format!("id: {}", id))
-        .replace("id: TES-YYYY-MM-DD-NNN", &format!("id: {}", id))
-        .replace("id: INC-YYYY-MM-DD-NNN", &format!("id: {}", id))
-        .replace("id: TDE-YYYY-MM-DD-NNN", &format!("id: {}", id))
-        .replace("id: SEC-YYYY-MM-DD-NNN", &format!("id: {}", id))
-        .replace("id: MCARD-YYYY-MM-DD-NNN", &format!("id: {}", id))
-        .replace("id: SBOM-YYYY-MM-DD-NNN", &format!("id: {}", id))
-        .replace("id: DPIA-YYYY-MM-DD-NNN", &format!("id: {}", id))
-        .replace("id: PIPIA-YYYY-MM-DD-NNN", &format!("id: {}", id))
-        .replace("id: CACFILE-YYYY-MM-DD-NNN", &format!("id: {}", id))
-        .replace("id: TC260RA-YYYY-MM-DD-NNN", &format!("id: {}", id))
-        .replace("id: AILABEL-YYYY-MM-DD-NNN", &format!("id: {}", id));
+    let content = utils::fill_document_identity(
+        &template
+            .replace("YYYY-MM-DD-NNN", &format!("{}-{}", today, seq))
+            .replace("YYYY-MM-DD", &today),
+        &title,
+        "manual-user",
+    );
 
     // Write file
     let filename = format!("{}-{}-{}-{}.md", doc_type.prefix(), today, seq, slug);

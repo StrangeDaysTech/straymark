@@ -695,3 +695,62 @@ fn charter_drift_relocation_target_is_not_a_second_path() {
         .stdout(predicate::str::contains("OK No drift detected"))
         .stdout(predicate::str::contains("NOT checked").not());
 }
+
+/// A Charter born from a spec keeps its AILOGs in `execution_ailogs`; both AILOG
+/// checks used to skip it (#457).
+fn repo_with_spec_charter(ailog_body: &str) -> TempDir {
+    let dir = TempDir::new().unwrap();
+    setup_straymark(dir.path());
+    std::fs::write(
+        dir.path()
+            .join(".straymark/07-ai-audit/agent-logs/AILOG-2026-05-02-001-run.md"),
+        format!("---\nid: AILOG-2026-05-02-001\ntitle: Run\nagent: test\n---\n\n# AILOG: Run\n\n{ailog_body}"),
+    )
+    .unwrap();
+    let charters = dir.path().join(".straymark/charters");
+    std::fs::create_dir_all(&charters).unwrap();
+    std::fs::write(
+        charters.join("01-spec.md"),
+        "---\ncharter_id: CHARTER-01\nstatus: in-progress\neffort_estimate: M\ntrigger: \"t\"\noriginating_spec: specs/001/spec.md\nexecution_ailogs: [AILOG-2026-05-02-001]\n---\n\n# Charter: Spec\n\n## Files to modify\n\n| File | Change |\n|---|---|\n| `src/foo.rs` | edit |\n| `src/bar.rs` | edit |\n",
+    )
+    .unwrap();
+    std::fs::create_dir_all(dir.path().join("src")).unwrap();
+    for file in ["src/foo.rs", "src/bar.rs"] {
+        std::fs::write(dir.path().join(file), "// initial\n").unwrap();
+    }
+    git(dir.path(), &["init", "-q", "-b", "main"]);
+    git(dir.path(), &["add", "."]);
+    git(dir.path(), &["commit", "-q", "-m", "initial"]);
+    dir
+}
+
+fn commit_edit(dir: &Path, files: &[&str]) {
+    for file in files {
+        std::fs::write(dir.join(file), "// edited\n").unwrap();
+    }
+    git(dir, &["add", "."]);
+    git(dir, &["commit", "-q", "-m", "edit"]);
+}
+
+#[test]
+fn charter_drift_checks_the_batch_ledger_of_execution_ailogs() {
+    let dir = repo_with_spec_charter("## Batch Ledger\n\n### Batch 1 — setup\n\n(pending)\n");
+    commit_edit(dir.path(), &["src/foo.rs", "src/bar.rs"]);
+
+    drift(dir.path())
+        .failure()
+        .stdout(predicate::str::contains("AILOG-2026-05-02-001: Batch 1"));
+}
+
+#[test]
+fn charter_drift_suppresses_paths_documented_in_execution_ailogs() {
+    let dir = repo_with_spec_charter("## Risk\n\n- `src/bar.rs` was not needed in the end.\n");
+    commit_edit(dir.path(), &["src/foo.rs"]);
+
+    cargo_bin_cmd!("straymark")
+        .args(["charter", "drift", "CHARTER-01", "--path"])
+        .arg(dir.path())
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("AILOG-suppressed"));
+}

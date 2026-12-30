@@ -328,7 +328,7 @@ pub fn prune_retired(
 
 /// Remove every empty directory inside `root` (and `root` itself if it ends up
 /// empty), deepest first. Best-effort: anything still holding a file stays.
-fn prune_empty_subtree(root: &Path) {
+pub fn prune_empty_subtree(root: &Path) {
     if !root.is_dir() {
         return;
     }
@@ -358,7 +358,7 @@ fn prune_empty_subtree(root: &Path) {
 
 /// Remove `dir` and any parent left empty, stopping at `stop_at` (exclusive).
 /// Best-effort: a non-empty directory simply ends the walk.
-fn remove_empty_dirs(dir: &Path, stop_at: &Path) {
+pub fn remove_empty_dirs(dir: &Path, stop_at: &Path) {
     let mut current = dir.to_path_buf();
     while current.starts_with(stop_at) && current != stop_at {
         if !current.is_dir() {
@@ -441,28 +441,7 @@ fn save_checksums(
     version: &str,
     distributed_hashes: &std::collections::HashMap<String, String>,
 ) -> Result<()> {
-    let mut checksums = Checksums {
-        version: version.to_string(),
-        files: std::collections::HashMap::new(),
-    };
-
-    if let Ok(entries) = walkdir(target.join(".straymark")) {
-        for entry in entries {
-            if let Some(hash) = utils::file_hash(&entry) {
-                let relative = entry
-                    .strip_prefix(target)
-                    .unwrap_or(&entry)
-                    .display()
-                    .to_string();
-                checksums.files.insert(relative, hash);
-            }
-        }
-    }
-
-    let straymark_path = target.join("STRAYMARK.md");
-    if let Some(hash) = utils::file_hash(&straymark_path) {
-        checksums.files.insert("STRAYMARK.md".to_string(), hash);
-    }
+    let mut checksums = Checksums::from_disk(target, version);
 
     // Override the disk-walk stamps with the release hashes. For files the
     // operator kept, the disk stamp is the user's content — stamping it as

@@ -1,6 +1,6 @@
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// StrayMark project configuration from .straymark/config.yml
 #[derive(Debug, Deserialize, Serialize)]
@@ -132,6 +132,21 @@ impl StrayMarkConfig {
 mod tests {
     use super::*;
 
+    /// On Windows older CLIs saved `\\` separators. Looked up with `/` they never
+    /// matched, which means "no baseline": the file is overwritten unasked.
+    #[test]
+    fn checksums_read_windows_separators() {
+        let dir = tempfile::TempDir::new().unwrap();
+        std::fs::create_dir(dir.path().join(".straymark")).unwrap();
+        std::fs::write(
+            dir.path().join(".straymark/.checksums.json"),
+            r#"{"version":"fw-4.45.1","files":{".straymark\\config.yml":"abc"}}"#,
+        )
+        .unwrap();
+        let store = Checksums::load(dir.path()).unwrap();
+        assert_eq!(store.files[".straymark/config.yml"], "abc");
+    }
+
     #[test]
     fn test_default_regional_scope() {
         let cfg = StrayMarkConfig::default();
@@ -215,9 +230,52 @@ impl Checksums {
         }
         let contents =
             std::fs::read_to_string(&path).context("Failed to read .checksums.json")?;
-        let checksums: Self =
+        let mut checksums: Self =
             serde_json::from_str(&contents).context("Failed to parse .checksums.json")?;
+        // Older CLIs wrote `\` separators on Windows, while every lookup uses
+        // `/`. A key that never matches reads as "no baseline", and that means
+        // the file gets overwritten without asking.
+        checksums.files = checksums
+            .files
+            .into_iter()
+            .map(|(path, hash)| (path.replace('\\', "/"), hash))
+            .collect();
         Ok(checksums)
+    }
+
+    /// Hash everything under `.straymark/`, plus `STRAYMARK.md`, as it is on disk.
+    ///
+    /// Right only for files nobody has edited since they were installed. Callers
+    /// working on an existing installation must put the known distribution hashes
+    /// back on top (GH #388, GH #455).
+    pub fn from_disk(project_root: &Path, version: &str) -> Self {
+        fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
+            for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    walk(&path, out);
+                } else {
+                    out.push(path);
+                }
+            }
+        }
+
+        let mut paths = vec![project_root.join("STRAYMARK.md")];
+        walk(&project_root.join(".straymark"), &mut paths);
+
+        let files = paths
+            .iter()
+            .filter_map(|path| {
+                let relative = path.strip_prefix(project_root).unwrap_or(path);
+                let key = relative.display().to_string().replace('\\', "/");
+                Some((key, crate::utils::file_hash(path)?))
+            })
+            .collect();
+
+        Self {
+            version: version.to_string(),
+            files,
+        }
     }
 
     pub fn save(&self, project_root: &Path) -> Result<()> {

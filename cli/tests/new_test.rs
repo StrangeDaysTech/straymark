@@ -128,3 +128,65 @@ fn test_new_unknown_type() {
         .failure()
         .stderr(predicate::str::contains("Unknown document type"));
 }
+
+/// Every type in every language has to come out readable, with the title given
+/// (#459). An unreadable document drops out of `compliance`, `metrics` and
+/// `audit` without a word, so this runs on the templates that really ship.
+#[test]
+fn new_creates_a_readable_document_for_every_type_and_language() {
+    let templates =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../dist/.straymark/templates");
+    // A colon and quotes are what breaks a title pasted into YAML as is.
+    let title = "Fix: the \"login\" [beta] flow #2";
+
+    for (lang, subdir) in [("en", ""), ("es", "i18n/es"), ("zh-CN", "i18n/zh-CN")] {
+        let dir = TempDir::new().unwrap();
+        let straymark = dir.path().join(".straymark");
+        let target = straymark.join("templates").join(subdir);
+        std::fs::create_dir_all(&target).unwrap();
+        for entry in std::fs::read_dir(templates.join(subdir)).unwrap().flatten() {
+            if entry.path().is_file() {
+                std::fs::copy(entry.path(), target.join(entry.file_name())).unwrap();
+            }
+        }
+        std::fs::write(
+            straymark.join("config.yml"),
+            format!("language: {lang}\nregional_scope:\n  - global\n  - china\n"),
+        )
+        .unwrap();
+
+        for doc_type in straymark_core::document::DocType::ALL {
+            let prefix = doc_type.prefix();
+            cargo_bin_cmd!("straymark")
+                .args(["new", "--doc-type", &prefix.to_lowercase(), "--title", title])
+                .arg(dir.path())
+                .assert()
+                .success();
+
+            let created = std::fs::read_dir(straymark.join(doc_type.directory()))
+                .unwrap()
+                .flatten()
+                .map(|e| e.path())
+                .find(|p| {
+                    p.file_name()
+                        .unwrap()
+                        .to_string_lossy()
+                        .starts_with(&format!("{prefix}-"))
+                })
+                .unwrap_or_else(|| panic!("{prefix} ({lang}): no file"));
+            let doc = straymark_core::document::parse_document(&created)
+                .unwrap_or_else(|e| panic!("{prefix} ({lang}): {e:#}"));
+
+            assert_eq!(doc.frontmatter.title.as_deref(), Some(title), "{prefix} ({lang})");
+            assert_eq!(
+                doc.frontmatter.agent.as_deref(),
+                Some("manual-user"),
+                "{prefix} ({lang})"
+            );
+            assert!(
+                doc.body.contains(&format!("# {prefix}: {title}\n")),
+                "{prefix} ({lang}): heading not filled"
+            );
+        }
+    }
+}

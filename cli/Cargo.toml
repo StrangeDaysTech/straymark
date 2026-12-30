@@ -51,6 +51,9 @@ arborist-metrics = { version = "0.1", optional = true, features = ["all"] }
 regex = "1"
 glob = "0.3"
 
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [features]
 default = ["tui", "analyze"]
 tui = ["ratatui", "crossterm", "pulldown-cmark"]

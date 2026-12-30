@@ -1306,3 +1306,41 @@ Done on 2026-06-19. Files: src/foo.rs.
         .success()
         .stderr(predicate::str::contains("completed batches").not());
 }
+
+/// The auditors of a spec-born Charter got "(none)" instead of its AILOGs (#457).
+#[test]
+fn audit_prompt_includes_execution_ailogs() {
+    if !bash_available() {
+        eprintln!("skipping: git not available");
+        return;
+    }
+    let dir = TempDir::new().unwrap();
+    setup_straymark(dir.path());
+    write_charter(dir.path());
+    let charter = dir.path().join(".straymark/charters/01-audit-test.md");
+    let text = std::fs::read_to_string(&charter).unwrap().replace(
+        "trigger: \"test\"\n",
+        "trigger: \"test\"\noriginating_spec: specs/001/spec.md\nexecution_ailogs: [AILOG-2026-05-02-001]\n",
+    );
+    std::fs::write(&charter, text).unwrap();
+    let logs = dir.path().join(".straymark/07-ai-audit/agent-logs");
+    std::fs::create_dir_all(&logs).unwrap();
+    std::fs::write(
+        logs.join("AILOG-2026-05-02-001-run.md"),
+        "---\nid: AILOG-2026-05-02-001\n---\n\n# AILOG: Run\n\nWhat the agent did.\n",
+    )
+    .unwrap();
+    init_repo_with_diff(dir.path());
+
+    cargo_bin_cmd!("straymark")
+        .args(["charter", "audit", "CHARTER-01", "--path"])
+        .arg(dir.path())
+        .assert()
+        .success();
+
+    let prompt =
+        std::fs::read_to_string(audit_dir(dir.path(), "CHARTER-01").join("audit-prompt.md"))
+            .unwrap();
+    assert!(prompt.contains("AILOG-2026-05-02-001-run.md"));
+    assert!(prompt.contains("What the agent did."));
+}

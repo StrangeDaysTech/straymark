@@ -63,6 +63,12 @@ fn walk_source_files(root: &Path) -> Vec<PathBuf> {
     files
 }
 
+fn is_source_file(path: &Path) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|ext| SOURCE_EXTENSIONS.contains(&ext))
+}
+
 fn walk_recursive(dir: &Path, files: &mut Vec<PathBuf>) {
     let entries = match std::fs::read_dir(dir) {
         Ok(e) => e,
@@ -79,19 +85,44 @@ fn walk_recursive(dir: &Path, files: &mut Vec<PathBuf>) {
                     walk_recursive(&path, files);
                 }
             }
-        } else if path.is_file() {
-            if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
-                if SOURCE_EXTENSIONS.contains(&ext) {
-                    files.push(path);
-                }
-            }
+        } else if path.is_file() && is_source_file(&path) {
+            files.push(path);
         }
     }
 }
 
 /// Analyze all source files under `root` and produce a report
+#[cfg(test)]
 pub fn analyze_path(root: &Path, threshold: u32) -> Result<AnalysisReport> {
-    let files = walk_source_files(root);
+    analyze_targets(&[root.to_path_buf()], root, threshold)
+}
+
+/// Analyze several files and directories as one report. `root` is the directory
+/// the reported file names are relative to.
+///
+/// A file that is not source code is skipped with a warning rather than
+/// rejected, so the output of `git diff --name-only` can be passed as is. The
+/// excluded directories only apply to what a walk finds: a file named by hand is
+/// analyzed wherever it is.
+pub fn analyze_targets(
+    targets: &[PathBuf],
+    root: &Path,
+    threshold: u32,
+) -> Result<AnalysisReport> {
+    let mut files: Vec<PathBuf> = Vec::new();
+    let mut skipped = 0;
+    for target in targets {
+        if target.is_dir() {
+            files.extend(walk_source_files(target));
+        } else if is_source_file(target) {
+            files.push(target.clone());
+        } else {
+            skipped += 1;
+        }
+    }
+    files.sort();
+    files.dedup();
+
     let config = AnalysisConfig {
         cognitive_threshold: Some(threshold as u64),
         include_methods: true,
@@ -99,6 +130,11 @@ pub fn analyze_path(root: &Path, threshold: u32) -> Result<AnalysisReport> {
 
     let mut all_functions: Vec<FunctionEntry> = Vec::new();
     let mut warnings: Vec<String> = Vec::new();
+    if skipped > 0 {
+        warnings.push(format!(
+            "{skipped} file(s) skipped: not in a supported source language"
+        ));
+    }
     let mut files_analyzed: usize = 0;
 
     for file_path in &files {

@@ -196,15 +196,13 @@ fn create_tde(
     let seq = next_tde_sequence(&tde_dir, &today);
     let tde_id = format!("TDE-{}-{}", today, seq);
 
-    let mut content = template
-        .replace("id: TDE-YYYY-MM-DD-NNN", &format!("id: {}", tde_id))
-        .replace("YYYY-MM-DD-NNN", &format!("{}-{}", today, seq))
-        .replace("YYYY-MM-DD", &today)
-        .replace("[Technical debt title]", title)
-        .replace("[Título de la deuda técnica]", title)
-        .replace("[Technical Debt Title]", title)
-        .replace("[agent-name-v1.0]", "straymark-cli-promote")
-        .replace("[nombre-agente-v1.0]", "straymark-cli-promote");
+    let mut content = utils::fill_document_identity(
+        &template
+            .replace("YYYY-MM-DD-NNN", &format!("{}-{}", today, seq))
+            .replace("YYYY-MM-DD", &today),
+        title,
+        "straymark-cli-promote",
+    );
 
     // Traceability: the template ships `promoted_from_followup: null` from
     // fw-4.13.1; replace the value (tolerating the trailing comment).

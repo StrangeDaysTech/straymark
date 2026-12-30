@@ -1,10 +1,11 @@
 use anyhow::{bail, Context, Result};
 use colored::Colorize;
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use crate::config::Checksums;
 use crate::download;
+use crate::framework_files;
 use crate::inject;
 use crate::manifest::{DistManifest, Injection};
 use crate::commands::update_framework;
@@ -62,7 +63,8 @@ pub fn run(path: &str) -> Result<()> {
     }
 
     // Check for missing framework files that require download
-    let needs_download = check_needs_download(&target);
+    let missing_files = missing_framework_files(&target);
+    let needs_download = !missing_files.is_empty() || check_needs_download(&target);
 
     // Paths the installed release retired but that are still on disk. An
     // otherwise-healthy installation has nothing *missing*, so without counting
@@ -112,6 +114,7 @@ pub fn run(path: &str) -> Result<()> {
     }
 
     // Phase 3: Download framework and restore missing files if needed
+    let mut restored = Vec::new();
     if needs_download {
         utils::info("Downloading framework to restore missing files...");
         let release = download::get_latest_release()?;
@@ -126,7 +129,7 @@ pub fn run(path: &str) -> Result<()> {
 
         download::download_zip(&release.zip_url, &zip_path)?;
 
-        restore_missing_files(&zip_path, &target)?;
+        restored = restore_missing_files(&zip_path, &target)?;
     }
 
     // Phase 3b: drop paths the installed release no longer distributes. Reads
@@ -152,16 +155,44 @@ pub fn run(path: &str) -> Result<()> {
         }
     }
 
-    // Phase 4: Recalculate checksums
+    // Phase 4: Record the restored files in the checksum store
     utils::info("Updating checksums...");
     let version = load_current_version(&target);
-    save_checksums(&target, &version)?;
+    save_checksums(&target, &version, &restored)?;
 
     println!();
     utils::success("StrayMark repaired successfully!");
     println!();
 
     Ok(())
+}
+
+/// Framework files recorded at the last install or update that are gone now.
+///
+/// The checksum store says what this installation had. It also lists project
+/// documents, which StrayMark cannot restore, so the shipped-paths list narrows
+/// it down. `.gitkeep` files don't count: people delete them once the folder has
+/// real content.
+fn missing_framework_files(target: &Path) -> Vec<String> {
+    let retired = DistManifest::load(&target.join(".straymark/dist-manifest.yml"))
+        .map(|m| m.retired)
+        .unwrap_or_default();
+    let is_retired = |path: &str| {
+        retired
+            .iter()
+            .any(|r| path == r || (r.ends_with('/') && path.starts_with(r.as_str())))
+    };
+
+    let mut missing: Vec<String> = Checksums::load(target)
+        .unwrap_or_default()
+        .files
+        .into_keys()
+        .filter(|path| framework_files::is_shipped(path))
+        .filter(|path| !path.ends_with("/.gitkeep") && !is_retired(path))
+        .filter(|path| !target.join(path).exists())
+        .collect();
+    missing.sort();
+    missing
 }
 
 /// Check if any framework files are missing and a download is needed
@@ -241,8 +272,8 @@ fn check_needs_download(target: &Path) -> bool {
     false
 }
 
-/// Restore missing files from the release ZIP
-fn restore_missing_files(zip_path: &Path, target: &Path) -> Result<()> {
+/// Restore missing files from the release ZIP. Returns the paths it wrote.
+fn restore_missing_files(zip_path: &Path, target: &Path) -> Result<Vec<String>> {
     let file = std::fs::File::open(zip_path).context("Failed to open ZIP file")?;
     let mut archive = zip::ZipArchive::new(file).context("Failed to read ZIP archive")?;
 
@@ -274,11 +305,11 @@ fn restore_missing_files(zip_path: &Path, target: &Path) -> Result<()> {
     let manifest_str = manifest_content.context("dist-manifest.yml not found in release ZIP")?;
     let manifest = DistManifest::from_str(&manifest_str)?;
 
-    let mut restored = 0;
+    let mut restored: Vec<String> = Vec::new();
 
     // Extract only files that are missing
     for pattern in &manifest.files {
-        restored += extract_missing_files(&mut archive, &prefix, pattern, target)?;
+        restored.extend(extract_missing_files(&mut archive, &prefix, pattern, target)?);
     }
 
     // Restore each missing injection target individually (fw-4.16.2 / cli-3.14.1).
@@ -334,7 +365,7 @@ fn restore_missing_files(zip_path: &Path, target: &Path) -> Result<()> {
             let target_path = target.join(&injection.target);
             inject::inject_directive(&target_path, template_content, embed_content.as_deref())?;
             utils::success(&format!("Restored {}", injection.target));
-            restored += 1;
+            restored.push(injection.target.clone());
         }
     }
 
@@ -344,14 +375,14 @@ fn restore_missing_files(zip_path: &Path, target: &Path) -> Result<()> {
         let content = manifest.to_yaml()?;
         std::fs::write(&manifest_path, content)?;
         utils::success("Restored dist-manifest.yml");
-        restored += 1;
+        restored.push(".straymark/dist-manifest.yml".to_string());
     }
 
-    if restored > 0 {
-        utils::info(&format!("Restored {} file(s) from framework", restored));
+    if !restored.is_empty() {
+        utils::info(&format!("Restored {} file(s) from framework", restored.len()));
     }
 
-    Ok(())
+    Ok(restored)
 }
 
 /// Extract files from ZIP that don't exist in the target
@@ -360,9 +391,9 @@ fn extract_missing_files(
     prefix: &str,
     pattern: &str,
     target: &Path,
-) -> Result<usize> {
+) -> Result<Vec<String>> {
     let pattern_with_prefix = format!("{}{}", prefix, pattern);
-    let mut count = 0;
+    let mut restored = Vec::new();
 
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i)?;
@@ -386,12 +417,12 @@ fn extract_missing_files(
                 let mut outfile = std::fs::File::create(&dest)?;
                 std::io::copy(&mut entry, &mut outfile)?;
                 utils::success(&format!("Restored {relative}"));
-                count += 1;
+                restored.push(relative.to_string());
             }
         }
     }
 
-    Ok(count)
+    Ok(restored)
 }
 
 fn load_current_version(target: &Path) -> String {
@@ -402,55 +433,44 @@ fn load_current_version(target: &Path) -> String {
     }
 }
 
-fn save_checksums(target: &Path, version: &str) -> Result<()> {
-    let mut checksums = Checksums {
-        version: version.to_string(),
-        files: std::collections::HashMap::new(),
-    };
+/// Update the checksum store after a repair.
+///
+/// Only a file this run restored is known to match the distribution. Any other
+/// file may carry the operator's edits, so it keeps the hash it already had:
+/// recording the edited content as the original makes the next
+/// `update-framework` overwrite it without asking (GH #455, same as GH #388).
+fn save_checksums(target: &Path, version: &str, restored: &[String]) -> Result<()> {
+    let previous = Checksums::load(target).unwrap_or_default();
+    let mut checksums = Checksums::from_disk(target, version);
 
-    if let Ok(entries) = walkdir(target.join(".straymark")) {
-        for entry in entries {
-            if let Some(hash) = utils::file_hash(&entry) {
-                let relative = entry
-                    .strip_prefix(target)
-                    .unwrap_or(&entry)
-                    .display()
-                    .to_string();
-                checksums.files.insert(relative, hash);
-            }
-        }
+    // With no store there is no baseline to protect: keep what is on disk.
+    if !previous.files.is_empty() {
+        checksums.files = checksums
+            .files
+            .into_iter()
+            .filter_map(|(path, on_disk)| {
+                if restored.contains(&path) {
+                    return Some((path, on_disk));
+                }
+                previous.files.get(&path).map(|hash| (path, hash.clone()))
+            })
+            .collect();
     }
 
-    let straymark_path = target.join("STRAYMARK.md");
-    if let Some(hash) = utils::file_hash(&straymark_path) {
-        checksums.files.insert("STRAYMARK.md".to_string(), hash);
+    // Restoring files does not move the installation to another version. The
+    // manifest may come from the latest release when it was the missing file.
+    if !previous.version.is_empty() {
+        checksums.version = previous.version;
     }
 
-    checksums.save(target)?;
-    Ok(())
-}
-
-fn walkdir(dir: PathBuf) -> Result<Vec<PathBuf>> {
-    let mut files = Vec::new();
-    if !dir.is_dir() {
-        return Ok(files);
-    }
-    for entry in std::fs::read_dir(&dir)? {
-        let entry = entry?;
-        let path = entry.path();
-        if path.is_dir() {
-            files.extend(walkdir(path)?);
-        } else {
-            files.push(path);
-        }
-    }
-    Ok(files)
+    checksums.save(target)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::manifest::Injection;
+    use std::path::PathBuf;
     use tempfile::TempDir;
 
     fn write_manifest(target: &Path, injection_targets: &[&str]) {
@@ -581,5 +601,97 @@ mod tests {
             .collect();
 
         assert!(missing.is_empty());
+    }
+
+    const RULES: &str = ".straymark/00-governance/AGENT-RULES.md";
+    const KPIS: &str = ".straymark/00-governance/AI-KPIS.md";
+
+    /// An installation as `init` leaves it: two governance docs, checksums saved.
+    fn installed(dir: &Path) {
+        write_essential_framework_files(dir);
+        write_manifest(dir, &[]);
+        std::fs::write(dir.join(KPIS), "shipped\n").unwrap();
+        Checksums::from_disk(dir, "fw-4.45.0").save(dir).unwrap();
+    }
+
+    fn release_zip(dir: &Path, files: &[(&str, &str)]) -> PathBuf {
+        use std::io::Write;
+        let path = dir.join("release.zip");
+        let mut zip = zip::ZipWriter::new(std::fs::File::create(&path).unwrap());
+        let options = zip::write::SimpleFileOptions::default();
+        zip.start_file("dist-manifest.yml", options).unwrap();
+        zip.write_all(
+            b"version: \"4.45.1\"\ndescription: x\nrepository: x\nfiles:\n  - .straymark/\ninjections: []\n",
+        )
+        .unwrap();
+        for (name, content) in files {
+            zip.start_file(*name, options).unwrap();
+            zip.write_all(content.as_bytes()).unwrap();
+        }
+        zip.finish().unwrap();
+        path
+    }
+
+    /// GH #455: `repair` recorded an edited file as the original, and the next
+    /// `update-framework` overwrote the edit without asking.
+    #[test]
+    fn repair_keeps_the_distribution_hash_of_files_it_did_not_restore() {
+        let dir = TempDir::new().unwrap();
+        let root = dir.path();
+        installed(root);
+        let before = Checksums::load(root).unwrap();
+        std::fs::write(root.join(KPIS), "shipped\nmy edit\n").unwrap();
+        std::fs::remove_file(root.join(RULES)).unwrap();
+
+        let zip = release_zip(root, &[(RULES, "newer rules\n"), (KPIS, "newer kpis\n")]);
+        let restored = restore_missing_files(&zip, root).unwrap();
+        save_checksums(root, "4.45.1", &restored).unwrap();
+
+        let after = Checksums::load(root).unwrap();
+        assert_eq!(restored, [RULES]);
+        assert_eq!(after.files[KPIS], before.files[KPIS], "edit became the baseline");
+        assert_eq!(
+            Some(&after.files[RULES]),
+            utils::file_hash(&root.join(RULES)).as_ref(),
+            "a restored file takes the hash of the release it came from"
+        );
+        assert_eq!(after.version, "fw-4.45.0", "repair does not update");
+        assert_eq!(
+            std::fs::read_to_string(root.join(KPIS)).unwrap(),
+            "shipped\nmy edit\n"
+        );
+    }
+
+    #[test]
+    fn repair_records_what_is_on_disk_when_there_is_no_store() {
+        let dir = TempDir::new().unwrap();
+        write_essential_framework_files(dir.path());
+
+        save_checksums(dir.path(), "4.45.1", &[]).unwrap();
+
+        let store = Checksums::load(dir.path()).unwrap();
+        assert!(store.files.contains_key(RULES));
+        assert_eq!(store.version, "4.45.1");
+    }
+
+    /// The folder still had other documents, so a lost AGENT-RULES.md went
+    /// unnoticed (GH #455).
+    #[test]
+    fn a_single_missing_framework_file_is_detected() {
+        let dir = TempDir::new().unwrap();
+        let root = dir.path();
+        std::fs::create_dir_all(root.join(".straymark/01-requirements")).unwrap();
+        std::fs::write(root.join(".straymark/01-requirements/.gitkeep"), "").unwrap();
+        std::fs::write(root.join(".straymark/01-requirements/REQ-1.md"), "x").unwrap();
+        installed(root);
+        assert!(missing_framework_files(root).is_empty());
+
+        // A deleted project document or .gitkeep is not something to restore.
+        std::fs::remove_file(root.join(".straymark/01-requirements/.gitkeep")).unwrap();
+        std::fs::remove_file(root.join(".straymark/01-requirements/REQ-1.md")).unwrap();
+        assert!(missing_framework_files(root).is_empty());
+
+        std::fs::remove_file(root.join(RULES)).unwrap();
+        assert_eq!(missing_framework_files(root), [RULES]);
     }
 }
