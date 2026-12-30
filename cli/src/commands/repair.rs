@@ -263,13 +263,19 @@ fn check_needs_download(target: &Path) -> bool {
     let manifest_path = target.join(".straymark/dist-manifest.yml");
     if let Ok(manifest) = DistManifest::load(&manifest_path) {
         for injection in &manifest.injections {
-            if !target.join(&injection.target).exists() {
+            if needs_injection(&target.join(&injection.target)) {
                 return true;
             }
         }
     }
 
     false
+}
+
+/// An agent file `repair` must write again: missing, or with damaged StrayMark
+/// markers. `validate` reports the second case and sends the operator here.
+fn needs_injection(path: &Path) -> bool {
+    !path.exists() || inject::inspect_marker_health(path).is_ok_and(|h| h.is_malformed())
 }
 
 /// Restore missing files from the release ZIP. Returns the paths it wrote.
@@ -322,7 +328,7 @@ fn restore_missing_files(zip_path: &Path, target: &Path) -> Result<Vec<String>> 
     let missing_injections: Vec<&Injection> = manifest
         .injections
         .iter()
-        .filter(|inj| !target.join(&inj.target).exists())
+        .filter(|inj| needs_injection(&target.join(&inj.target)))
         .collect();
 
     if !missing_injections.is_empty() {
@@ -363,8 +369,13 @@ fn restore_missing_files(zip_path: &Path, target: &Path) -> Result<Vec<String>> 
             };
 
             let target_path = target.join(&injection.target);
+            let existed = target_path.exists();
             inject::inject_directive(&target_path, template_content, embed_content.as_deref())?;
-            utils::success(&format!("Restored {}", injection.target));
+            utils::success(&if existed {
+                format!("Repaired the StrayMark markers in {}", injection.target)
+            } else {
+                format!("Restored {}", injection.target)
+            });
             restored.push(injection.target.clone());
         }
     }
@@ -488,6 +499,23 @@ mod tests {
             "version: \"4.16.2\"\ndescription: \"test\"\nrepository: \"x\"\nfiles: []\ninjections:\n{injections_yaml}"
         );
         std::fs::write(&manifest_path, body).unwrap();
+    }
+
+    #[test]
+    fn damaged_markers_need_a_new_injection() {
+        let dir = TempDir::new().unwrap();
+        let file = dir.path().join("CLAUDE.md");
+        assert!(needs_injection(&file), "missing file");
+
+        std::fs::write(&file, "my own rules\n").unwrap();
+        assert!(!needs_injection(&file), "a file without markers is the operator's");
+
+        let block = "<!-- straymark:begin -->\nrules\n<!-- straymark:end -->\n";
+        std::fs::write(&file, block).unwrap();
+        assert!(!needs_injection(&file), "healthy block");
+
+        std::fs::write(&file, format!("{block}\n<!-- straymark:begin -->\n")).unwrap();
+        assert!(needs_injection(&file), "orphan marker");
     }
 
     fn write_essential_framework_files(target: &Path) {
