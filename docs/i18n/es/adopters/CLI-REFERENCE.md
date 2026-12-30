@@ -47,7 +47,7 @@ StrayMark usa **tags de versión independientes** para cada componente:
 | Componente | Prefijo de tag | Ejemplo | Qué incluye |
 |------------|---------------|---------|-------------|
 | Framework | `fw-` | `fw-4.45.1` | Plantillas (12 tipos + 4 para China), docs de gobernanza, directivas, plantilla y schema de Charter |
-| CLI | `cli-` | `cli-3.50.0` | El binario `straymark` |
+| CLI | `cli-` | `cli-3.51.0` | El binario `straymark` |
 | Loom (EXPERIMENTAL) | `loom-` | `loom-0.7.2` | El servidor de visualización `straymark-loom`, descargado bajo demanda por `straymark loom serve` |
 
 Framework y CLI se publican de forma independiente. Una actualización del framework no requiere actualización del CLI, y viceversa.
@@ -242,7 +242,7 @@ $ straymark status
   ┌───────────┬───────────────────────┐
   │ Path      │ /home/user/my-project │
   │ Framework │ fw-4.45.1             │
-  │ CLI       │ cli-3.50.0            │
+  │ CLI       │ cli-3.51.0            │
   │ Language  │ en                    │
   └───────────┴───────────────────────┘
 
@@ -1688,7 +1688,7 @@ Muestra información de versión, autoría y licencia.
 
 ```bash
 $ straymark about
-  StrayMark CLI cli-3.50.0
+  StrayMark CLI cli-3.51.0
   Framework: fw-4.45.1
   Install: prebuilt binary (GitHub Releases)
   CLI for StrayMark — the cognitive discipline your AI-assisted projects need

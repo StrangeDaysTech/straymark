@@ -7,6 +7,43 @@ and this project uses [independent versioning](README.md#versioning) for Framewo
 
 ---
 
+## CLI 3.51.0 — 2026-12-29
+
+Bugs found while checking the documentation against the code. Two of them could lose work: `remove` deleted files of your own, and `repair` made the next update overwrite your edits without asking. `straymark-core` does not change.
+
+**How to update:** run `straymark update-cli` first, then `straymark update-framework`. `straymark update` does it in the opposite order, so your older CLI would leave the rules in `CLAUDE.md`, `AGENTS.md` and similar files as they were until the next framework release.
+
+**On upgrade, expect:**
+
+- `update-framework` rewrites the whole agent file, not only the StrayMark block, if nobody edited it;
+- `straymark analyze <path>` fails when the path does not exist. It used to report zero files with exit code 0;
+- `charter drift` can go from exit 0 to exit 1 in Charters whose `execution_ailogs` have a pending batch. `charter batch-complete` clears it.
+
+### Added (CLI)
+
+- **`update-framework` renews the agent rules nobody edited** (#470). Corrections to the text around the StrayMark block never reached projects that already had it. A file you edited, or a link to another agent file, still gets only the block.
+- **`analyze` accepts several paths, and single files** (#456). A single file always reported zero functions, and several paths were rejected. Files that are not source code are skipped with a warning, so the output of `git diff --name-only --diff-filter=d` works as is.
+
+### Changed (CLI)
+
+- **`remove` deletes only what StrayMark installs** (#454). It deleted whole folders, and your own skills, governance exceptions and implementation guides went with them. Now it keeps those files and lists them.
+  - Framework files you edited, such as `config.yml`, are still deleted.
+  - It now also deletes what it used to leave behind: `.agent/skills/straymark-*`, the schemas, scripts and hooks under `.straymark/`, and `docs-validation.yml` if it is StrayMark's.
+- **`remove` deletes the agent files nobody edited** (#461). They kept StrayMark's rules, so AI agents went on creating AILOGs in a project that no longer used it. A file with text of your own stays, and the command names it if it still mentions StrayMark.
+- `repair` no longer changes the recorded framework version, because it restores files and does not update.
+
+### Fixed (CLI)
+
+- **`repair` keeps the record of your edits** (#455). It saved your edited files as if they were the originals, so the next update overwrote them without asking.
+- `repair` notices a single missing framework file (#455). Before, the whole folder had to be missing.
+- `repair` rewrites the StrayMark block when its markers are damaged, and keeps your own text (#466). `validate` already sent you there, but `repair` said there was nothing to do.
+- `charter drift` and the audit prompt also read `execution_ailogs` (#457). They skipped Charters born from a spec without saying so. `charter batch-complete` writes to the AILOG where the batch is pending; before, it always used the first one.
+- `new --title` works in every type and language (#459). In 9 of the 12 types it was ignored, and the document could not be read. `followups promote` had the same problem.
+- A closed pipe ends the command quietly (#458): `straymark status | head -1` panicked with exit code 101.
+- `validate` accepts accents and Chinese characters in file names (`NAMING-003`), which `new` keeps on purpose, and finds AILOGs in subfolders (`CHARTER-AILOG-REF`).
+- On Windows, the first update could overwrite edited files without asking, because the saved paths used `\` and never matched. Tested with such a file, not on a Windows machine.
+- `followups install-merge-driver` said that git aborts the merge in a clone without the driver. Git leaves a normal conflict instead, and the message now says so.
+
 ## Loom 0.7.2 — 2026-12-29
 
 Loom reads a Charter's `## Files to modify` as CLI 3.50.0 does. Rebuilt against `straymark-core` 0.11.0; no Loom code change. `straymark loom serve` downloads it by itself.

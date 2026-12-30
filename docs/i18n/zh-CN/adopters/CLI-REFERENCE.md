@@ -47,7 +47,7 @@ StrayMark 为每个组件使用**独立的版本标签**：
 | 组件 | 标签前缀 | 示例 | 包含内容 |
 |------|----------|------|----------|
 | Framework | `fw-` | `fw-4.45.1` | 模板（12 种类型 + 4 种中国专属类型）、治理文档、指令、Charter 模板 + schema |
-| CLI | `cli-` | `cli-3.50.0` | `straymark` 二进制文件 |
+| CLI | `cli-` | `cli-3.51.0` | `straymark` 二进制文件 |
 | Loom（实验性） | `loom-` | `loom-0.7.2` | `straymark-loom` 可视化服务器，由 `straymark loom serve` 按需下载 |
 
 Framework 和 CLI 独立发布。Framework 更新不需要 CLI 更新，反之亦然。
@@ -242,7 +242,7 @@ $ straymark status
   ┌───────────┬───────────────────────┐
   │ Path      │ /home/user/my-project │
   │ Framework │ fw-4.45.1             │
-  │ CLI       │ cli-3.50.0            │
+  │ CLI       │ cli-3.51.0            │
   │ Language  │ en                    │
   └───────────┴───────────────────────┘
 
@@ -1691,7 +1691,7 @@ $ straymark explore --lang es             # 会话内切换到西班牙语
 
 ```bash
 $ straymark about
-  StrayMark CLI cli-3.50.0
+  StrayMark CLI cli-3.51.0
   Framework: fw-4.45.1
   Install: prebuilt binary (GitHub Releases)
   CLI for StrayMark — the cognitive discipline your AI-assisted projects need
