@@ -20,7 +20,7 @@ cargo install straymark-cli
 
 ### Prebuilt binaries
 
-Download the binary for your platform from the [latest release](https://github.com/StrangeDaysTech/straymark/releases/latest):
+Download the binary for your platform from the newest `cli-*` entry in [Releases](https://github.com/StrangeDaysTech/straymark/releases):
 
 - **Linux (x86_64)** — `straymark-cli-v<version>-x86_64-unknown-linux-gnu.tar.gz`
 - **macOS Intel** — `straymark-cli-v<version>-x86_64-apple-darwin.tar.gz`
@@ -47,11 +47,11 @@ Inside a Git repository:
 straymark init .               # install the framework into the project
 straymark charter new          # scaffold a bounded unit of work (ex-ante scope)
 straymark validate             # validate documents against schemas
-straymark audit                # generate the project audit report
+straymark audit                # timeline and traceability of the documents
 straymark explore              # interactive TUI to browse documentation
 ```
 
-The full subcommand reference (`init`, `update`, `remove`, `status`, `repair`, `validate`, `new`, `compliance`, `metrics`, `analyze`, `audit`, `explore`, `charter`, `about`) lives in the [CLI Reference](https://github.com/StrangeDaysTech/straymark/blob/main/docs/adopters/CLI-REFERENCE.md).
+The full subcommand reference (`init`, `update`, `update-framework`, `update-cli`, `remove`, `status`, `repair`, `install-skills`, `validate`, `approve`, `new`, `charter`, `followups`, `compliance`, `metrics`, `analyze`, `audit`, `explore`, `architecture`, `loom`, `about`) lives in the [CLI Reference](https://github.com/StrangeDaysTech/straymark/blob/main/docs/adopters/CLI-REFERENCE.md).
 
 ## What StrayMark does
 
@@ -59,7 +59,7 @@ The full subcommand reference (`init`, `update`, `remove`, `status`, `repair`, `
 - **Multi-CLI agent directives injected** — keeps `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `QWEN.md`, `.github/copilot-instructions.md`, `.cursorrules` and `.cursor/rules/straymark.md` in sync from a single `STRAYMARK.md` source of truth.
 - **Charter drift check** — verifies declared files against `git diff` so the implementation cannot silently diverge from the ex-ante scope.
 - **External multi-CLI audit orchestration** — generates unified audit prompts and consolidates reports from multiple auditor CLIs into Charter telemetry.
-- **Multi-regulatory mapping** — output artifacts satisfy ISO/IEC 42001, EU AI Act, NIST AI RMF, ISO/IEC 25010, ISO/IEC/IEEE 29148, ISO/IEC/IEEE 29119-3, GDPR.
+- **Multi-regulatory mapping** — output artifacts provide evidence for ISO/IEC 42001, EU AI Act, NIST AI RMF, ISO/IEC 25010, ISO/IEC/IEEE 29148, ISO/IEC/IEEE 29119-3, GDPR.
 - **Optional China regulatory scope** — opt-in via `regional_scope: china` activates PIPIA, CACFILE, TC260RA and AILABEL document types plus PIPL / TC260 / GB 45438 / CAC / GB/T 45652 / CSL 2026 mapping.
 
 ## Multi-CLI agent support
@@ -69,7 +69,7 @@ The CLI reads (and writes injection markers into) the dominant standards for AI 
 - **`AGENTS.md`** — the open standard donated to the Agentic AI Foundation (Linux Foundation, December 2025), read by Claude Code, OpenAI Codex CLI, Cursor, Aider, Devin, Sourcegraph Amp, Google Jules, Zed AI, Continue, Roo Code, Factory Droids, GitHub Copilot, Antigravity CLI, Windsurf, Amazon Q and others.
 - **CLI-specific files** — `CLAUDE.md`, `GEMINI.md` (read by Antigravity CLI), `QWEN.md`, `.github/copilot-instructions.md`, `.cursorrules`, `.cursor/rules/straymark.md` for platform-specific identity strings.
 
-All targets stay synchronized from a single `STRAYMARK.md` file maintained by `straymark update`.
+All targets stay synchronized from a single `STRAYMARK.md` file maintained by `straymark update`. The CLI updates the block between its markers and does not touch your own text.
 
 ## Features
 

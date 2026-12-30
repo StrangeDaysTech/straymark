@@ -25,7 +25,7 @@ StrayMark is a **framework + CLI** that externalizes the cognitive discipline of
 
 It provides:
 
-- **12 structured document types** covering the full development and AI lifecycle
+- **12 structured document types** covering the full development and AI lifecycle, plus 4 for China (opt-in)
 - **Charter** as the unit of agent execution — bounded work declared ex-ante, audited ex-post
 - **AI agent accountability** through mandatory identification, confidence tracking, and autonomy limits
 - **Human oversight** via required review workflows for critical and high-risk changes
@@ -36,13 +36,13 @@ It provides:
 
 > **"No significant change without a documented trace — and a constrained decision space for the agent."**
 
-StrayMark ensures that every meaningful change — whether by human or AI — is documented, attributed, and auditable. The discipline produces evidence compatible with **ISO/IEC 42001**, **EU AI Act**, and **NIST AI RMF** — but the goal is engineering quality first; compliance is what falls out when the discipline is real (see Principle #4 in [`Propuesta/straymark-design-principles.md`](https://github.com/StrangeDaysTech/straymark/blob/main/Propuesta/straymark-design-principles.md)).
+StrayMark ensures that every meaningful change — whether by human or AI — is documented, attributed, and auditable. The discipline produces evidence compatible with **ISO/IEC 42001**, **EU AI Act**, and **NIST AI RMF** — but the goal is engineering quality first; compliance is what falls out when the discipline is real (see Principle #4 in [`DESIGN-PRINCIPLES.md`](https://github.com/StrangeDaysTech/straymark/blob/main/docs/contributors/DESIGN-PRINCIPLES.md)).
 
 ### Why Now?
 
 AI agents make code fast. They don't make code coherent. After enough turns, an agent loses the thread: it re-introduces patterns the team rejected, accumulates hidden technical debt, and produces work that compiles but doesn't fit the system's grain. The faster the agent, the harder this debt is to see — until a regression, an incident, or a refactor surfaces it.
 
-In parallel, the regulatory floor is rising — the **EU AI Act becomes mandatory in August 2026**, and **ISO/IEC 42001** is now the international standard for AI Management Systems. Adopting StrayMark addresses the engineering problem first; the regulatory evidence is produced as a by-product of the discipline, ready when an auditor asks.
+In parallel, the regulatory floor is rising — the **EU AI Act** has applied in stages since February 2025, its high-risk obligations start in December 2027, and **ISO/IEC 42001** is now the international standard for AI Management Systems. Adopting StrayMark addresses the engineering problem first; the regulatory evidence is produced as a by-product of the discipline, ready when an auditor asks.
 
 ### What StrayMark is NOT
 
@@ -156,7 +156,7 @@ The discipline StrayMark externalizes — explicit scope, declared decisions, na
 | **ISO/IEC 42001:2023** | Vertebral standard — AI-GOVERNANCE-POLICY.md maps all Annex A controls to StrayMark documents |
 | **EU AI Act** | Risk classification in ETH, incident reporting timelines in INC, regulatory fields in AILOG |
 | **NIST AI RMF 1.0 / 600-1** | 12 GenAI risk categories in ETH/AILOG, MAP/MEASURE/MANAGE/GOVERN coverage |
-| **ISO/IEC 23894:2023** | AI risk management aligned with ETH and AI-RISK-CATALOG (Fase 3) |
+| **ISO/IEC 23894:2023** | AI risk management aligned with ETH and AI-RISK-CATALOG |
 | **GDPR** | ETH documents with GDPR Legal Basis section, DPIA for privacy impact assessments |
 
 ### China Regulatory Coverage *(opt-in via `regional_scope: china`)*
@@ -178,7 +178,7 @@ The discipline StrayMark externalizes — explicit scope, declared decisions, na
 |----------|-------------------|
 | **ADR (Architecture Decision Records)** | Native ADR support with extended metadata and immutability rules |
 | **arc42** | ADRs complement arc42 decision documentation |
-| **C4 Model** | ADRs document decisions at each C4 level (C4-DIAGRAM-GUIDE in Fase 4) |
+| **C4 Model** | ADRs document decisions at each C4 level (see `C4-DIAGRAM-GUIDE.md`) |
 
 ### Compliance & Governance
 
@@ -234,13 +234,13 @@ The CLI automatically:
 - Sets up the `.straymark/` directory structure
 - Creates `STRAYMARK.md` with governance rules
 - Configures AI agent directives (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `QWEN.md`, `.cursorrules`, etc.)
-- Copies CI/CD workflows
+- Copies the agent skills and the CI workflow
 
 ### Option 2: Manual Setup
 
 1. **Download the latest release**
 
-   Go to [GitHub Releases](https://github.com/StrangeDaysTech/straymark/releases) and download the latest `fw-*` release ZIP (e.g., `fw-4.13.4`).
+   Go to [GitHub Releases](https://github.com/StrangeDaysTech/straymark/releases) and download the latest `fw-*` release ZIP (e.g., `fw-4.45.1`).
 
 2. **Extract to your project**
    ```bash
@@ -252,6 +252,8 @@ The CLI automatically:
    git add .straymark/ STRAYMARK.md
    git commit -m "chore: adopt StrayMark for documentation governance"
    ```
+
+The ZIP does not configure your AI agents. To do that, install the CLI and run `straymark init .`.
 
 ---
 
@@ -357,11 +359,11 @@ The CLI automatically:
 2. **Enable pre-commit hooks (optional)**
    ```bash
    # Install the pre-commit hook
-   echo 'straymark validate --staged' > .git/hooks/pre-commit
+   printf '#!/bin/sh\nstraymark validate --staged\n' > .git/hooks/pre-commit
    chmod +x .git/hooks/pre-commit
 
-   # Or with Husky
-   npx husky add .husky/pre-commit "straymark validate --staged"
+   # Or with Husky 9+
+   echo 'straymark validate --staged' > .husky/pre-commit
    ```
 
 3. **Enable GitHub Actions (optional)**
@@ -408,7 +410,7 @@ A project without `china` in `regional_scope` is unaffected: no new files, no ne
 Each AI platform has its own configuration file that:
 
 1. Identifies the agent (e.g., `claude-code-v1.0`)
-2. Defines when to document (>10 lines, security changes, etc.)
+2. Defines when to document (complex code, security changes, etc.)
 3. Sets autonomy limits
 4. Specifies templates location
 5. Requires documentation reporting
@@ -445,8 +447,11 @@ To add a new document type:
 
 4. **Update validation**
 
-   Add the new type to the CLI validation logic and update:
-   - `.github/workflows/docs-validation.yml`
+   Add the prefix to `DOC_TYPE_PREFIXES` in `.github/workflows/docs-validation.yml`.
+
+**The CLI does not know your type.** The list of types is part of the binary: `straymark new` cannot create it, and `validate`, `status` and `metrics` ignore it. For full support, propose the type upstream.
+
+`update-framework` replaces `docs-validation.yml` without asking, so repeat step 4 after each update.
 
 ### Customizing Folder Structure
 
@@ -455,17 +460,15 @@ The numbered folder structure (`00-governance`, `01-requirements`, etc.) is desi
 - Clear separation of concerns
 - Easy navigation
 
-You can rename folders, but update all references in:
-- Agent configuration files
-- Governance documents
+Don't rename them. `straymark new`, `status` and `repair` use these exact paths, so a renamed folder is reported as missing and created again. You can add your own folders.
 
 ---
 
 ## Verification
 
-### Verification with Skills (Claude Code)
+### Verification with Skills
 
-If using Claude Code, verify documentation compliance with the built-in skill:
+From any agent with skills (Claude Code, Codex CLI, Antigravity CLI, Qoder, Qwen Code):
 
 ```bash
 /straymark-status
@@ -501,17 +504,17 @@ straymark validate
 
 ## External Audit (Optional)
 
-From `fw-4.9.0`, when you co-implement Charters with an AI assistant in the loop (Claude Code, Antigravity CLI, Cursor), you can optionally run an external multi-model audit at Charter close. Two skills wrap the underlying CLI orchestration:
+From `fw-4.9.0`, when you co-implement Charters with an AI assistant in the loop (Claude Code, Antigravity CLI, Cursor), you can optionally run an external multi-model audit at Charter close. Three skills wrap the underlying CLI orchestration:
 
 - **`/straymark-audit-prompt CHARTER-XX`** — writes the unified audit prompt at the canonical path `.straymark/audits/<id>/audit-prompt.md`. Operator opens N auditor-side CLIs and runs `/straymark-audit-execute` in each. No copy/paste.
 - **`/straymark-audit-execute [CHARTER-XX]`** *(fw-4.9.0+)* — runs inside an auditor-side CLI (agy, claude-cli, copilot-cli, codex-cli). Reads the prompt, audits with tool use citing `path:line`, writes a report keyed on the auditor's model id.
-- **`/straymark-audit-review CHARTER-XX`** — consolidates N reports into a six-section `review.md` (Executive summary / Scope / Per-auditor evaluation / Remediation plan P0-P4 / Discarded / Auditor ratings) and merges the `external_audit:` YAML into Charter telemetry.
+- **`/straymark-audit-review CHARTER-XX`** — consolidates N reports into a seven-section `review.md` (Executive summary / Scope / Per-auditor evaluation / Remediation plan P0-P4 / Discarded / Auditor ratings / Credit) and merges the `external_audit:` YAML into Charter telemetry.
 
 The agent will **proactively offer** the audit at one specific moment in the workflow — when implementation is done, drift check is clean, and `charter close` has not been invoked. Recommendation is YES/NO based on the Charter's risk surface and complexity (heuristics in `.straymark/00-governance/AGENT-RULES.md` §12).
 
 **External audit is fully optional** and **never enforced**. The Charter's declarative scope + drift check + AILOG discipline already provides rigorous closure. Audit adds cross-model signal where the Charter touched security surface, introduced new components, or has high-complexity functions in the diff. Decline freely if the cost (2-3 LLM auditors) does not match the value for your case.
 
-For the underlying CLI commands (PREPARE / CALIBRATE / FINALIZE / `--merge-into`), see [`CLI-REFERENCE.md` § straymark charter audit](./CLI-REFERENCE.md#straymark-charter-audit).
+For the underlying CLI commands (`--prepare`, `--merge-reports`, `--merge-into`), see [`CLI-REFERENCE.md` § straymark charter audit](./CLI-REFERENCE.md#straymark-charter-audit).
 
 ---
 
