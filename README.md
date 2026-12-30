@@ -279,7 +279,7 @@ StrayMark uses independent version tags for each component:
 
 | Component | Tag prefix | Example | Includes |
 | --- | --- | --- | --- |
-| Framework | `fw-` | `fw-4.45.1` | Templates (12 types + 4 for China), governance, directives, Charter template + schema |
+| Framework | `fw-` | `fw-4.46.0` | Templates (12 types + 4 for China), governance, directives, Charter template + schema |
 | CLI | `cli-` | `cli-3.51.0` | The `straymark` binary |
 | Loom (EXPERIMENTAL) | `loom-` | `loom-0.7.2` | The `straymark-loom` visualization server, downloaded on demand by `straymark loom serve` |
 
@@ -319,7 +319,7 @@ See [CLI Reference](https://github.com/StrangeDaysTech/straymark/blob/main/docs/
 ```bash
 # Download the latest framework release ZIP from GitHub
 # Go to https://github.com/StrangeDaysTech/straymark/releases
-# and download the latest fw-* release (e.g., fw-4.45.1)
+# and download the latest fw-* release (e.g., fw-4.46.0)
 
 # Extract and copy to your project
 unzip straymark-fw-*.zip -d your-project/

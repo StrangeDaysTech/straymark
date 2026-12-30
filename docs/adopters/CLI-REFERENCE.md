@@ -46,7 +46,7 @@ StrayMark uses **independent version tags** for each component:
 
 | Component | Tag prefix | Example | What it includes |
 |-----------|-----------|---------|------------------|
-| Framework | `fw-` | `fw-4.45.1` | Templates (12 types + 4 for China), governance docs, directives, Charter template + schema |
+| Framework | `fw-` | `fw-4.46.0` | Templates (12 types + 4 for China), governance docs, directives, Charter template + schema |
 | CLI | `cli-` | `cli-3.51.0` | The `straymark` binary |
 | Loom (EXPERIMENTAL) | `loom-` | `loom-0.7.2` | The `straymark-loom` visualization server, downloaded on demand by `straymark loom serve` |
 
@@ -91,7 +91,7 @@ Initialize StrayMark in a project directory.
 $ straymark init .
 Initializing StrayMark in /home/user/my-project
 → Fetching latest release...
-  Found version: fw-4.45.1
+  Found version: fw-4.46.0
 → Downloading...
 → Extracting files...
 → Configuring AI agent directives...
@@ -148,10 +148,10 @@ The question needs an interactive terminal. In CI, the command stops with an err
 
 ```bash
 $ straymark update-framework
-→ Current version: fw-4.45.1
+→ Current version: fw-4.46.0
 → Checking for updates...
-  Latest version: fw-4.45.1
-✓ Framework is already at the latest version (fw-4.45.1)
+  Latest version: fw-4.46.0
+✓ Framework is already at the latest version (fw-4.46.0)
 ```
 
 ---
@@ -241,7 +241,7 @@ $ straymark status
   Project
   ┌───────────┬───────────────────────┐
   │ Path      │ /home/user/my-project │
-  │ Framework │ fw-4.45.1             │
+  │ Framework │ fw-4.46.0             │
   │ CLI       │ cli-3.51.0            │
   │ Language  │ en                    │
   └───────────┴───────────────────────┘
@@ -339,7 +339,7 @@ $ straymark repair
 Repairing StrayMark in /home/user/my-project
   → Found 1 issue(s) to repair
 → Downloading framework to restore missing files...
-  Using version: fw-4.45.1
+  Using version: fw-4.46.0
 ✓ Restored .straymark/templates/TEMPLATE-ADR.md
 → Restored 1 file(s) from framework
 → Updating checksums...
@@ -1692,7 +1692,7 @@ Show version, authorship, and license information.
 ```bash
 $ straymark about
   StrayMark CLI cli-3.51.0
-  Framework: fw-4.45.1
+  Framework: fw-4.46.0
   Install: prebuilt binary (GitHub Releases)
   CLI for StrayMark — the cognitive discipline your AI-assisted projects need
 
