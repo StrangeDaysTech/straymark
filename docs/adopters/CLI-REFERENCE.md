@@ -173,10 +173,10 @@ Remove StrayMark from the current project.
 |------|-------------|
 | `--full` | Also delete the documents in `.straymark/`. Asks for confirmation twice, so it needs an interactive terminal. |
 
-**Without `--full`** *(behavior since cli-3.51.0)*, it deletes only the files StrayMark installs: framework files, skills, `docs-validation.yml` and the block between the StrayMark markers in the agent files. It keeps everything else and lists it: your documents, Charters, audits, follow-ups, and any skill of your own.
+**Without `--full`** *(behavior since cli-3.51.0)*, it deletes only what StrayMark installs: framework files, skills, `docs-validation.yml` and the agent files (`CLAUDE.md`, `AGENTS.md`…). It keeps everything else and lists it: your documents, Charters, audits, follow-ups, and any skill of your own.
 
 - **Framework files you edited are deleted too.** Commit or copy them first if you want to keep the changes.
-- **Rules outside the markers stay** in `CLAUDE.md`, `AGENTS.md` and the other agent files. Delete them by hand ([issue #461](https://github.com/StrangeDaysTech/straymark/issues/461)).
+- **An agent file with text of your own stays.** Only the block between the StrayMark markers goes. If the rest still mentions StrayMark, the command names the file: delete the rules you no longer want, because your AI agents keep reading them.
 
 > **Before cli-3.51.0**, `remove` deleted some folders whole. Skills of your own, governance exceptions and guides you had added to `03-implementation/` went with them ([issue #454](https://github.com/StrangeDaysTech/straymark/issues/454)). Update the CLI before running it.
 
@@ -186,7 +186,8 @@ Remove StrayMark from the current project.
 $ straymark remove
 Removing StrayMark...
 → Cleaning AI agent directives...
-✓ Cleaned AGENTS.md
+✓ Deleted AGENTS.md
+✓ Cleaned CLAUDE.md
 ...
 → Removing framework files...
 
@@ -196,6 +197,10 @@ Removing StrayMark...
     - .straymark/07-ai-audit/ (1)
     - .straymark/audits/ (1)
     - .straymark/charters/ (2)
+
+  Note: these files have text of your own and still mention StrayMark.
+  Your AI agents keep reading them. Delete the rules you no longer want:
+    - CLAUDE.md
 
   Use straymark remove --full to delete the documents in .straymark/ as well.
 ```

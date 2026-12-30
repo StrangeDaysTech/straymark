@@ -6,7 +6,7 @@ use std::path::Path;
 
 use crate::commands::update_framework::{prune_empty_subtree, remove_empty_dirs};
 use crate::framework_files;
-use crate::inject;
+use crate::inject::{self, Removal};
 use crate::manifest::DistManifest;
 use crate::utils;
 
@@ -59,7 +59,7 @@ pub fn run(full: bool) -> Result<()> {
 
     // Remove injections from directive files
     utils::info("Cleaning AI agent directives...");
-    clean_directives(&target)?;
+    let edited = clean_directives(&target)?;
 
     // Remove framework files
     utils::info("Removing framework files...");
@@ -107,6 +107,17 @@ pub fn run(full: bool) -> Result<()> {
             println!("    - {dir}/ ({count})");
         }
     }
+    if !edited.is_empty() {
+        println!();
+        println!(
+            "  {} these files have text of your own and still mention StrayMark.",
+            "Note:".bold()
+        );
+        println!("  Your AI agents keep reading them. Delete the rules you no longer want:");
+        for file in &edited {
+            println!("    - {file}");
+        }
+    }
     if straymark.exists() {
         println!();
         println!(
@@ -118,7 +129,9 @@ pub fn run(full: bool) -> Result<()> {
     Ok(())
 }
 
-fn clean_directives(target: &Path) -> Result<()> {
+/// Take StrayMark out of the agent files. Returns the ones that stay and still
+/// mention it.
+fn clean_directives(target: &Path) -> Result<Vec<String>> {
     // Try to load the local manifest for injection targets
     let manifest_path = target.join(".straymark/dist-manifest.yml");
     let directive_targets: Vec<String> = if manifest_path.exists() {
@@ -144,10 +157,26 @@ fn clean_directives(target: &Path) -> Result<()> {
             .collect()
     };
 
+    // `CLAUDE.md` is often a link to `AGENTS.md`. Deleting one must not leave the
+    // other pointing nowhere.
+    let links: Vec<_> = directive_targets
+        .iter()
+        .map(|file| target.join(file))
+        .filter(|path| path.is_symlink() && path.exists())
+        .collect();
+
+    let mut edited = Vec::new();
     for directive_target in &directive_targets {
         let path = target.join(directive_target);
-        if inject::remove_injection(&path)? {
-            utils::success(&format!("Cleaned {}", directive_target));
+        match inject::remove_injection(&path)? {
+            Removal::Untouched => {}
+            Removal::Deleted => utils::success(&format!("Deleted {directive_target}")),
+            Removal::Cleaned { mentions_straymark } => {
+                utils::success(&format!("Cleaned {directive_target}"));
+                if mentions_straymark {
+                    edited.push(directive_target.clone());
+                }
+            }
         }
 
         // Clean up empty parent directories
@@ -157,8 +186,14 @@ fn clean_directives(target: &Path) -> Result<()> {
             }
         }
     }
+    for link in links {
+        if link.is_symlink() && !link.exists() {
+            std::fs::remove_file(&link)
+                .with_context(|| format!("Failed to remove {}", link.display()))?;
+        }
+    }
 
-    Ok(())
+    Ok(edited)
 }
 
 /// Workflow name that a project could well use for a file of its own.
