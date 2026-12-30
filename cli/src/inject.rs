@@ -1,4 +1,5 @@
 use anyhow::{Context, Result};
+use sha2::{Digest, Sha256};
 use std::path::Path;
 
 const MARKER_BEGIN: &str = "<!-- straymark:begin -->";
@@ -210,30 +211,66 @@ pub fn inject_directive(target: &Path, template_content: &str, embed_content: Op
     Ok(())
 }
 
-/// Remove StrayMark injection from a directive file
-pub fn remove_injection(target: &Path) -> Result<bool> {
+/// What `remove_injection` did to an agent file.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Removal {
+    /// No such file, or no StrayMark block in it.
+    Untouched,
+    /// Nothing but StrayMark's own text was left, so the file is gone.
+    Deleted,
+    /// The block is out and the rest of the file stays. `mentions_straymark` is
+    /// true when that rest still talks about StrayMark: edited rules, usually.
+    Cleaned { mentions_straymark: bool },
+}
+
+/// Take StrayMark out of an agent file.
+///
+/// `inject_directive` writes the whole template when the file does not exist, so
+/// removing only the block left StrayMark's rules in force in a project that no
+/// longer uses it (GH #461). If the rest is exactly what a release wrote, the
+/// file is deleted. If anyone edited it, the text is theirs and it stays.
+pub fn remove_injection(target: &Path) -> Result<Removal> {
     if !target.exists() {
-        return Ok(false);
+        return Ok(Removal::Untouched);
     }
 
     let content = std::fs::read_to_string(target).context("Failed to read file")?;
 
     if !content.contains(MARKER_BEGIN) && !content.contains(MARKER_END) {
-        return Ok(false);
+        return Ok(Removal::Untouched);
     }
 
     let new_content = remove_between_markers(&content);
     let trimmed = new_content.trim();
 
-    if trimmed.is_empty() {
-        // File is empty after removal — delete it
-        std::fs::remove_file(target).context("Failed to remove empty directive file")?;
-    } else {
-        std::fs::write(target, format!("{}\n", trimmed))
-            .context("Failed to write updated file")?;
+    if trimmed.is_empty() || is_shipped_text(trimmed) {
+        std::fs::remove_file(target).context("Failed to remove directive file")?;
+        return Ok(Removal::Deleted);
     }
 
-    Ok(true)
+    std::fs::write(target, format!("{}\n", trimmed)).context("Failed to write updated file")?;
+    Ok(Removal::Cleaned {
+        mentions_straymark: trimmed.to_lowercase().contains("straymark"),
+    })
+}
+
+/// Whether `text` is what some release writes around the block of an agent file.
+fn is_shipped_text(text: &str) -> bool {
+    let hash = fingerprint(text);
+    include_str!("agent-rules.txt")
+        .lines()
+        .any(|line| line.split_whitespace().next() == Some(hash.as_str()))
+}
+
+/// Hash that ignores blank lines, trailing spaces and line endings: earlier
+/// updates and Windows checkouts change those without anyone editing the file.
+fn fingerprint(text: &str) -> String {
+    let lines: Vec<&str> = text
+        .lines()
+        .map(str::trim_end)
+        .filter(|line| !line.is_empty())
+        .collect();
+    format!("{:x}", Sha256::digest(lines.join("\n")))
 }
 
 /// Replace the canonical marker block with `replacement`, auto-sanitizing any
@@ -377,6 +414,94 @@ mod tests {
         let template = "# Header\n\n<!-- straymark:begin -->\nstatic ref\n<!-- straymark:end -->\n";
         let block = build_marker_block(template, None).unwrap();
         assert_eq!(block, "<!-- straymark:begin -->\nstatic ref\n<!-- straymark:end -->");
+    }
+
+    fn templates() -> Vec<(String, String)> {
+        let dist = Path::new(env!("CARGO_MANIFEST_DIR")).join("../dist");
+        if !dist.is_dir() {
+            return Vec::new(); // building from the crates.io package, which has no dist/
+        }
+        let manifest =
+            crate::manifest::DistManifest::load(&dist.join("dist-manifest.yml")).unwrap();
+        manifest
+            .injections
+            .iter()
+            .map(|i| {
+                let template = std::fs::read_to_string(dist.join(&i.template)).unwrap();
+                (i.target.clone(), template)
+            })
+            .collect()
+    }
+
+    /// Without its line, `remove` would take the new text for somebody's own.
+    #[test]
+    fn agent_rules_list_covers_every_template() {
+        let missing: Vec<String> = templates()
+            .iter()
+            .map(|(target, template)| (target, remove_between_markers(template)))
+            .filter(|(_, rest)| !is_shipped_text(rest))
+            .map(|(target, rest)| format!("{}  {}  <date>", fingerprint(&rest), target))
+            .collect();
+        assert!(
+            missing.is_empty(),
+            "add these lines to cli/src/agent-rules.txt: {missing:#?}"
+        );
+    }
+
+    #[test]
+    fn remove_deletes_an_agent_file_nobody_edited() {
+        let dir = TempDir::new().unwrap();
+        for (target, template) in templates() {
+            let path = dir.path().join(&target);
+            for windows in [false, true] {
+                inject_directive(&path, &template, Some("# Rules\nRule 1")).unwrap();
+                if windows {
+                    let text = std::fs::read_to_string(&path).unwrap();
+                    std::fs::write(&path, text.replace('\n', "\r\n")).unwrap();
+                }
+                assert_eq!(remove_injection(&path).unwrap(), Removal::Deleted, "{target}");
+                assert!(!path.exists(), "{target}");
+            }
+        }
+    }
+
+    #[test]
+    fn remove_keeps_edited_rules_and_says_so() {
+        let dir = TempDir::new().unwrap();
+        for (target, template) in templates() {
+            let path = dir.path().join(&target);
+            inject_directive(&path, &template, Some("# Rules")).unwrap();
+            let mut text = std::fs::read_to_string(&path).unwrap();
+            text.push_str("\n## Our own rules\n\nUse tabs.\n");
+            std::fs::write(&path, text).unwrap();
+
+            assert_eq!(
+                remove_injection(&path).unwrap(),
+                Removal::Cleaned { mentions_straymark: true },
+                "{target}"
+            );
+            let rest = std::fs::read_to_string(&path).unwrap();
+            assert!(rest.contains("Use tabs."), "{target}");
+            assert!(!rest.contains(MARKER_BEGIN), "{target}");
+        }
+    }
+
+    #[test]
+    fn remove_restores_a_file_that_was_there_before() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("CLAUDE.md");
+        std::fs::write(&path, "# Our project\n\nUse tabs.\n").unwrap();
+        let template = "# T\n\n<!-- straymark:begin -->\nx\n<!-- straymark:end -->\n\nStrayMark rules\n";
+        inject_directive(&path, template, None).unwrap();
+
+        assert_eq!(
+            remove_injection(&path).unwrap(),
+            Removal::Cleaned { mentions_straymark: false }
+        );
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            "# Our project\n\nUse tabs.\n"
+        );
     }
 
     #[test]

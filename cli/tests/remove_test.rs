@@ -6,6 +6,17 @@ use predicates::prelude::*;
 use std::path::Path;
 use tempfile::TempDir;
 
+/// Agent file → its template in `dist/dist-templates/directives/`.
+const AGENT_FILES: &[(&str, &str)] = &[
+    ("AGENTS.md", "AGENTS.md"),
+    ("CLAUDE.md", "CLAUDE.md"),
+    ("GEMINI.md", "GEMINI.md"),
+    ("QWEN.md", "QWEN.md"),
+    (".github/copilot-instructions.md", "copilot-instructions.md"),
+    (".cursorrules", "cursorrules"),
+    (".cursor/rules/straymark.md", "cursor-rules-straymark.md"),
+];
+
 const SHIPPED: &[&str] = &[
     ".straymark",
     "STRAYMARK.md",
@@ -33,6 +44,10 @@ fn install(dir: &Path) {
     let dist = Path::new(env!("CARGO_MANIFEST_DIR")).join("../dist");
     for path in SHIPPED {
         copy(&dist.join(path), &dir.join(path));
+    }
+    for (file, template) in AGENT_FILES {
+        let source = dist.join("dist-templates/directives").join(template);
+        copy(&source, &dir.join(file));
     }
     for generated in [".checksums.json", ".provenance.yml"] {
         std::fs::write(dir.join(".straymark").join(generated), "{}").unwrap();
@@ -77,7 +92,9 @@ fn remove_leaves_nothing_behind_in_an_untouched_install() {
         .current_dir(dir.path())
         .assert()
         .success()
+        .stdout(predicate::str::contains("Deleted CLAUDE.md"))
         .stdout(predicate::str::contains("did not install").not())
+        .stdout(predicate::str::contains("still mention").not())
         .stdout(predicate::str::contains("--full").not());
 
     let left: Vec<_> = std::fs::read_dir(dir.path()).unwrap().flatten().collect();
@@ -151,4 +168,53 @@ fn remove_does_not_delete_through_symlinks() {
         .success();
 
     assert!(shared.path().join("SKILL.md").exists());
+}
+
+/// GH #461: the rules outside the markers used to stay, and agents kept
+/// following them in a project without StrayMark.
+#[test]
+fn remove_keeps_agent_files_with_text_of_your_own() {
+    let dir = TempDir::new().unwrap();
+    install(dir.path());
+    let claude = dir.path().join("CLAUDE.md");
+    let shipped = std::fs::read_to_string(&claude).unwrap();
+    std::fs::write(&claude, format!("{shipped}\n## Ours\n\nUse tabs.\n")).unwrap();
+    write(
+        dir.path(),
+        "AGENTS.md",
+        "# Ours\n\nUse spaces.\n\n<!-- straymark:begin -->\nx\n<!-- straymark:end -->\n",
+    );
+
+    cargo_bin_cmd!("straymark")
+        .arg("remove")
+        .current_dir(dir.path())
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("still mention StrayMark"))
+        .stdout(predicate::str::contains("    - CLAUDE.md"))
+        .stdout(predicate::str::contains("    - AGENTS.md").not());
+
+    assert_eq!(files(dir.path()), ["AGENTS.md", "CLAUDE.md"]);
+    let read = |file: &str| std::fs::read_to_string(dir.path().join(file)).unwrap();
+    assert_eq!(read("AGENTS.md"), "# Ours\n\nUse spaces.\n");
+    assert!(read("CLAUDE.md").ends_with("## Ours\n\nUse tabs.\n"));
+}
+
+#[cfg(unix)]
+#[test]
+fn remove_leaves_no_broken_link_between_agent_files() {
+    let dir = TempDir::new().unwrap();
+    install(dir.path());
+    let link = dir.path().join("CLAUDE.md");
+    std::fs::remove_file(&link).unwrap();
+    std::os::unix::fs::symlink("AGENTS.md", &link).unwrap();
+
+    cargo_bin_cmd!("straymark")
+        .arg("remove")
+        .current_dir(dir.path())
+        .assert()
+        .success();
+
+    let left: Vec<_> = std::fs::read_dir(dir.path()).unwrap().flatten().collect();
+    assert!(left.is_empty(), "left behind: {left:?}");
 }

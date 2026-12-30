@@ -1,0 +1,24 @@
+# The rules StrayMark has ever written around the marker block of an agent file.
+# One line per file and version: SHA-256, path, date of the change.
+# `straymark remove` deletes an agent file only when what is left without the
+# block matches one of these, which means nobody edited it (GH #461).
+#
+# When you change a file in dist/dist-templates/directives/, add its line here.
+# `inject::tests` prints it. Never delete a line: old installations still have
+# that text.
+8c98fee4d8c0bae22d54ba1a07006be3f3dd16beb956f98ae7d89a2dac3bbc8d  AGENTS.md  2026-05-15
+96a0fd633a918c719d32eb37d33830ce1d58a74e31ca5d905dfe1f3df9519769  AGENTS.md  2026-08-06
+6fd924c04aabbd9ecd4ec55326826d73bd37eafb64aa8f51ae92213d9d23d82a  AGENTS.md  2026-08-06
+4c7af1d0c9d670080c6b342d3295d311a061f418ead3e51e453c8e4b79ed7cb6  CLAUDE.md  2026-05-09
+165197a86a668f70d6526e3130273ddf98d24ae361e231329395fa08d6dc4f9d  CLAUDE.md  2026-05-09
+4f6ce733c47f10ed7f2e383dcd525402969ec72c5be74d0434c94add5f76df7e  GEMINI.md  2026-05-09
+df7848ad2c64206b5d9497b1108466f18c7a45061897fa2401b2ca3fd5309151  GEMINI.md  2026-05-09
+84f9be31360f354f01edceea193d055969f49849c7431706cdf5f90e993aec0b  GEMINI.md  2026-08-06
+e5bfbfd907afbf387269e7883b2b4f5bab2516d0d3765fca24bab90f8e8d479e  QWEN.md  2026-08-06
+43634512eba5203f1979257a6612de251e98e5571fce2f17d9bf186eded203f3  .github/copilot-instructions.md  2026-05-09
+2c61712f448f5f6218cd4acf525dee7b00c670338eea77e2916a9380b41c40ae  .github/copilot-instructions.md  2026-05-09
+40fbae29f01b83d947e4f584de5751a554fb4e4d53c2c2ca750a98f8118a44ff  .github/copilot-instructions.md  2026-12-29
+1f08daa0e95628a3a56e71dd3525c1a2e878c7e6d90eebbecbb1331fd4fcdf5e  .cursorrules  2026-05-09
+dc95bb8ae8d32ddc7dcc774fc5497fdc49420f35a77aa6b3cee6970cb4de13f2  .cursorrules  2026-12-29
+0c57ef7f4fd533280498eb71e723a2125237a65dda6474771306ad3ab43d6108  .cursor/rules/straymark.md  2026-05-09
+8a54d19b62a31a09aa914da2f1caf5f51e2bdda33bfe4d19f4b0f9623a3ae18e  .cursor/rules/straymark.md  2026-12-29

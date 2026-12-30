@@ -173,10 +173,10 @@ $ straymark update-framework
 |------|------|
 | `--full` | 同时删除 `.straymark/` 中的文档。会请求两次确认，因此需要交互式终端。 |
 
-**不带 `--full`** *（自 cli-3.51.0 起的行为）*，仅删除 StrayMark 安装的文件：框架文件、skills、`docs-validation.yml`，以及 Agent 文件中 StrayMark 标记之间的内容块。其余内容全部保留并列出：你的文档、Charter、审计、follow-up，以及你自己的任何 skill。
+**不带 `--full`** *（自 cli-3.51.0 起的行为）*，仅删除 StrayMark 安装的内容：框架文件、skills、`docs-validation.yml`，以及 Agent 文件（`CLAUDE.md`、`AGENTS.md` 等）。其余内容全部保留并列出：你的文档、Charter、审计、follow-up，以及你自己的任何 skill。
 
 - **你编辑过的框架文件也会被删除。** 如果想保留这些修改，请先提交或复制它们。
-- **标记之外的规则会留在** `CLAUDE.md`、`AGENTS.md` 和其他 Agent 文件中。请手动删除（[issue #461](https://github.com/StrangeDaysTech/straymark/issues/461)）。
+- **含有你自己内容的 Agent 文件会保留。** 只移除 StrayMark 标记之间的内容块。如果其余部分仍提到 StrayMark，命令会列出该文件：请删除你不再需要的规则，因为你的 AI Agent 仍会读取它们。
 
 > **在 cli-3.51.0 之前**，`remove` 会整个删除某些目录。你自己的 skills、治理例外，以及你添加到 `03-implementation/` 的指南会随之被删除（[issue #454](https://github.com/StrangeDaysTech/straymark/issues/454)）。运行该命令之前请先更新 CLI。
 
@@ -186,7 +186,8 @@ $ straymark update-framework
 $ straymark remove
 Removing StrayMark...
 → Cleaning AI agent directives...
-✓ Cleaned AGENTS.md
+✓ Deleted AGENTS.md
+✓ Cleaned CLAUDE.md
 ...
 → Removing framework files...
 
@@ -196,6 +197,10 @@ Removing StrayMark...
     - .straymark/07-ai-audit/ (1)
     - .straymark/audits/ (1)
     - .straymark/charters/ (2)
+
+  Note: these files have text of your own and still mention StrayMark.
+  Your AI agents keep reading them. Delete the rules you no longer want:
+    - CLAUDE.md
 
   Use straymark remove --full to delete the documents in .straymark/ as well.
 ```
