@@ -46,7 +46,7 @@ StrayMark 为每个组件使用**独立的版本标签**：
 
 | 组件 | 标签前缀 | 示例 | 包含内容 |
 |------|----------|------|----------|
-| Framework | `fw-` | `fw-4.45.1` | 模板（12 种类型 + 4 种中国专属类型）、治理文档、指令、Charter 模板 + schema |
+| Framework | `fw-` | `fw-4.46.0` | 模板（12 种类型 + 4 种中国专属类型）、治理文档、指令、Charter 模板 + schema |
 | CLI | `cli-` | `cli-3.51.0` | `straymark` 二进制文件 |
 | Loom（实验性） | `loom-` | `loom-0.7.2` | `straymark-loom` 可视化服务器，由 `straymark loom serve` 按需下载 |
 
@@ -91,7 +91,7 @@ straymark status   # 显示完整的安装状态，包括版本
 $ straymark init .
 Initializing StrayMark in /home/user/my-project
 → Fetching latest release...
-  Found version: fw-4.45.1
+  Found version: fw-4.46.0
 → Downloading...
 → Extracting files...
 → Configuring AI agent directives...
@@ -148,10 +148,10 @@ Initializing StrayMark in /home/user/my-project
 
 ```bash
 $ straymark update-framework
-→ Current version: fw-4.45.1
+→ Current version: fw-4.46.0
 → Checking for updates...
-  Latest version: fw-4.45.1
-✓ Framework is already at the latest version (fw-4.45.1)
+  Latest version: fw-4.46.0
+✓ Framework is already at the latest version (fw-4.46.0)
 ```
 
 ---
@@ -241,7 +241,7 @@ $ straymark status
   Project
   ┌───────────┬───────────────────────┐
   │ Path      │ /home/user/my-project │
-  │ Framework │ fw-4.45.1             │
+  │ Framework │ fw-4.46.0             │
   │ CLI       │ cli-3.51.0            │
   │ Language  │ en                    │
   └───────────┴───────────────────────┘
@@ -339,7 +339,7 @@ $ straymark repair
 Repairing StrayMark in /home/user/my-project
   → Found 1 issue(s) to repair
 → Downloading framework to restore missing files...
-  Using version: fw-4.45.1
+  Using version: fw-4.46.0
 ✓ Restored .straymark/templates/TEMPLATE-ADR.md
 → Restored 1 file(s) from framework
 → Updating checksums...
@@ -1692,7 +1692,7 @@ $ straymark explore --lang es             # 会话内切换到西班牙语
 ```bash
 $ straymark about
   StrayMark CLI cli-3.51.0
-  Framework: fw-4.45.1
+  Framework: fw-4.46.0
   Install: prebuilt binary (GitHub Releases)
   CLI for StrayMark — the cognitive discipline your AI-assisted projects need
 

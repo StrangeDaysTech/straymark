@@ -7,6 +7,42 @@ and this project uses [independent versioning](README.md#versioning) for Framewo
 
 ---
 
+## Framework 4.46.0 — 2026-12-30
+
+Corrects rules, guides and skills that did not match what the CLI does, and fixes the workflow installed in your repository. In English, Spanish and Chinese.
+
+**How to update:** run `straymark update-cli` first, then `straymark update-framework`. Some rules need CLI 3.51.0, and only that version renews the text around the StrayMark block in `CLAUDE.md`, `AGENTS.md` and similar files.
+
+**On upgrade, expect:**
+
+- `.github/workflows/docs-validation.yml` is replaced without asking, as in every update. If you edited it, repeat your changes;
+- some figures in the workflow's summary go down, because the framework's own guides no longer count as your documents.
+
+### Changed (Framework)
+
+- **`docs-validation.yml` uses no third-party actions** (#464). It listed the changed files with `tj-actions/changed-files`, whose tags were moved in March 2025 to code that printed secrets. `git diff` does it now, and the workflow asks only for read permission.
+- **Skills and rules run `straymark analyze` on the changed files** (#456). The skills ran it on the whole project, so any complex function asked for an AILOG. Needs CLI 3.51.0: earlier versions report nothing for a single file.
+- **AILOGs written while executing a Charter go in `execution_ailogs`.** The guides pointed to `originating_ailogs`, which a Charter born from a spec cannot use.
+- The EU AI Act reference gives the new date for high-risk obligations, December 2027 (Regulation (EU) 2026/1744). It said August 2026.
+- The reference tables include Chinese and the four China document types. The short `QUICK-REFERENCE.md` lists every type and skill.
+
+### Fixed (Framework)
+
+- `docs-validation.yml`:
+  - it accepts accents, Chinese characters and spaces in file names. `straymark new` writes the first two, and the workflow rejected them;
+  - its summary counts the documents changed in the last 7 days, which was always 0, and no longer breaks the table when a risk level has no documents.
+- **`charter close` does not run the drift check**, although the rules said so. They now tell you to run `straymark charter drift` first.
+- `/straymark-audit-review` told you to paste the findings when `charter close` asked for them, and it never asks. Now you close first and merge the findings after.
+- `/straymark-status` asked for an SBOM, TES or INC that the rules do not require.
+- Five skills numbered documents by counting files, which repeated a number after a gap. They use the highest number plus one.
+- `CAC-002` does not measure 90 days, and `CROSS-005` depends on `pipl_sensitive_data`, not on `pipl_applicable`. The China guides say what each rule checks.
+- `AI-KPIS.md` and `AI-GOVERNANCE-POLICY.md` named `straymark metrics` for three figures it does not calculate: documentation coverage, share of high risks and time to document. They are marked as manual.
+- Links to files that you do not receive, or that are not published.
+
+### Removed (Framework)
+
+- The `generate-index` job of `docs-validation.yml` (#463). It built `.straymark/INDEX.md` on every push to `main` and never saved it. Use `straymark status` or `straymark explore`.
+
 ## CLI 3.51.0 — 2026-12-29
 
 Bugs found while checking the documentation against the code. Two of them could lose work: `remove` deleted files of your own, and `repair` made the next update overwrite your edits without asking. `straymark-core` does not change.

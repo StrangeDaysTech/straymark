@@ -236,4 +236,4 @@ risk_level: low | medium | high | critical
 
 ---
 
-*StrayMark fw-4.45.1 | [Strange Days Tech](https://strangedays.tech)*
+*StrayMark fw-4.46.0 | [Strange Days Tech](https://strangedays.tech)*
